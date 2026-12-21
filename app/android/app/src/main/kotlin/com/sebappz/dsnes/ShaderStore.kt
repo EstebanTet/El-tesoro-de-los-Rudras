@@ -49,6 +49,28 @@ class ShaderStore(private val activity: Activity) {
             Triple("crt-nobody", "CRT nobody", "crt/crt-nobody.slangp"),
         )
 
+        /** A picture mode for the pause menu: preset id (null = no shader), group and name. */
+        class Mode(val id: String?, val group: String, val name: String)
+
+        /** The bundled presets by kind, plus the one the user imported, if any. */
+        fun modes(context: Context): List<Mode> {
+            val groups = listOf(
+                "pixel" to listOf("sharp-bilinear", "pixel-aa"),
+                "crt" to listOf("zfast-crt", "crt-easymode", "crt-beans", "crt-nobody"),
+                "smooth" to listOf("scalefx", "4xbrz", "smaa-bicubic"),
+                "lcd" to listOf("zfast-lcd", "dot", "authentic-gbc"),
+            )
+            val names = BUNDLED_PRESETS.associate { it.first to it.second }
+            val bundled = groups.flatMap { (group, ids) -> ids.map { Mode("$BUNDLED/$it", group, names.getValue(it)) } }
+            val custom = customId(context)?.let { Mode(it, "own", File(it).nameWithoutExtension) }
+            return listOf(Mode(null, "none", "")) + bundled + listOfNotNull(custom)
+        }
+
+        private fun marker(context: Context) = File(File(context.filesDir, ROOT), "custom")
+
+        private fun customId(context: Context): String? =
+            marker(context).takeIf { it.isFile }?.readText()?.trim()?.takeIf { resolve(context, it) != null }
+
         /** Absolute path of the preset [id], or null when it is empty or gone. */
         fun resolve(context: Context, id: String?): String? {
             if (id.isNullOrBlank() || id.contains("..")) return null
@@ -134,10 +156,9 @@ class ShaderStore(private val activity: Activity) {
         folder.walkTopDown().filter { it.isFile && it.extension.equals("slangp", true) }
             .take(MAX_PRESETS).sortedBy { it.path }.toList()
 
-    private fun marker() = File(File(activity.filesDir, ROOT), "custom")
+    private fun marker() = marker(activity)
 
-    private fun customId(): String? =
-        marker().takeIf { it.isFile }?.readText()?.trim()?.takeIf { resolve(activity, it) != null }
+    private fun customId(): String? = customId(activity)
 
     private fun pendingDir() = File(File(activity.filesDir, ROOT), "pending")
 

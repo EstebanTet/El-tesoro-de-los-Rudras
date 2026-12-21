@@ -159,7 +159,9 @@ class LibraryBridge(private val activity: Activity) {
                 LastGame.remember(activity, uri, zip)
                 val shader = call.argument<String>("shader")
                 background(result) {
-                    extras.putExtra(EmulatorActivity.EXTRA_SHADER, ShaderStore.resolve(activity, shader))
+                    val picture = PictureMode(activity).startWith(shader)
+                    extras.putExtra(EmulatorActivity.EXTRA_SHADER_ID, picture)
+                    extras.putExtra(EmulatorActivity.EXTRA_SHADER, ShaderStore.resolve(activity, picture))
                     playInternal(Uri.parse(uri), zip, extras)
                 }
             }

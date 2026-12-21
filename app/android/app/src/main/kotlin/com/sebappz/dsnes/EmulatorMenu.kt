@@ -36,7 +36,7 @@ class EmulatorMenu(
     private val onAction: (Action, slot: Int) -> Unit,
 ) : FrameLayout(context) {
 
-    enum class Action { RESUME, SAVE, LOAD, SPEED, CHEATS, LANGUAGE, RESET, EXIT, QUIT }
+    enum class Action { RESUME, SAVE, LOAD, SPEED, PICTURE, CHEATS, LANGUAGE, RESET, EXIT, QUIT }
 
     companion object {
         const val SLOTS = 4
@@ -135,6 +135,7 @@ class EmulatorMenu(
             Action.SAVE to t("emu_menu_save", "Save state"),
             Action.LOAD to t("emu_menu_load", "Load state"),
             Action.SPEED to "",  // written by refresh
+            Action.PICTURE to t("emu_menu_picture", "Picture"),
             Action.CHEATS to t("emu_menu_cheats", "Cheats"),
             Action.LANGUAGE to t("emu_menu_language", "Language"),
             Action.RESET to t("emu_menu_reset", "Restart game"),

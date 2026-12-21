@@ -99,6 +99,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         const val EXTRA_INLINE_PANEL = "inlinePanel"
         /** Path of a Slang preset (.slangp) for the top screen; absent = no shader. */
         const val EXTRA_SHADER = "shader"
+        /** Its id in [ShaderStore]. */
+        const val EXTRA_SHADER_ID = "shaderId"
         /** Shader on the bottom (companion) screen too; on unless the user switched it off. */
         const val EXTRA_SHADER_BOTTOM = "shaderBottom"
 
@@ -215,6 +217,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     /** Speed fixed in the menu; R2 held (key or analog trigger) goes one step faster. */
     private var fixedSpeed = 1
     private var rewinding = false
+    private var pictureId: String? = null
     private var cheats: List<Cheat> = emptyList()
     private val cheatsOn = mutableSetOf<String>()
     private var r2Key = false
@@ -254,6 +257,43 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         if (!cheatsOn.remove(id)) cheatsOn += id
         getSharedPreferences(CHEAT_PREFS, MODE_PRIVATE).edit().putStringSet(CHEATS_ON, cheatsOn.toSet()).apply()
         pushCheats()
+    }
+
+    private fun openPictures() {
+        val modes = ShaderStore.modes(this)
+        menu.page.open(
+            text("emu_menu_picture", "Picture"),
+            text("emu_picture_hint", "The heavier ones may slow the game down."),
+            { modes.map { MenuListPage.Item(pictureLabel(it), it.id == pictureId) } },
+        ) { i -> setPicture(modes[i].id) }
+    }
+
+    private fun pictureLabel(mode: ShaderStore.Companion.Mode): String {
+        val group = when (mode.group) {
+            "pixel" -> text("emu_picture_pixel", "HD pixel")
+            "crt" -> text("emu_picture_crt", "CRT TV")
+            "smooth" -> text("emu_picture_smooth", "HD smoothing")
+            "lcd" -> text("emu_picture_lcd", "Handheld LCD")
+            "own" -> text("emu_picture_own", "Yours")
+            else -> return text("emu_picture_none", "Original")
+        }
+        return "$group · ${mode.name}"
+    }
+
+    private fun setPicture(id: String?) {
+        if (id == pictureId) return
+        val path = ShaderStore.resolve(this, id)
+        if (id != null && path == null) return
+        val takesOver = (pictureId == null) != (id == null)
+        pictureId = id
+        PictureMode(this).choose(id)
+        intent.putExtra(EXTRA_SHADER_ID, id).putExtra(EXTRA_SHADER, path)  // for a restart in another language
+        ShaderNative.setPreset(path)
+        // Between a shader and none, another renderer draws the window: it needs a new surface.
+        if (takesOver) {
+            surface.visibility = View.GONE
+            surface.post { surface.visibility = View.VISIBLE }
+        }
     }
 
     private fun openLanguages() {
@@ -320,6 +360,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         running = this
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
+        pictureId = intent.getStringExtra(EXTRA_SHADER_ID)
         ShaderNative.setPreset(intent.getStringExtra(EXTRA_SHADER))  // before the surface exists
         ShaderNative.bottomEnabled = intent.getBooleanExtra(EXTRA_SHADER_BOTTOM, true)
         surface = SurfaceView(this)
@@ -438,6 +479,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             intent.getBundleExtra(EXTRA_TEXTS),
             stateFile = ::stateFile,
             hidden = buildSet {
+                if (!ShaderNative.nativeAvailable()) add(EmulatorMenu.Action.PICTURE)
                 if (cheats.isEmpty()) add(EmulatorMenu.Action.CHEATS)
                 if (languages < 2) add(EmulatorMenu.Action.LANGUAGE)
             },
@@ -652,6 +694,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 updateFast()
                 menu.refresh()
             }
+            EmulatorMenu.Action.PICTURE -> openPictures()
             EmulatorMenu.Action.CHEATS -> openCheats()
             EmulatorMenu.Action.LANGUAGE -> openLanguages()
             EmulatorMenu.Action.RESET -> {

@@ -79,6 +79,7 @@ Pendiente: mantras, equipo, enemigos, día, posición Y y mapa actual.
 | Rebobinado | Hecho: mantener L3. Un estado cada 6 fotogramas, 96 MB como máximo |
 | Trucos | Hechos: 31, en el menú de pausa |
 | Idioma | Hecho: español, inglés o japonés desde la ROM japonesa |
+| Imagen | Hecha: Original, Píxel HD, CRT, Suavizado HD y LCD (12 filtros de DSnes) desde el menú de pausa |
 | RetroAchievements | De DSnes, modo softcore. Falta comprobar el hash |
 
 Hecho significa programado y con pruebas; nada se ha probado aún en Android.

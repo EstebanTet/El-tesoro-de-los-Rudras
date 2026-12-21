@@ -679,4 +679,12 @@ const Map<String, String> frFR = {
   'emu_cheats_hint': "Elles modifient la partie en cours : sauvegardez d'abord un état.",
   'emu_menu_language': "Langue du jeu",
   'emu_language_hint': "Le changer redémarre le jeu. Chaque langue a ses propres sauvegardes.",
+  'emu_menu_picture': "Image",
+  'emu_picture_hint': "L'effet est immédiat. Les plus lourds peuvent ralentir le jeu.",
+  'emu_picture_none': "Original",
+  'emu_picture_pixel': "Pixel HD",
+  'emu_picture_crt': "Télé CRT",
+  'emu_picture_smooth': "Lissage HD",
+  'emu_picture_lcd': "LCD portable",
+  'emu_picture_own': "À vous",
 };

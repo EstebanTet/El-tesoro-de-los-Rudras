@@ -677,4 +677,12 @@ const Map<String, String> esES = {
   'emu_cheats_hint': "Cambian la partida en curso: guarda antes un estado.",
   'emu_menu_language': "Idioma del juego",
   'emu_language_hint': "Al cambiarlo se reinicia el juego. Cada idioma tiene su propia partida.",
+  'emu_menu_picture': "Imagen",
+  'emu_picture_hint': "Se ve al instante. Los más pesados pueden ralentizar el juego.",
+  'emu_picture_none': "Original",
+  'emu_picture_pixel': "Píxel HD",
+  'emu_picture_crt': "Tele CRT",
+  'emu_picture_smooth': "Suavizado HD",
+  'emu_picture_lcd': "LCD portátil",
+  'emu_picture_own': "Tuyo",
 };

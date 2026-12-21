@@ -675,4 +675,12 @@ const Map<String, String> enUS = {
   'emu_cheats_hint': "They change the running game: save a state first.",
   'emu_menu_language': "Game language",
   'emu_language_hint': "Changing it restarts the game. Each language keeps its own saves.",
+  'emu_menu_picture': "Picture",
+  'emu_picture_hint': "Changes show at once. The heavier ones may slow the game down.",
+  'emu_picture_none': "Original",
+  'emu_picture_pixel': "HD pixel",
+  'emu_picture_crt': "CRT TV",
+  'emu_picture_smooth': "HD smoothing",
+  'emu_picture_lcd': "Handheld LCD",
+  'emu_picture_own': "Yours",
 };
