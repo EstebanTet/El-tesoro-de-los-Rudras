@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// The app's name as its own screens show it: debug builds install next to
 /// the released app, so they say which one is open.
-const appName = kDebugMode ? 'DSnes (Dev)' : 'DSnes';
+const appName = kDebugMode ? 'Hihou (Dev)' : 'Hihou';
 
 /// DSnes look: a clean, modern dark theme in the colors of the 16-bit console
 /// it companions: charcoal and light gray from the shell, purple and lavender
@@ -235,7 +235,7 @@ class AppTitle extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ButtonDots(size: compact ? 9 : 11),
+        Image.asset('assets/branding/logo.png', height: compact ? 30 : 36),
         SizedBox(width: compact ? 10 : 12),
         // Only the longer debug name may need to shrink on a narrow screen.
         kDebugMode ? Flexible(child: name) : name,

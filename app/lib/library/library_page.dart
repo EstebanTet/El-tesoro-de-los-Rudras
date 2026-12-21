@@ -26,7 +26,6 @@ class LibraryPage extends GetView<LibraryController> {
         toolbarHeight: 44,
         title: const AppTitle(compact: true),
         actions: [
-          const KofiButton(compact: true),
           Obx(
             () => controller.hasFolder
                 ? IconButton(

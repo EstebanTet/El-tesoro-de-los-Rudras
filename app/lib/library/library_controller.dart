@@ -154,7 +154,18 @@ class LibraryController extends GetxController {
     if (names != null) customNames.assignAll(names.map((k, v) => MapEntry('$k', '$v')));
     bridge.listenOpenedRom(playOpened);
     playOpened();
-    if (hasFolder) scan();
+    if (hasFolder) scan().then((_) => _openRudra());
+  }
+
+  /// This app is for one game: once its ROM is in the folder, opening the app
+  /// opens the game's title screen. "Library and settings" there comes back here.
+  Future<void> _openRudra() async {
+    if (opening.value || launching.value != null || config.emulator != Emulator.dsnes) return;
+    final rudra = games.where((g) => g.profileId == 'rudra').toList()
+      ..sort((a, b) => a.fileName.compareTo(b.fileName));
+    if (rudra.isEmpty) return;
+    final err = await playInternal(rudra.first);
+    if (err != null) _showLaunchError(err);
   }
 
   /// Plays the ROM another app opened with VIEW, if there is one, in the
@@ -316,6 +327,8 @@ class LibraryController extends GetxController {
     'emu_state_load_failed', 'emu_back_again', 'emu_not_rom',
     'emu_menu_speed', 'emu_menu_cheats', 'emu_cheats_hint',
     'emu_menu_language', 'emu_language_hint',
+    'emu_start_play', 'emu_start_library', 'emu_start_heading', 'emu_start_waiting',
+    'emu_music_note',
     'emu_menu_picture', 'emu_picture_hint', 'emu_picture_none', 'emu_picture_pixel',
     'emu_picture_crt', 'emu_picture_smooth', 'emu_picture_lcd', 'emu_picture_own',
     'ra_warn_offline', 'ra_warn_rom', 'ra_warn_server',

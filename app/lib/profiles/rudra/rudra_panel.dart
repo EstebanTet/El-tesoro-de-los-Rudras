@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import '../../ui/app_theme.dart';
 import '../game_profile.dart';
 import 'rudra_mantras.dart';
+import 'rudra_music.dart';
 
 /// Bottom-screen panel for Rudra no Hihou: the party, and a mantra guide to
 /// have at hand while writing spells.
@@ -17,24 +18,22 @@ class RudraPanel extends StatelessWidget {
 
   static const slots = 4;
 
-  /// Slots in the party now. Before a game is loaded no slot is marked: the
-  /// first one is shown, empty.
+  /// Slots in the party now. Empty before a game is loaded.
   static List<int> party(Map<String, int?> v) {
-    final used = [for (var i = 0; i < slots; i++) if ((v['slot_flags.$i'] ?? 0) != 0) i];
-    return used.isEmpty ? const [0] : used;
+    return [for (var i = 0; i < slots; i++) if ((v['slot_flags.$i'] ?? 0) != 0) i];
   }
 
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
         child: Column(children: [
-          TabBar(tabs: [Tab(text: 'rudra_party'.tr), Tab(text: 'rudra_mantras'.tr)]),
+          TabBar(tabs: [Tab(text: 'rudra_party'.tr), Tab(text: 'rudra_mantras'.tr), Tab(text: 'rudra_music'.tr)]),
           const SizedBox(height: 10),
           Expanded(
-            child: TabBarView(children: [_Party(values: values), const _Mantras()]),
+            child: TabBarView(children: [_Party(values: values), const _Mantras(), const RudraMusic()]),
           ),
         ]),
       ),
@@ -53,13 +52,20 @@ class _Party extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final party = RudraPanel.party(values);
+    if (party.isEmpty) {
+      return Center(
+        child: Text('rudra_no_party'.tr,
+            textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: Snes.muted)),
+      );
+    }
     return ListView(children: [
       Align(
         alignment: Alignment.centerRight,
         child: Text('${_n(values['money'])} Ragu',
             style: t.titleLarge?.copyWith(color: Snes.yellow, fontFeatures: _tabular)),
       ),
-      for (final i in RudraPanel.party(values)) _Character(slot: i, values: values),
+      for (final i in party) _Character(slot: i, values: values),
     ]);
   }
 }

@@ -17,7 +17,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "io.github.estebantet.rudra"
+        applicationId = "io.github.hihou"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // 26: TYPE_APPLICATION_OVERLAY, startForegroundService, Display.mode.
@@ -29,7 +29,7 @@ android {
         ndk {
             // App-store builds (-P noUpdater=true) are arm64 only, to stay
             // small; the GitHub APK keeps all three.
-            abiFilters += if (project.hasProperty("noUpdater")) listOf("arm64-v8a")
+            abiFilters += if (project.hasProperty("noUpdater")) listOf(project.findProperty("onlyAbi") as String? ?: "arm64-v8a")
                 else listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }
     }
@@ -46,8 +46,9 @@ android {
     // --dart-define=DSNES_NO_UPDATER=true (tool/build_store_apk.sh).
     if (project.hasProperty("noUpdater")) {
         sourceSets.getByName("release").manifest.srcFile("src/noUpdater/AndroidManifest.xml")
-        // Plugins still bring their other ABIs: keep arm64 only.
-        packaging.jniLibs.excludes += listOf("lib/armeabi-v7a/**", "lib/x86_64/**")
+        // Plugins still bring their other ABIs: keep one only (-P onlyAbi=x86_64 for an emulator).
+        val only = project.findProperty("onlyAbi") as String? ?: "arm64-v8a"
+        packaging.jniLibs.excludes += (listOf("arm64-v8a", "armeabi-v7a", "x86_64") - only).map { "lib/$it/**" }
     }
 
     // No Google-encrypted dependency list in the APK: app stores outside

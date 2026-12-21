@@ -265,6 +265,7 @@ class EmulatorMenu(
 
     fun move(delta: Int) {
         if (page.isOpen) return page.move(delta)
+        rows.getOrNull(index + delta)?.let { it.requestRectangleOnScreen(android.graphics.Rect(0, 0, it.width, it.height)) }
         if (isConfirming) {
             confirmIndex = (confirmIndex + delta + confirmButtons.size) % confirmButtons.size
             refreshConfirm()

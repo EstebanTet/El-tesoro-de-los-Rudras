@@ -27,6 +27,7 @@
 #include <cstdio>
 #include <cstring>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -34,6 +35,7 @@
 
 #include "achievements/ra_session.h"
 #include "play_tools.h"
+#include "rudra_stage.h"
 #include "target-libretro/libretro.h"
 #ifdef DSNES_SHADERS
 #include "shaders/shader_output.h"
@@ -46,6 +48,8 @@ extern "C" unsigned dsnes_wram_size();
 extern "C" const unsigned char* dsnes_iram();
 extern "C" unsigned dsnes_iram_size();
 extern "C" unsigned char* dsnes_wram_mut();
+extern "C" const unsigned char* dsnes_cart_ram();
+extern "C" unsigned dsnes_cart_ram_size();
 extern "C" bool dsnes_read_bg_tiles(int bg, int bpp, int cols, int rows, const int* entries,
                                     uint32_t* out);
 
@@ -142,6 +146,113 @@ void rewindFrame() {
   // retro_run moved one frame on: leave the console exactly at the state.
   retro_unserialize(state->data(), state->size());
   g_history.back();
+}
+
+// ---- title screen and music player (rudra_stage.h) ----
+
+std::atomic<bool> g_wantTitle{false};
+std::atomic<int> g_wantSong{-1};
+std::atomic<int> g_stageSong{-1};      // song playing now, -1 none
+std::atomic<int> g_stageProgress{-1};  // 0..100 while preparing, -1 otherwise
+std::string g_stagePrefix;             // empty: not Rudra, no stage
+std::unique_ptr<rudra::Stage> g_stage;  // emulation thread only
+bool g_holdPicture = false;             // emulation thread only
+uint32_t g_stageButtons = 0;            // emulation thread only: the stage's own input
+bool g_stageInput = false;              // emulation thread only
+rudra::Picture* g_captureTo = nullptr;  // emulation thread only
+std::mutex g_stageWramMutex;
+std::vector<uint8_t> g_stageWram;  // what the bottom screen reads while the stage is on
+
+void showPicture(const rudra::Picture& picture);
+void dropQueuedSound();
+
+void makeStage() {
+  rudra::Host host;
+  host.save = [](rudra::Bytes& out) {
+    out.resize(retro_serialize_size());
+    return !out.empty() && retro_serialize(out.data(), out.size());
+  };
+  host.load = [](const rudra::Bytes& in) {
+    return !in.empty() && retro_unserialize(in.data(), in.size());
+  };
+  host.reset = [] { retro_reset(); };
+  host.run = [](uint32_t buttons) {
+    g_stageInput = true;
+    g_stageButtons = buttons;
+    g_skipOutput = true;
+    retro_run();
+    g_skipOutput = false;
+  };
+  host.wram = [] { return dsnes_wram_mut(); };
+  host.readSram = [] {
+    const unsigned char* p = dsnes_cart_ram();
+    return p ? rudra::Bytes(p, p + dsnes_cart_ram_size()) : rudra::Bytes();
+  };
+  host.writeSram = [](const rudra::Bytes& in) {
+    auto* p = const_cast<unsigned char*>(dsnes_cart_ram());
+    if (p && in.size() == dsnes_cart_ram_size()) std::memcpy(p, in.data(), in.size());
+  };
+  host.picture = [](std::vector<uint32_t>& rgba, unsigned& w, unsigned& h) {
+    rudra::Picture shot;
+    g_captureTo = &shot;
+    retro_run();
+    g_captureTo = nullptr;
+    rgba.swap(shot.rgba);
+    w = shot.width;
+    h = shot.height;
+    return !rgba.empty();
+  };
+  // "Play" while the title is being prepared goes straight to the game.
+  host.keepGoing = [] { return g_running && (g_wantTitle || g_wantSong >= 0); };
+  g_stage = std::make_unique<rudra::Stage>(std::move(host));
+  g_stage->setCache(g_stagePrefix);
+}
+
+void publishStage() {
+  g_stageSong = g_stage->song();
+  std::lock_guard<std::mutex> lock(g_stageWramMutex);
+  if (!g_stage->active()) {
+    g_stageWram.clear();
+  } else if (g_stageWram.empty()) {
+    g_stageWram = g_stage->gameWram();
+    if (g_stageWram.empty()) g_stageWram.assign(dsnes_wram_size(), 0);
+  }
+}
+
+// Follows the title and song asked for. True while the stage is on instead of the game.
+bool serviceStage() {
+  if (!g_stage) return false;
+  const bool title = g_wantTitle;
+  const int song = g_wantSong;
+  if (!title && song < 0 && !g_stage->active()) return false;
+  const bool wasTitle = g_stage->atTitle();
+  const int before = g_stage->song();
+  if (before < 0) {  // the bottom screen must not read the preparation as a game
+    std::lock_guard<std::mutex> lock(g_stageWramMutex);
+    g_stageWram.assign(dsnes_wram(), dsnes_wram() + dsnes_wram_size());
+    if (title) std::fill(g_stageWram.begin(), g_stageWram.end(), 0);
+  }
+  const bool left = g_stage->follow(title, song, [](int p) { g_stageProgress = p; });
+  g_stageProgress = -1;
+  g_stageInput = g_stage->active();
+  g_stageButtons = 0;
+  if (!g_stage->active()) {
+    g_wantSong = -1;
+    g_wantTitle = false;
+  }
+  if (left && wasTitle) dsnes_ra::RaSession::reset();
+  if (g_stage->song() != before) {
+    dropQueuedSound();
+    publishStage();
+  }
+  return g_stage->active();
+}
+
+// Saving, loading and restarting are for the game, never for the room.
+void leaveStage() {
+  g_wantTitle = false;
+  g_wantSong = -1;
+  serviceStage();
 }
 
 // ---- save states ----
@@ -248,6 +359,7 @@ void serviceWrites() {
 void serviceStateRequest() {
   std::lock_guard<std::mutex> lock(g_stateMutex);
   if (g_stateOp == StateOp::None) return;
+  leaveStage();
   if (g_stateOp == StateOp::Reset) {
     retro_reset();  // like the console's reset button
     dsnes_ra::RaSession::reset();
@@ -288,6 +400,8 @@ std::atomic<uint32_t> g_ringRead{0}, g_ringWrite{0};
 AAudioStream* g_stream = nullptr;
 std::atomic<bool> g_audioOk{false};
 std::atomic<int> g_underruns{0};
+
+void dropQueuedSound() { g_ringRead.store(g_ringWrite.load()); }
 
 uint32_t ringFill() {
   return g_ringWrite.load(std::memory_order_acquire) - g_ringRead.load(std::memory_order_acquire);
@@ -595,7 +709,17 @@ extern "C" void dsnes_mode7_edges(bool patch);  // top_clean.cpp
 extern "C" void dsnes_mode7_scene();  // top_clean.cpp
 
 void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitch) {
-  if (!data || g_skipOutput) return;  // duplicate or fast-forward frame: keep the last one
+  if (data && g_captureTo) {
+    g_captureTo->width = width;
+    g_captureTo->height = height;
+    g_captureTo->rgba.resize((size_t)width * height);
+    for (unsigned y = 0; y < height; ++y) {
+      convertRow(static_cast<const uint8_t*>(data) + y * pitch,
+                 g_captureTo->rgba.data() + (size_t)y * width, width);
+    }
+    return;
+  }
+  if (!data || g_skipOutput || g_holdPicture) return;  // duplicate or fast-forward frame: keep the last one
   g_frameW = (int)width;
   g_frameH = (int)height;
   // Widescreen frames are 256 + 2 * extra wide at 1x (never hires).
@@ -658,6 +782,23 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
   g_presenter.submit(width, rows);
 }
 
+void showPicture(const rudra::Picture& p) {
+  if (p.rgba.empty()) return;
+  g_frameW = (int)p.width;
+  g_frameH = (int)p.height;
+#ifdef DSNES_SHADERS
+  {
+    std::lock_guard<std::mutex> lock(g_windowMutex);
+    if (dsnes_shader::ownsWindow()) {
+      dsnes_shader::submit(p.rgba.data(), p.width, p.height, p.width);
+      return;
+    }
+  }
+#endif
+  g_presenter.buffer() = p.rgba;
+  g_presenter.submit(p.width, p.height);
+}
+
 void audioSample(int16_t, int16_t) {}
 
 size_t audioSampleBatch(const int16_t* data, size_t frames) {
@@ -685,7 +826,7 @@ void inputPoll() {}
 
 int16_t inputState(unsigned port, unsigned device, unsigned, unsigned id) {
   if (port != 0) return 0;
-  uint32_t b = g_buttons.load(std::memory_order_relaxed);
+  const uint32_t b = g_stageInput ? g_stageButtons : g_buttons.load(std::memory_order_relaxed);
   if (device == RETRO_DEVICE_JOYPAD) {
     if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)(b & 0xffff);
     return id < 16 && (b & (1u << id)) ? 1 : 0;
@@ -726,6 +867,8 @@ void emuThread(std::string romPath) {
   bool wasRewinding = false;
   g_history.clear();
   g_historyWait = 0;
+  if (!g_stagePrefix.empty()) makeStage();
+  int titleWait = 0;
 
   using clock = std::chrono::steady_clock;
   const auto frameTime = std::chrono::duration_cast<clock::duration>(
@@ -754,14 +897,27 @@ void emuThread(std::string romPath) {
       }
     }
     auto t0 = clock::now();
-    const bool rewinding = g_rewind;
+    const bool staged = serviceStage();
+    if (staged) {
+      if (g_stage->atTitle() && --titleWait <= 0) {
+        titleWait = 20;  // again and again: the window may be a new one
+        showPicture(g_stage->titlePicture());
+      }
+      t0 = clock::now();
+    }
+    const bool rewinding = g_rewind && !staged;
     if (rewinding != wasRewinding) {
       wasRewinding = rewinding;
       g_historyWait = 0;
       // Half-done achievement conditions belong to the moment left behind.
       if (!rewinding) dsnes_ra::RaSession::reset();
     }
-    if (rewinding) {
+    if (staged) {
+      g_holdPicture = true;
+      retro_run();
+      g_holdPicture = false;
+      dsnes_ra::RaSession::idle();
+    } else if (rewinding) {
       rewindFrame();
     } else {
       // Fast-forward x2 / x3: extra frames whose picture and sound are
@@ -805,6 +961,9 @@ void emuThread(std::string romPath) {
     }
   }
 
+  if (g_stage) leaveStage();  // battery saves are written from the game, not from the room
+  g_stage.reset();
+  g_stageInput = false;
   closeAudio();
   g_presenter.stop();
   {
@@ -858,6 +1017,27 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeStart(JNIEnv* env, jclass, jstring
   g_running = true;
   g_thread = std::thread(emuThread, str(rom));
   return JNI_TRUE;
+}
+
+// Before nativeStart. [prefix]: where the title and music files go; empty for other games.
+JNIEXPORT void JNICALL
+Java_com_sebappz_dsnes_EmulatorActivity_nativeSetStage(JNIEnv* env, jclass, jstring prefix,
+                                                       jboolean title) {
+  if (g_running) return;
+  const char* c = env->GetStringUTFChars(prefix, nullptr);
+  g_stagePrefix = c;
+  env->ReleaseStringUTFChars(prefix, c);
+  g_wantTitle = title == JNI_TRUE && !g_stagePrefix.empty();
+  g_wantSong = -1;
+  g_stageSong = -1;
+  g_stageProgress = -1;
+}
+
+// Leaves the title (and any song) and starts the game.
+JNIEXPORT void JNICALL
+Java_com_sebappz_dsnes_EmulatorActivity_nativePlayGame(JNIEnv*, jclass) {
+  g_wantSong = -1;
+  g_wantTitle = false;
 }
 
 JNIEXPORT void JNICALL
@@ -1014,8 +1194,27 @@ Java_com_sebappz_dsnes_EmuNative_nativeReadWram(JNIEnv* env, jclass, jint offset
   if (offset < 0 || length <= 0 || offset >= size) return nullptr;
   int n = std::min(length, size - offset);
   jbyteArray arr = env->NewByteArray(n);
-  env->SetByteArrayRegion(arr, 0, n, reinterpret_cast<const jbyte*>(dsnes_wram() + offset));
+  std::lock_guard<std::mutex> lock(g_stageWramMutex);
+  const unsigned char* from = g_stageWram.empty() ? dsnes_wram() : g_stageWram.data();
+  env->SetByteArrayRegion(arr, 0, n, reinterpret_cast<const jbyte*>(from + offset));
   return arr;
+}
+
+// Plays a song of the game, which waits meanwhile; -1 stops it. False: not this game.
+JNIEXPORT jboolean JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativePlaySong(JNIEnv*, jclass, jint song) {
+  if (g_state.load() != 1 || g_stagePrefix.empty()) return JNI_FALSE;
+  g_wantSong = song;
+  return JNI_TRUE;
+}
+
+// [song playing or -1, preparation 0..100 or -1, 1 at the title]
+JNIEXPORT jintArray JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeStage(JNIEnv* env, jclass) {
+  const jint v[3] = {g_stageSong, g_stageProgress, g_wantTitle ? 1 : 0};
+  jintArray out = env->NewIntArray(3);
+  env->SetIntArrayRegion(out, 0, 3, v);
+  return out;
 }
 
 // SA-1 I-RAM ($00:3000-37FF); null when the game has no SA-1.

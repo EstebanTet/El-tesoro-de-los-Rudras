@@ -200,6 +200,7 @@ class Renderer {
     if (preset.empty()) return;
     chain_ = createChain(preset);
     frameCount_ = 0;
+    checked_ = false;
     if (chain_) LOGI("preset ready: %s", preset.c_str());
   }
 
@@ -286,6 +287,9 @@ class Renderer {
                  g_lib.gl_filter_chain_frame(&chain_, frameCount_++, in, out, &viewport, mvp,
                                              &options))) {
         freeChain();  // keep showing the picture, without the shader
+      } else if (blackOutput(width, height, (unsigned)surfaceW, (unsigned)surfaceH)) {
+        LOGE("the shader draws nothing on this GPU: showing the plain picture");
+        freeChain();
       } else {
         readFbo = outFbo_;
         readW = (unsigned)surfaceW;
@@ -301,6 +305,23 @@ class Renderer {
     glBlitFramebuffer(0, 0, (GLint)readW, (GLint)readH, 0, surfaceH, surfaceW, 0,
                       GL_COLOR_BUFFER_BIT, filter);
     eglSwapBuffers(display, surface);
+  }
+
+  /* Some GPUs (OpenGL ES 3.0 ones) accept a preset and then draw only black, without any
+     error. Looked at once per preset, on the first picture that is not black itself. */
+  bool blackOutput(unsigned w, unsigned h, unsigned outW, unsigned outH) {
+    if (checked_ || !anyLight(srcFbo_, w, h)) return false;
+    checked_ = true;
+    return !anyLight(outFbo_, outW, outH);
+  }
+
+  bool anyLight(GLuint fbo, unsigned w, unsigned h) {
+    std::vector<uint32_t> px((size_t)w * h);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    glReadPixels(0, 0, (GLsizei)w, (GLsizei)h, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
+    if (glGetError() != GL_NO_ERROR) return true;  // cannot tell: leave the shader on
+    return std::any_of(px.begin(), px.end(), [](uint32_t c) { return (c & 0xf0f0f0) != 0; });
   }
 
   libra_gl_filter_chain_t createChain(const std::string& preset) {
@@ -357,6 +378,7 @@ class Renderer {
 
   libra_gl_filter_chain_t chain_ = nullptr;
   size_t frameCount_ = 0;
+  bool checked_ = false;  // blackOutput() has seen this chain's picture
   uint16_t glslVersion_ = 300;
   GLuint srcTex_ = 0, outTex_ = 0, srcFbo_ = 0, outFbo_ = 0;
   unsigned srcW_ = 0, srcH_ = 0, outW_ = 0, outH_ = 0;

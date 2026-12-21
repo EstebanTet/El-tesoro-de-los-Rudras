@@ -153,6 +153,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         @JvmStatic private external fun nativeSetRewind(on: Boolean)
         /** Offset from $7E0000 and value, in pairs. */
         @JvmStatic private external fun nativeSetCheats(codes: IntArray)
+        @JvmStatic private external fun nativeSetStage(prefix: String, title: Boolean)
+        @JvmStatic private external fun nativePlayGame()
         private const val MAX_SPEED = 3
         private const val CHEAT_PREFS = "cheats"
         private const val CHEATS_ON = "rudra"
@@ -218,6 +220,11 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     private var fixedSpeed = 1
     private var rewinding = false
     private var pictureId: String? = null
+    private var isRudra = false
+
+    /** The title screen's options; null once the game has started. */
+    private var start: StartMenu? = null
+    private lateinit var musicNote: TextView
     private var cheats: List<Cheat> = emptyList()
     private val cheatsOn = mutableSetOf<String>()
     private var r2Key = false
@@ -240,7 +247,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     }
 
     private fun loadCheats(rom: File) {
-        if (!RudraRom.isRudra(rom.readBytes())) return
+        isRudra = RudraRom.isRudra(rom.readBytes())
+        if (!isRudra) return
         val spanish = resources.configuration.locales[0].language == "es"
         cheats = Cheats.parse(assets.open(Cheats.ASSET).bufferedReader().use { it.readText() }, spanish)
         cheatsOn += getSharedPreferences(CHEAT_PREFS, MODE_PRIVATE).getStringSet(CHEATS_ON, emptySet()).orEmpty()
@@ -248,7 +256,9 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
     private fun pushCheats() = nativeSetCheats(Cheats.flatten(cheats.filter { it.id in cheatsOn }))
 
-    private fun openCheats() = menu.page.open(
+    private fun listPage() = start?.page ?: menu.page
+
+    private fun openCheats() = listPage().open(
         text("emu_menu_cheats", "Cheats"),
         text("emu_cheats_hint", "They change the running game: save a state first."),
         { cheats.map { MenuListPage.Item(it.name, it.id in cheatsOn) } },
@@ -261,7 +271,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
     private fun openPictures() {
         val modes = ShaderStore.modes(this)
-        menu.page.open(
+        listPage().open(
             text("emu_menu_picture", "Picture"),
             text("emu_picture_hint", "The heavier ones may slow the game down."),
             { modes.map { MenuListPage.Item(pictureLabel(it), it.id == pictureId) } },
@@ -299,7 +309,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     private fun openLanguages() {
         val current = File(intent.getStringExtra(EXTRA_ROM) ?: return)
         val versions = RudraVersions(this).available(current).toList()
-        menu.page.open(
+        listPage().open(
             text("emu_menu_language", "Language"),
             text("emu_language_hint", "Changing it restarts the game. Each language keeps its own saves."),
             { versions.map { (language, file) -> MenuListPage.Item(language.label, file == current) } },
@@ -393,6 +403,10 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 val exact = { v: Int -> MeasureSpec.makeMeasureSpec(maxOf(v, 0), MeasureSpec.EXACTLY) }
                 panelBox.measure(exact(w), exact(r.panelBottom - r.panelTop))
                 touch.measure(exact(w), exact(r.padBottom - r.padTop))
+                start?.let {
+                    it.area = r.gameTop to r.gameBottom
+                    it.measure(exact(w), exact(h))
+                }
             }
 
             // Keep the picture 4:3 (or the cropped part of it) and centered.
@@ -453,6 +467,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                     touch.overlay = false
                 }
                 menu.layout(0, 0, w, fullH)
+                start?.layout(0, 0, w, fullH)
+                musicNote.layout((w - musicNote.measuredWidth) / 2, 0, (w + musicNote.measuredWidth) / 2, musicNote.measuredHeight)
             }
         }
         root.setBackgroundColor(Color.BLACK)
@@ -463,7 +479,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         root.addView(stats, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START))
         touch = TouchControls(
             this,
-            onButtons = { touchBits = it; pushButtons() },
+            onButtons = { if (!startTouch(it)) { touchBits = it; pushButtons() } },
             onFast = { touchFast = it; updateFast() },
             onPause = { openMenu() },
             portrait = portrait,
@@ -487,6 +503,27 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             onAction = ::onMenuAction,
         )
         root.addView(menu, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        musicNote = TextView(this).apply {
+            text = text("emu_music_note", "♪ Playing the soundtrack. The game is waiting.")
+            setTextColor(Color.WHITE)
+            setBackgroundColor(0xB3101014.toInt())
+            textSize = 15f
+            setPadding(28, 14, 28, 14)
+            visibility = View.GONE
+        }
+        root.addView(musicNote, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        if (isRudra) {
+            start = StartMenu(this, buildList {
+                add(text("emu_start_play", "Play") to ::leaveTitle)
+                if (languages > 1) add(text("emu_menu_language", "Language") to ::openLanguages)
+                if (ShaderNative.nativeAvailable()) add(text("emu_menu_picture", "Picture") to ::openPictures)
+                add(text("emu_menu_cheats", "Cheats") to { openCheats() })
+                add(text("emu_start_library", "Library and settings") to { finish() })
+            }, text("emu_start_heading", "Rudra no Hihou"), portrait).also {
+                root.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            }
+            main.post(stageTick)
+        }
         setContentView(root)
         unlockBanner = RaUnlockBanner(this).also { banner ->
             RaNative.eventListener = { event ->
@@ -538,13 +575,80 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         if (!raUser.isNullOrEmpty() && !raToken.isNullOrEmpty()) {
             RaNative.nativeLoginWithToken(raUser, raToken)
         }
+        val stage = if (isRudra) stageFiles(rom) else ""
+        nativeSetStage(stage, isRudra)
         if (!nativeStart(rom, saves.absolutePath, system.absolutePath, widescreen)) {
             // A previous session is still shutting down.
             nativeStop()
+            nativeSetStage(stage, isRudra)
             nativeStart(rom, saves.absolutePath, system.absolutePath, widescreen)
         }
         pushCheats()
         main.post(statsTick)
+    }
+
+    /**
+     * Where the title picture and the music room of this ROM are kept. The room is a state
+     * of the core, which another version of the app may not read: old files are dropped.
+     */
+    private fun stageFiles(rom: String): String {
+        val version = packageManager.getPackageInfo(packageName, 0).longVersionCode
+        val dir = File(cacheDir, "rudra-$version")
+        cacheDir.listFiles { f -> f.name.startsWith("rudra-") && f != dir }?.forEach { it.deleteRecursively() }
+        dir.mkdirs()
+        return File(dir, "%08x".format(EmuNative.crc32 ?: 0L)).absolutePath
+    }
+
+    /** Follows the title's preparation and the soundtrack player of the bottom screen. */
+    private val stageTick = object : Runnable {
+        override fun run() {
+            val (song, progress, _) = EmuNative.nativeStage()
+            start?.showWaiting(
+                if (progress < 0 && song >= 0) null
+                else "${text("emu_start_waiting", "Making the title screen from your ROM. Only the first time.")}  ${maxOf(progress, 0)} %",
+            )
+            musicNote.visibility = if (start == null && song >= 0) View.VISIBLE else View.GONE
+            main.postDelayed(this, 250)
+        }
+    }
+
+    private fun leaveTitle() {
+        val view = start ?: return
+        start = null
+        root?.removeView(view)
+        nativePlayGame()
+    }
+
+    private var startBits = 0
+
+    /** The on-screen pad on the title screen. True while the title takes it. */
+    private fun startTouch(bits: Int): Boolean {
+        val view = start ?: return false
+        val pressed = bits and startBits.inv()
+        startBits = bits
+        fun has(vararg b: Int) = b.any { pressed and (1 shl it) != 0 }
+        when {
+            has(TouchControls.LEFT, TouchControls.UP) -> view.move(-1)
+            has(TouchControls.RIGHT, TouchControls.DOWN) -> view.move(1)
+            has(TouchControls.A, TouchControls.START) -> view.activate()
+            has(TouchControls.B) -> view.page.close()
+        }
+        return true
+    }
+
+    /** Gamepad input on the title screen. */
+    private fun startKey(view: StartMenu, event: KeyEvent): Boolean {
+        if (event.action != KeyEvent.ACTION_DOWN) return true
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_UP -> view.move(-1)
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN -> view.move(1)
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
+            KeyEvent.KEYCODE_BUTTON_START -> if (event.repeatCount == 0) view.activate()
+            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK ->
+                if (event.repeatCount == 0) onBackGesture()
+            else -> return super.dispatchKeyEvent(event)
+        }
+        return true
     }
 
     /** [code] is one of the translation keys the native module sends in a warning. */
@@ -580,6 +684,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
     override fun onDestroy() {
         main.removeCallbacks(statsTick)
+        main.removeCallbacks(stageTick)
         RaNative.eventListener = null
         unlockBanner?.dispose()
         unlockBanner = null
@@ -623,6 +728,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     }
 
     private fun onBackGesture() {
+        if (start?.page?.close() == true) return
         if (menu.isOpen) {
             closeMenu()
             return
@@ -653,7 +759,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     }
 
     private fun openMenu() {
-        if (menu.isOpen) return
+        if (menu.isOpen || start != null) return
         touch.clear()
         setRewind(false)
         keyBits = 0
@@ -767,6 +873,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             updateFast()
             return true
         }
+        start?.let { return startKey(it, event) }
         if (menu.isOpen) return menuKey(event)
         // Left stick pressed in: rewind while held.
         if (event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBL) {
@@ -814,6 +921,13 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         if (x > 0.5f) bits = bits or (1 shl RIGHT)
         if (y < -0.5f) bits = bits or (1 shl UP)
         if (y > 0.5f) bits = bits or (1 shl DOWN)
+        start?.let {
+            val pressed = bits and menuHat.inv()
+            menuHat = bits
+            if (pressed and ((1 shl LEFT) or (1 shl UP)) != 0) it.move(-1)
+            if (pressed and ((1 shl RIGHT) or (1 shl DOWN)) != 0) it.move(1)
+            return true
+        }
         if (menu.isOpen) {
             // Hat / stick moves the menu once per push.
             val pressed = bits and menuHat.inv()

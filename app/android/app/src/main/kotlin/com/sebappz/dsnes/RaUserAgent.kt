@@ -10,7 +10,7 @@ import android.os.Build
  * device model or anything about the user.
  */
 object RaUserAgent {
-    private const val NAME = "DSnes"
+    private const val NAME = "Hihou"
 
     @Volatile var value: String = NAME
         private set
@@ -20,7 +20,7 @@ object RaUserAgent {
         value = compose(version, Build.VERSION.RELEASE, RaNative.nativeUserAgentClause())
     }
 
-    /* Shape: "DSnes/0.12.0 (Android 13) rcheevos/12.4.0"; a part that is unknown is left out. */
+    /* Shape: "Hihou/0.12.0 (Android 13) rcheevos/12.4.0"; a part that is unknown is left out. */
     fun compose(version: String?, androidVersion: String?, clause: String): String =
         listOfNotNull(
             version?.let { "$NAME/${clean(it)}" } ?: NAME,

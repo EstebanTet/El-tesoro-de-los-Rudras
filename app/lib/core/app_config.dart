@@ -30,7 +30,7 @@ class AppConfig {
     this.touchDiagonals = true,
     this.shaderEnabled = false,
     this.shaderId,
-    this.shaderBottom = true,
+    this.shaderBottom = false,
     this.portraitGameTop,
     this.portraitPadTop,
     this.raUser,

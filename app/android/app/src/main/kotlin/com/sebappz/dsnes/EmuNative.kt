@@ -22,6 +22,12 @@ object EmuNative {
     @JvmStatic external fun nativeReadWram(offset: Int, length: Int): ByteArray?
     @JvmStatic external fun nativeReadIram(offset: Int, length: Int): ByteArray?
     @JvmStatic external fun nativeWriteWram(offset: Int, data: ByteArray): Boolean
+    /** Plays a song of the running game (Rudra), which waits meanwhile; -1 stops it. */
+    @JvmStatic external fun nativePlaySong(song: Int): Boolean
+
+    /** Song playing or -1, preparation 0..100 or -1, 1 at the title. */
+    @JvmStatic external fun nativeStage(): IntArray
+
     @JvmStatic external fun nativeSetCrop(
         y: Int, h: Int, clean: Boolean, hideBg: Int, bgModes: Int, cleanLines: Int,
         objPalette: Int, objNameselect: Int, objTiles: IntArray, mathOffModes: Int,
@@ -77,6 +83,8 @@ object EmuNative {
                 }
                 result.success(ok)
             }
+            "playSong" -> result.success(nativePlaySong(call.argument<Int>("song") ?: -1))
+            "stage" -> result.success(nativeStage().toList())
             "setCrop" -> {
                 val y = call.argument<Int>("y") ?: 0
                 val h = call.argument<Int>("h") ?: 0
