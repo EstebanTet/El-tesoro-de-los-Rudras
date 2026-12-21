@@ -21,7 +21,7 @@
 [DSnes](https://github.com/zhelon/DSnes) (GPLv3) ya tiene emulador integrado,
 panel inferior para la AYN Thor, shaders y un prototipo de 16:9 con bsnes-hd
 limitado a escenas de Modo 7. Cada juego es un JSON de direcciones de RAM en
-`assets/profiles/` más un widget en `lib/profiles/`. Rudra no está soportado.
+`assets/profiles/` más un widget en `lib/profiles/`. Los de Rudra son de este proyecto.
 
 ## bsnes-hd
 - Pantalla negra en los mapas con el PPU rápido: ocurre con `bsnes_mode7_scale=disable`
@@ -82,7 +82,17 @@ Pendiente: mantras, equipo, enemigos, día, posición Y y mapa actual.
 | Imagen | Hecha: Original, Píxel HD, CRT, Suavizado HD y LCD (12 filtros de DSnes) desde el menú de pausa |
 | RetroAchievements | De DSnes, modo softcore. Falta comprobar el hash |
 
-Hecho significa programado y con pruebas; nada se ha probado aún en Android.
+| Portada y reproductor | Hechos: logo y música salen de la ROM (`cpp/rudra_stage.h`) |
+| Una pantalla | De DSnes, con la portada adaptada |
+
+Hecho significa programado y con pruebas. En un Android 13 virtual (x86_64, sin aceleración) se ha
+visto: elegir la carpeta, portada, cambio de idioma, de imagen y de tema, menú de pausa, carga de un
+estado, panel con datos reales y segunda pantalla. No se ha podido juzgar ahí ni la velocidad ni el
+sonido. En una consola real no se ha probado nada.
+
+Los 12 filtros se han dibujado en un PC con OpenGL ES 3.2 y el mismo código. En el Android virtual
+(OpenGL ES 3.0) Pixel AA sale en negro sin dar error: la app lo detecta y muestra la imagen sin filtro.
+
 Rebobinado medido con el juego real en un PC: 100 de 100 imágenes idénticas al volver
 atrás, 5,9 MB por minuto en un mapa tranquilo.
 
@@ -95,3 +105,11 @@ atrás, 5,9 MB por minuto en un mapa tranquilo.
 
 RetroAchievements: juego 367, 80 logros y 500 puntos según el buscador (página no
 leída). MD5 de nuestra ROM española: `b4af6c70b31b64723ac5971253ded204`. Falta saber si está admitido.
+
+### Portada y música
+- Los temas se piden por el buzón `$7E0792` (cantidad, orden, tema, volumen u16) desde la pantalla de
+  nombres, que se usa como sala: `$9B` silencia y `$44, tema, $FF18` lo hace sonar.
+- Tema activo: `$7E0084`. Temas `$01` a `$40`, sin `$1D` ni `$2E`. No se sabe qué título de la banda
+  sonora corresponde a cada número.
+- La portada es el fotograma 8700 de la introducción. Prepararla cuesta 32 s en un PC; luego se guarda.
+- Al salir de la sala se recupera la partida: 120 fotogramas después la imagen es idéntica.

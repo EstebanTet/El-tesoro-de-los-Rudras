@@ -1,15 +1,96 @@
-# Rudra no Hihou para AYN Thor
+<p align="center"><img src="app/assets/branding/logo.png" width="120" alt="Icono de Hihou"></p>
 
-Versión de [DSnes](https://github.com/zhelon/DSnes) adaptada a *Rudra no Hihou* (SNES, 1996)
-para consolas Android de doble pantalla: panel inferior con el grupo y una guía de mantras,
-selector de idioma, velocidad X2/X3, rebobinado y trucos.
+<h1 align="center">Hihou</h1>
 
-**No incluye el juego ni las traducciones.** Necesitas tu propia ROM japonesa y los parches.
+<p align="center"><i>Rudra no Hihou</i> (SNES, 1996) en consolas Android, con una o dos pantallas.<br>
+<a href="#english">English below</a></p>
+
+Hihou es una versión de [DSnes](https://github.com/zhelon/DSnes) dedicada a un solo juego.
+
+**No incluye el juego, ni traducciones, ni su música, ni su logo.** Necesitas tu propia ROM
+japonesa. La portada y los temas se generan en tu consola a partir de ella.
+
+## Qué hace
+
+- **Panel sin spoilers**: vida, magia, atributos y dinero del grupo, y una guía de mantras.
+- **Reproductor** con los temas del juego. La partida espera mientras escuchas.
+- **Idiomas**: español, inglés o japonés, según los parches que tengas. Cada uno guarda sus partidas.
+- **Imagen**: original, píxel HD, televisor CRT, suavizado HD y pantalla LCD.
+- **Velocidad** X1, X2 y X3, **rebobinado** y 4 ranuras de guardado rápido.
+- **31 trucos** que se activan uno a uno.
+- **RetroAchievements** con tu cuenta, en modo *softcore*.
+
+## Instalación
+
+1. Descarga el APK desde *Releases* e instálalo. Hace falta Android 8 o posterior y un
+   procesador ARM de 64 bits.
+2. Pon en una carpeta la ROM japonesa sin modificar (CRC32 `5D8CB7AC`).
+3. Para jugar traducido, añade a esa carpeta el parche `.ips` o `.bps`. Su nombre debe contener
+   `rudra`. No hace falta aplicarlo.
+4. Abre Hihou y elige esa carpeta. La primera vez, la portada tarda un poco en prepararse.
+
+## Controles
+
+| Botón | Acción |
+|---|---|
+| L2 | Menú de pausa: guardar, cargar, velocidad, imagen, trucos e idioma |
+| R2 (mantener) | Un paso más de velocidad |
+| L3 (mantener) | Rebobinar |
+
+## Una o dos pantallas
+
+- **Dos pantallas** (AYN Thor y similares): el juego arriba y el panel abajo.
+- **Una pantalla en vertical**: el juego arriba; debajo, el panel y los botones táctiles.
+- **Una pantalla en horizontal**: el juego a pantalla completa, sin panel.
+
+Los botones táctiles desaparecen al usar un mando.
+
+## Qué se ha probado
+
+Se ha ejecutado en un Android 13 virtual, con una y con dos pantallas. Falta probarlo en consolas
+reales. El parche inglés tampoco se ha probado. El estado de cada función está en
+[docs/NOTAS.md](docs/NOTAS.md).
+
+## Para compilar
+
+```sh
+git clone --recurse-submodules <este repositorio>
+cd app
+tool/build_librashader.sh arm64-v8a
+flutter build apk --release --target-platform android-arm64 --android-project-arg noUpdater=true
+```
 
 - `app/`: la aplicación, a partir de DSnes 0.15.1 (`db1cd16`)
-- `docs/NOTAS.md`: notas técnicas y estado de cada función
-- `tools/aplicar_parche.py`: aplica el parche español en un ordenador
+- `docs/NOTAS.md`: notas técnicas
 - `data/`: trucos, también en formato RetroArch
+- `tools/aplicar_parche.py`: aplica un parche IPS en un ordenador
 
-Licencia de la aplicación: GPLv3 (`app/LICENSE`). DSnes es obra de zhelon (Sebappz).
-Trucos: [libretro-database](https://github.com/libretro/libretro-database).
+## Créditos y licencia
+
+- [DSnes](https://github.com/zhelon/DSnes), de zhelon (Sebappz) y colaboradores. Puedes
+  [apoyar su trabajo](https://ko-fi.com/sebappz).
+- Emulación: bsnes y bsnes-hd. Filtros: librashader y slang-shaders. Logros: rcheevos.
+- Trucos: [libretro-database](https://github.com/libretro/libretro-database).
+
+Licencia GPLv3 ([app/LICENSE](app/LICENSE)). Si compartes el APK, comparte también este código.
+Proyecto de aficionados sin relación con Square Enix. *Rudra no Hihou* pertenece a sus dueños.
+
+## English
+
+Hihou is a version of [DSnes](https://github.com/zhelon/DSnes) made for one game,
+*Rudra no Hihou* (SNES), on Android handhelds with one or two screens.
+
+**It contains no game data, translations, music or logo.** You need your own Japanese ROM
+(CRC32 `5D8CB7AC`). The title screen and the music are made on your device from it.
+
+It has a spoiler-free party and mantra panel, a soundtrack player, a language selector, picture
+filters (HD pixel, CRT, LCD and more), X2/X3 speed, rewind, save states, 31 cheats and
+RetroAchievements (softcore).
+
+1. Install the APK from *Releases* (Android 8 or later, 64-bit ARM).
+2. Put the unmodified ROM in a folder. For a translation, add its `.ips` or `.bps` patch there,
+   with `rudra` in the file name. You don't need to apply it.
+3. Open Hihou and choose that folder.
+
+L2 opens the menu, holding R2 speeds up and holding L3 rewinds. It has run on a virtual
+Android 13 device, not on real handhelds yet, and the English patch is untested. License: GPLv3.

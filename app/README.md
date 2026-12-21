@@ -1,3 +1,5 @@
+> This folder is a modified copy of DSnes for [Hihou](../README.md). What follows is the original README of DSnes.
+
 <p align="center">
   <img src="docs/images/icon.png" width="96" alt="DSnes icon">
 </p>

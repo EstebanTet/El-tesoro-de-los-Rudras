@@ -479,7 +479,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         root.addView(stats, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START))
         touch = TouchControls(
             this,
-            onButtons = { if (!startTouch(it)) { touchBits = it; pushButtons() } },
+            onButtons = { touchBits = it; pushButtons() },
             onFast = { touchFast = it; updateFast() },
             onPause = { openMenu() },
             portrait = portrait,
@@ -522,6 +522,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             }, text("emu_start_heading", "Rudra no Hihou"), portrait).also {
                 root.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             }
+            // The title is used by touching its options: no pad over them.
+            if (touch.visibility == View.VISIBLE) touch.visibility = View.INVISIBLE
             main.post(stageTick)
         }
         setContentView(root)
@@ -616,24 +618,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         val view = start ?: return
         start = null
         root?.removeView(view)
+        if (touch.visibility == View.INVISIBLE) touch.visibility = View.VISIBLE
         nativePlayGame()
-    }
-
-    private var startBits = 0
-
-    /** The on-screen pad on the title screen. True while the title takes it. */
-    private fun startTouch(bits: Int): Boolean {
-        val view = start ?: return false
-        val pressed = bits and startBits.inv()
-        startBits = bits
-        fun has(vararg b: Int) = b.any { pressed and (1 shl it) != 0 }
-        when {
-            has(TouchControls.LEFT, TouchControls.UP) -> view.move(-1)
-            has(TouchControls.RIGHT, TouchControls.DOWN) -> view.move(1)
-            has(TouchControls.A, TouchControls.START) -> view.activate()
-            has(TouchControls.B) -> view.page.close()
-        }
-        return true
     }
 
     /** Gamepad input on the title screen. */
@@ -864,7 +850,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         // A gamepad key hides the on-screen controller even if the device
         // list missed the gamepad.
-        if (touch.visibility == View.VISIBLE && event.isFromSource(InputDevice.SOURCE_GAMEPAD)) {
+        if (touch.visibility != View.GONE && event.isFromSource(InputDevice.SOURCE_GAMEPAD)) {
             touch.clear()
             touch.visibility = View.GONE
         }
