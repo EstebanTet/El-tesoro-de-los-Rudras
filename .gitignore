@@ -1,0 +1,9 @@
+# Nunca subir ROMs, parches de terceros ni partidas
+*.sfc
+*.smc
+*.ips
+*.bps
+*.srm
+*.state
+*.zip
+/rom/
