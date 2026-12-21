@@ -651,7 +651,7 @@ const Map<String, String> frFR = {
   'shaders_pick_preset': 'Choisissez le préréglage à utiliser',
 
   // Rudra no Hihou
-  'game_desc_rudra': "Deux pages : l'équipe (PV, PM, niveau, expérience et stats) avec l'argent, et un guide des mantras avec les éléments et leurs opposés.",
+  'game_desc_rudra': "Deux pages : l'équipe (PV, PM, niveau, expérience et stats) avec l'argent, et les éléments des mantras avec leurs opposés, sans rien dévoiler.",
   'rudra_party': "Équipe",
   'rudra_mantras': "Mantras",
   'rudra_character': "Personnage @n",
@@ -669,10 +669,7 @@ const Map<String, String> frFR = {
   'rudra_wind': "Vent",
   'rudra_light': "Lumière",
   'rudra_dark': "Ténèbres",
-  'rudra_heal': "Soin",
   'rudra_opposites': "Éléments opposés",
-  'rudra_suffixes': "Terminaisons à essayer",
-  'rudra_suffix_hint': "Ajoutez-en une à l'élément, comme IGNA : c'est en général plus fort et plus cher en PM.",
   'rudra_latin_note': "Orthographe des versions espagnole et anglaise.",
   'emu_menu_speed': "Vitesse",
   'emu_menu_cheats': "Triches",

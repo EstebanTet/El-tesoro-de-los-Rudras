@@ -12,7 +12,10 @@ class PictureMode(context: Context) {
     /** Preset id to start a game with, or null for none. [fromSettings]: the one in the settings. */
     fun startWith(fromSettings: String?): String? {
         val settings = fromSettings.orEmpty()
-        if (prefs.getString(SETTINGS, null) != settings) {
+        val before = prefs.getString(SETTINGS, null)
+        if (before == null && settings.isEmpty()) {
+            prefs.edit().putString(SETTINGS, settings).putString(CHOSEN, FIRST).apply()
+        } else if (before != settings) {
             prefs.edit().putString(SETTINGS, settings).remove(CHOSEN).apply()
         }
         return prefs.getString(CHOSEN, settings).orEmpty().ifEmpty { null }
@@ -23,5 +26,8 @@ class PictureMode(context: Context) {
     private companion object {
         const val SETTINGS = "settings"
         const val CHOSEN = "chosen"
+
+        /** Mode of the very first game: sharp, even pixels. */
+        const val FIRST = "bundled/pixel-aa"
     }
 }

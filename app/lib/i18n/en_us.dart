@@ -647,7 +647,7 @@ const Map<String, String> enUS = {
   'shaders_pick_preset': 'Choose which preset to use',
 
   // Rudra no Hihou
-  'game_desc_rudra': "Two pages: the party (HP, MP, level, experience and stats) with the money, and a mantra guide with the elements and their opposites.",
+  'game_desc_rudra': "Two pages: the party (HP, MP, level, experience and stats) with the money, and the mantra elements with their opposites, without spoilers.",
   'rudra_party': "Party",
   'rudra_mantras': "Mantras",
   'rudra_character': "Character @n",
@@ -665,10 +665,7 @@ const Map<String, String> enUS = {
   'rudra_wind': "Wind",
   'rudra_light': "Light",
   'rudra_dark': "Dark",
-  'rudra_heal': "Healing",
   'rudra_opposites': "Opposite elements",
-  'rudra_suffixes': "Endings to try",
-  'rudra_suffix_hint': "Add one to the element, as in IGNA: it is usually stronger and costs more MP.",
   'rudra_latin_note': "Spelling of the Spanish and English versions.",
   'emu_menu_speed': "Speed",
   'emu_menu_cheats': "Cheats",

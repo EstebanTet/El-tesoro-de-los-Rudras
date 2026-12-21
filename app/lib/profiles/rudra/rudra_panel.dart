@@ -159,13 +159,6 @@ class _Mantras extends StatelessWidget {
             Expanded(child: _Element(b)),
           ]),
         ),
-      const _Element(rudraHealing),
-      heading('rudra_suffixes'),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final s in rudraSuffixes) Chip(label: Text('-$s')),
-      ]),
-      const SizedBox(height: 6),
-      Text('rudra_suffix_hint'.tr, style: t.bodyMedium),
       const SizedBox(height: 4),
       Text('rudra_latin_note'.tr, style: t.bodySmall?.copyWith(color: Snes.muted)),
     ]);
@@ -189,7 +182,7 @@ class _Element extends StatelessWidget {
           decoration: BoxDecoration(color: Color(element.color), shape: BoxShape.circle),
         ),
         const SizedBox(width: 8),
-        Text(element.root, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        Text(element.root ?? '???', style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(width: 8),
         Expanded(
           child: Text(element.nameKey.tr,
