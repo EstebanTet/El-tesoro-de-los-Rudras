@@ -1,0 +1,1 @@
+New: ISS Deluxe gets the Advanced view. The top screen shows the match without the flags, score, clock, names and radar, since they are on the bottom screen. Tap Normal view to bring them back. Settings → Supported games now describes every game.

@@ -1,0 +1,1 @@
+Nuevo: Aladdin. La pantalla de abajo muestra el HUD del juego, dibujado con sus propios gráficos en el emulador integrado: vidas, corazones, manzanas, gemas y el nivel. Aparece mientras juegas un nivel. Con la vista avanzada, la pantalla de arriba oculta el HUD.

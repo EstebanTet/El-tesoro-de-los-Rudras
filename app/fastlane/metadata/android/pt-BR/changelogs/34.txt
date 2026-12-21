@@ -1,0 +1,2 @@
+Correção: em Power Rangers: The Movie, a visão avançada não mostra mais imagens fantasma em volta dos personagens quando se movem. Relatado por btd1337.
+Em todos os jogos com a visão avançada, a tela de cima mantém os sprites do próprio jogo enquanto esconde o HUD.

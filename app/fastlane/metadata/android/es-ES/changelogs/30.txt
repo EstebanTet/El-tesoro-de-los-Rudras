@@ -1,0 +1,2 @@
+Sombreadores para el emulador integrado: aspecto CRT o LCD en las dos pantallas, o los tuyos desde una carpeta. Vienen apagados, en Ajustes > Gráficos y mods. Por btd1337.
+Ajustes: nueva sección Créditos con quienes contribuyen a DSnes.

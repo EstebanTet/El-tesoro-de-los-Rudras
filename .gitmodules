@@ -1,0 +1,9 @@
+[submodule "app/third_party/bsnes"]
+	path = app/third_party/bsnes
+	url = https://github.com/libretro/bsnes
+[submodule "app/third_party/bsnes-hd"]
+	path = app/third_party/bsnes-hd
+	url = https://github.com/DerKoun/bsnes-hd.git
+[submodule "app/third_party/rcheevos"]
+	path = app/third_party/rcheevos
+	url = https://github.com/RetroAchievements/rcheevos

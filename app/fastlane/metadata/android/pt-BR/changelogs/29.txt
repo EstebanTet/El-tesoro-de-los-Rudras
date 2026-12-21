@@ -1,0 +1,3 @@
+Menu de pausa: uma nova opção fecha o DSnes a partir do jogo, e pergunta antes. Por btd1337.
+Super Metroid: o mapa da tela de baixo tem quase o dobro da altura.
+Corrigido: abrir de outro app um arquivo que não é uma ROM não fecha mais o seu jogo.

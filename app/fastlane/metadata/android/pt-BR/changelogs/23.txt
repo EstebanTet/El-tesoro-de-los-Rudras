@@ -1,0 +1,1 @@
+Correção: em Aladdin, a tela de baixo não mostra mais a capa do jogo por um instante quando você leva um golpe ou perde uma vida.

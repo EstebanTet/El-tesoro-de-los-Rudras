@@ -1,0 +1,1 @@
+Nouveau : un panneau sur l'écran du bas pour Battletoads & Double Dragon, avec niveau, continues, et le combattant, la santé, les vies et le score de chaque joueur. Avec la vue avancée, l'écran du haut cache le HUD.

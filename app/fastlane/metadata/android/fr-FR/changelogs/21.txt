@@ -1,0 +1,1 @@
+Correctif : avec les commandes tactiles déplacées sur le panneau d'un jeu (téléphone à la verticale), le panneau s'affiche maintenant en entier sous les commandes au lieu d'être écrasé, et les commandes sont transparentes là où elles recouvrent le jeu ou le panneau.

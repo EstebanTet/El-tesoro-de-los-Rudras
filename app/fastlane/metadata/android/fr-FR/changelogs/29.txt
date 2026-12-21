@@ -1,0 +1,3 @@
+Menu pause : une nouvelle option ferme DSnes depuis le jeu, après confirmation. Par btd1337.
+Super Metroid : la carte de l'écran du bas est presque deux fois plus haute.
+Corrigé : ouvrir depuis une autre app un fichier qui n'est pas une ROM ne ferme plus votre jeu.

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's own backup and device transfer (Android 12 and newer). The
+     RetroAchievements key is encrypted with a Keystore key that is not
+     restored, and folder grants are tied to the install, so both stay out. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="dsnes_secrets.xml" />
+        <exclude domain="sharedpref" path="dsnes_backup.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="dsnes_secrets.xml" />
+        <exclude domain="sharedpref" path="dsnes_backup.xml" />
+    </device-transfer>
+</data-extraction-rules>

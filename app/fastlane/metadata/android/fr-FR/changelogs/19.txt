@@ -1,0 +1,1 @@
+Correction : sur un téléphone à un seul écran, Commandes ne permet de réattribuer les boutons qu'avec une manette ou un clavier USB ou Bluetooth connecté ; les commandes tactiles à l'écran ne se réattribuent pas.

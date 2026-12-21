@@ -1,0 +1,114 @@
+{
+  "id": "rudra",
+  "title": "Rudra no Hihou",
+  "_comment": "Addresses for the Japanese ROM and the translations made from it: the Spanish one keeps every address checked so far. The English one is not checked.",
+  "detect": {
+    "systems": [],
+    "crc32": [
+      "5D8CB7AC",
+      "A097D8B5"
+    ],
+    "nameContains": [
+      "Rudra no Hihou",
+      "Treasure of the Rudras",
+      "Rudora no Hihou"
+    ]
+  },
+  "watch": [
+    {
+      "id": "money",
+      "address": "0x7E091B",
+      "decoder": "u24le",
+      "source": "https://github.com/libretro/libretro-database (cht folder, \"Rudra no Hihou (Japan) (Action Replay)\"); shown as money in the menu of the Spanish version."
+    },
+    {
+      "id": "slot_flags",
+      "address": "0x7E0C00",
+      "decoder": "u8",
+      "mask": 128,
+      "count": 4,
+      "stride": 128,
+      "source": "Own RAM reading of the Spanish version: bit 7 set only on the character in the party. Not checked with a bigger party."
+    },
+    {
+      "id": "level",
+      "address": "0x7E0C05",
+      "decoder": "u8",
+      "count": 4,
+      "stride": 128,
+      "source": "Own RAM reading: 1, as in the Status screen."
+    },
+    {
+      "id": "to_next",
+      "address": "0x7E0C06",
+      "decoder": "u16le",
+      "count": 4,
+      "stride": 128,
+      "source": "https://github.com/libretro/libretro-database (cht folder, \"Rudra no Hihou (Japan) (Action Replay)\") (level up codes); 33 as in the Status screen."
+    },
+    {
+      "id": "hp",
+      "address": "0x7E0C08",
+      "decoder": "u16le",
+      "count": 4,
+      "stride": 128,
+      "source": "https://github.com/libretro/libretro-database (cht folder, \"Rudra no Hihou (Japan) (Action Replay)\"); written and read back in the menu of the Spanish version (character 1)."
+    },
+    {
+      "id": "hp_max",
+      "address": "0x7E0C0A",
+      "decoder": "u16le",
+      "count": 4,
+      "stride": 128,
+      "source": "https://github.com/libretro/libretro-database (cht folder, \"Rudra no Hihou (Japan) (Action Replay)\"); written and read back in the menu of the Spanish version (character 1)."
+    },
+    {
+      "id": "mp",
+      "address": "0x7E0C0C",
+      "decoder": "u8",
+      "count": 4,
+      "stride": 128,
+      "source": "https://github.com/libretro/libretro-database (cht folder, \"Rudra no Hihou (Japan) (Action Replay)\"); written and read back in the menu of the Spanish version (character 1)."
+    },
+    {
+      "id": "mp_max",
+      "address": "0x7E0C0D",
+      "decoder": "u8",
+      "count": 4,
+      "stride": 128,
+      "source": "https://github.com/libretro/libretro-database (cht folder, \"Rudra no Hihou (Japan) (Action Replay)\"); written and read back in the menu of the Spanish version (character 1)."
+    },
+    {
+      "id": "strength",
+      "address": "0x7E0C10",
+      "decoder": "u8",
+      "count": 4,
+      "stride": 128,
+      "source": "https://github.com/libretro/libretro-database (cht folder, \"Rudra no Hihou (Japan) (Action Replay)\"); written and read back in the menu of the Spanish version (character 1)."
+    },
+    {
+      "id": "agility",
+      "address": "0x7E0C11",
+      "decoder": "u8",
+      "count": 4,
+      "stride": 128,
+      "source": "https://github.com/libretro/libretro-database (cht folder, \"Rudra no Hihou (Japan) (Action Replay)\"); written and read back in the menu of the Spanish version (character 1)."
+    },
+    {
+      "id": "speed",
+      "address": "0x7E0C12",
+      "decoder": "u8",
+      "count": 4,
+      "stride": 128,
+      "source": "https://github.com/libretro/libretro-database (cht folder, \"Rudra no Hihou (Japan) (Action Replay)\"). The Status screen shows 71 for 73."
+    },
+    {
+      "id": "spirit",
+      "address": "0x7E0C13",
+      "decoder": "u8",
+      "count": 4,
+      "stride": 128,
+      "source": "https://github.com/libretro/libretro-database (cht folder, \"Rudra no Hihou (Japan) (Action Replay)\"); written and read back in the menu of the Spanish version (character 1)."
+    }
+  ]
+}

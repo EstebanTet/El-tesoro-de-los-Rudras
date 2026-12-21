@@ -1,0 +1,4 @@
+O emulador integrado agora desbloqueia conquistas do RetroAchievements, adicionado por btd1337.
+Entre uma vez com sua senha em Configurações ou na tela de baixo. O DSnes guarda só um token, criptografado no aparelho.
+Uma conquista desbloqueada mostra um aviso no topo da tela do jogo.
+A aba de conquistas avisa quando o site não tem conquistas para a sua versão do jogo.

@@ -1,0 +1,1 @@
+Arreglo: en Aladdin, la pantalla de abajo ya no muestra por un instante la carátula del juego cuando te golpean o pierdes una vida.

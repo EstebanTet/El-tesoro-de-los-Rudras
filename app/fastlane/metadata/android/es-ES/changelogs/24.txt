@@ -1,0 +1,1 @@
+Nuevo: ISS Deluxe tiene vista avanzada. La pantalla de arriba muestra el partido sin banderas, marcador, reloj, nombres ni radar, que están en la de abajo. Toca Vista normal para volver a verlos. Ajustes → Juegos soportados ahora describe cada juego.

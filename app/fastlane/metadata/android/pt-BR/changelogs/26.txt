@@ -1,0 +1,3 @@
+Correção: o painel de Super Mario RPG agora aparece com RetroArch e Snes9x.
+A aba de conquistas agora avisa que o emulador do DSnes não desbloqueia conquistas: jogue no RetroArch para ganhá-las.
+Também novo (experimental): no emulador integrado do DSnes, as corridas de Super Mario Kart preenchem a tela de cima em 16:9 widescreen. Os menus continuam em 4:3.

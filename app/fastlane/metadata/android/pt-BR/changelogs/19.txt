@@ -1,0 +1,1 @@
+Correção: em um celular de uma tela, Controles só permite reatribuir os botões com um controle ou teclado USB ou Bluetooth conectado; os controles de toque na tela não podem ser reatribuídos.

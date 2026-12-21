@@ -1,0 +1,4 @@
+Arreglados los microcortes de audio en el emulador integrado.
+DSnes ya no aparece en "Abrir con" para APK, PDF y otros archivos, solo para juegos .sfc y .smc.
+En la vista avanzada, los contadores del juego vuelven arriba mientras la pestaña de logros está abierta.
+Ocho sombreadores nuevos para el emulador integrado, por btd1337.

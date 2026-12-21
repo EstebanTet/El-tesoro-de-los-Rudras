@@ -1,0 +1,3 @@
+New game: Mighty Morphin Power Rangers: The Movie, requested by btd1337.
+The bottom screen shows the stage, score, the boss's health, and each player's ranger, health, POWER bar and lives.
+In the built-in emulator, the advanced view takes the HUD and the boss bar off the top screen.

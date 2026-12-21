@@ -1,0 +1,1 @@
+A live second screen for SNES games on dual-screen Android handhelds

@@ -1,0 +1,2 @@
+Sombreadores para o emulador integrado: visual CRT ou LCD nas duas telas, ou os seus a partir de uma pasta. Vêm desligados, em Configurações > Gráficos e mods. Por btd1337.
+Configurações: nova seção Créditos com quem contribui com o DSnes.

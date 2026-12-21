@@ -1,0 +1,1 @@
+Correctif : dans Aladdin, l'écran du bas n'affiche plus un instant la jaquette du jeu quand vous êtes touché ou perdez une vie.

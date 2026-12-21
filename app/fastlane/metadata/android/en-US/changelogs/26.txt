@@ -1,0 +1,3 @@
+Fix: Super Mario RPG's panel now shows with RetroArch and Snes9x.
+The Achievements tab now says that DSnes' emulator does not unlock achievements: play in RetroArch to earn them.
+Also new (experimental): in DSnes' built-in emulator, Super Mario Kart races fill the top screen in 16:9 widescreen. Menus stay 4:3.

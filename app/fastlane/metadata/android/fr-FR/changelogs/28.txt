@@ -1,0 +1,2 @@
+Super Mario RPG : les cartes ne sont plus noires dans l'émulateur intégré. Cela arrivait depuis la 0.11.2 et pouvait toucher d'autres jeux.
+Aussi corrigé : dans une nouvelle partie, le panneau du bas pouvait afficher des personnages qui n'avaient pas encore rejoint l'équipe.

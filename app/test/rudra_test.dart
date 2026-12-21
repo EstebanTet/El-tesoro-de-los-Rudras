@@ -1,0 +1,46 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dsnes/i18n/app_translations.dart';
+import 'package:dsnes/profiles/game_profile.dart';
+import 'package:dsnes/profiles/rudra/rudra_panel.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+
+void main() {
+  test('party: only marked slots, the first one before a game is loaded', () {
+    expect(RudraPanel.party(const {}), [0]);
+    expect(RudraPanel.party(const {'slot_flags.0': 128, 'slot_flags.1': 0, 'slot_flags.2': 128}), [0, 2]);
+  });
+
+  for (final locale in AppLocales.supported) {
+    testWidgets('full party and mantra guide fit, $locale', (tester) async {
+      tester.view.physicalSize = const Size(1080, 1240);
+      tester.view.devicePixelRatio = 1.5;
+      addTearDown(tester.view.reset);
+      final json = jsonDecode(File('assets/profiles/rudra.json').readAsStringSync()) as Map<String, dynamic>;
+      final values = <String, int?>{
+        'money': 999999,
+        for (var i = 0; i < 4; i++) ...{
+          'slot_flags.$i': 128, 'level.$i': 99, 'to_next.$i': 65535, 'hp.$i': 999, 'hp_max.$i': 999,
+          'mp.$i': 255, 'mp_max.$i': 255, 'strength.$i': 99, 'agility.$i': 99, 'speed.$i': 99, 'spirit.$i': 99,
+        },
+      };
+      await tester.pumpWidget(GetMaterialApp(
+        translations: AppTranslations(),
+        locale: locale,
+        fallbackLocale: AppLocales.fallback,
+        theme: ThemeData(brightness: Brightness.dark),
+        home: Scaffold(body: RudraPanel(profile: GameProfile.fromJson(json), values: values)),
+      ));
+      expect(tester.takeException(), isNull);
+      expect(find.text('999999 Ragu'), findsOneWidget);
+      expect(find.text('999 / 999'), findsWidgets);
+      await tester.tap(find.byType(Tab).last);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('SERE'), findsOneWidget);
+    });
+  }
+}

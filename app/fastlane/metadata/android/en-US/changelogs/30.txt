@@ -1,0 +1,2 @@
+Shaders for the built-in emulator: CRT and LCD looks on both screens, or your own from a folder. Off by default, in Settings > Graphics and mods. By btd1337.
+Settings: a new Credits section with the people who contribute to DSnes.

@@ -1,0 +1,2 @@
+Super Mario RPG: the maps are no longer black in the built-in emulator. This happened since 0.11.2 and could affect other games too.
+Also fixed: in a new game the bottom panel could show characters who had not joined yet.

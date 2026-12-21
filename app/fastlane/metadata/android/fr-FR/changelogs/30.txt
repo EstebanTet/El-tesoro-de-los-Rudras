@@ -1,0 +1,2 @@
+Shaders pour l'émulateur intégré : aspect CRT ou LCD sur les deux écrans, ou les vôtres depuis un dossier. Désactivés par défaut, dans Réglages > Graphismes et mods. Par btd1337.
+Réglages : nouvelle section Crédits avec les personnes qui contribuent à DSnes.

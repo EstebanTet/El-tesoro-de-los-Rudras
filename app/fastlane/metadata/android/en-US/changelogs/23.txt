@@ -1,0 +1,1 @@
+Fix: in Aladdin, the bottom screen no longer flashes the game's cover when you are hit or lose a life.

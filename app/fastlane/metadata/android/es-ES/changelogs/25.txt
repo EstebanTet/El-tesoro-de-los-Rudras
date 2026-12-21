@@ -1,0 +1,1 @@
+Corrección: en Donkey Kong Country 1, 2 y 3, el mapa ya no muestra letras KONG de una partida que no guardaste. Tras reiniciar o cargar una partida, un nivel sin completar no muestra letras.

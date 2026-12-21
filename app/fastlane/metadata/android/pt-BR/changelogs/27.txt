@@ -1,0 +1,2 @@
+Aladdin: o painel de baixo agora mostra a etapa e suas gemas vermelhas, com as que você já pegou acesas.
+Também novo: outros apps, como launchers de jogos, podem abrir uma ROM de SNES direto no DSnes. Ela roda no emulador escolhido nos Ajustes.

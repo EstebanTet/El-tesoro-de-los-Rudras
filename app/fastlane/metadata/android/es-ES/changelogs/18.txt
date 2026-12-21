@@ -1,0 +1,1 @@
+Nuevo: panel en la pantalla de abajo para Battletoads & Double Dragon, con nivel, continues, y el luchador, vida, vidas y puntaje de cada jugador. Con la vista avanzada, la pantalla de arriba oculta el HUD.

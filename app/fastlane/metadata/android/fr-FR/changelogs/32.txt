@@ -1,0 +1,4 @@
+L'émulateur intégré débloque maintenant les succès RetroAchievements, ajouté par btd1337.
+Connectez-vous une fois avec votre mot de passe dans Réglages ou sur l'écran du bas. DSnes ne garde qu'un jeton, chiffré sur l'appareil.
+Un succès débloqué affiche un avis en haut de l'écran du jeu.
+L'onglet des succès indique quand le site n'a pas de succès pour votre version du jeu.

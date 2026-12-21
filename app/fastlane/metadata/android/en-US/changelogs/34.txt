@@ -1,0 +1,2 @@
+Fix: in Power Rangers: The Movie, the advanced view no longer shows ghost images around the characters while they move. Reported by btd1337.
+In every game with the advanced view, the top screen keeps the game's own sprites while the HUD is hidden.

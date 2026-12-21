@@ -1,0 +1,1 @@
+New: Aladdin. The bottom screen shows the game's HUD, drawn with its own graphics in the built-in emulator: lives, hearts, apples, gems and the level. It shows while you play a level. With Advanced view, the top screen hides the HUD.

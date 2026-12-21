@@ -1,0 +1,1 @@
+Corrección: en un teléfono de una pantalla, Controles solo deja reasignar botones con un control o teclado USB o Bluetooth conectado; los controles táctiles en pantalla no se reasignan.

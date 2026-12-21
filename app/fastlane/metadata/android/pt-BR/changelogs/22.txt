@@ -1,0 +1,1 @@
+Novo: Aladdin. A tela de baixo mostra o HUD do jogo, desenhado com os próprios gráficos no emulador integrado: vidas, corações, maçãs, gemas e a fase. Aparece enquanto você joga uma fase. Com a visão avançada, a tela de cima esconde o HUD.

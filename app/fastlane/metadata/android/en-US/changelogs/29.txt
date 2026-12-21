@@ -1,0 +1,3 @@
+Pause menu: a new option closes DSnes from the game, and asks first. By btd1337.
+Super Metroid: the map on the bottom screen is almost twice as tall.
+Fixed: opening a file that is not a ROM from another app no longer closes your game.

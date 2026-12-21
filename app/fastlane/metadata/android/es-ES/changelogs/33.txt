@@ -1,0 +1,3 @@
+Nuevo juego: Mighty Morphin Power Rangers: The Movie, pedido por btd1337.
+La pantalla de abajo muestra el escenario, el puntaje, la vida del jefe y, de cada jugador, el ranger, la vida, la barra POWER y las vidas.
+En el emulador integrado, la vista avanzada quita el HUD y la barra del jefe de la pantalla de arriba.

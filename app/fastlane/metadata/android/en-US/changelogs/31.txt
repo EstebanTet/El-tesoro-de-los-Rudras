@@ -1,0 +1,4 @@
+Fixed short audio gaps in the built-in emulator.
+DSnes no longer appears in "Open with" for APKs, PDFs and other files, only for .sfc and .smc games.
+With the advanced view on, the game's counters come back on top while the achievements tab is open.
+Eight new shaders for the built-in emulator, by btd1337.

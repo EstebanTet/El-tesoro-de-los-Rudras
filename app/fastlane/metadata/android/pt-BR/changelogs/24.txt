@@ -1,0 +1,1 @@
+Novo: ISS Deluxe ganha a vista avançada. A tela de cima mostra a partida sem bandeiras, placar, relógio, nomes e radar, que estão na tela de baixo. Toque em Vista normal para vê-los de novo. Configurações → Jogos suportados agora descreve cada jogo.

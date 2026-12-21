@@ -1,0 +1,791 @@
+package com.sebappz.dsnes
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.Build
+import android.view.Gravity
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.TextView
+import android.widget.Toast
+import java.io.File
+import java.util.Locale
+import java.util.zip.CRC32
+
+/**
+ * In-app emulator, phase 5.0 proof of concept: runs bsnes (libdsnes_emu.so,
+ * see src/main/cpp) on the top screen and shows how fast it runs.
+ *
+ * Sound plays through AAudio (see dsnes_emu.cpp). The bottom screen is shown
+ * as a Presentation owned by this activity unless the overlay service already
+ * shows it; its profile engine reads work RAM through [EmuNative]. Buttons use
+ * the default positional layout (bottom face button is SNES B, like
+ * RetroArch); the DSnes mapping comes later. L2 (or Back) opens the pause
+ * menu ([EmulatorMenu]): save / load state, restart the game and exit. Hold SELECT + START to
+ * leave at once.
+ */
+class EmulatorActivity : Activity(), SurfaceHolder.Callback {
+
+    companion object {
+        private var running: EmulatorActivity? = null
+        private var afterClose: (() -> Unit)? = null
+
+        /** Closes the game that is running, if any, and calls [then] once it has unloaded. */
+        fun closeRunning(then: () -> Unit) {
+            val game = running
+            if (game == null) {
+                then()
+            } else {
+                afterClose = then
+                game.finish()
+            }
+        }
+
+        val isRunning: Boolean get() = running != null
+
+        /** Tells the player, over whatever is on screen, that a file they opened is not a ROM. */
+        fun showNotARom() {
+            val game = running ?: return
+            Toast.makeText(
+                game.applicationContext,
+                game.text("emu_not_rom", "This file is not a SNES ROM"),
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+
+        const val EXTRA_ROM = "rom"
+        const val EXTRA_ERROR_TEXT = "errorText"
+        const val EXTRA_CONFIG = "config"
+        const val EXTRA_GAME_NAME = "gameName"
+        const val EXTRA_SHOW_BOTTOM = "showBottom"
+        /** Bundle of translated `emu_*` strings for the pause menu. */
+        const val EXTRA_TEXTS = "texts"
+
+        /** Bundle of Android key code (as a string) -> libretro joypad bit,
+         *  from Settings → Controls. Empty or missing: [KEYS]. */
+        const val EXTRA_KEYS = "keys"
+
+        /** Show fps / frame time / resolution / audio (Settings, DEV). */
+        const val EXTRA_SHOW_STATS = "showStats"
+
+        /** One screen (a phone): "portrait" or "landscape"; absent with two
+         *  screens. */
+        const val EXTRA_PHONE_LAYOUT = "phoneLayout"
+
+        /** Volume in percent while fast-forwarding (Settings → Emulator):
+         *  100 normal, 30 low, 0 silent. */
+        const val EXTRA_FF_VOLUME = "fastForwardVolume"
+        const val EXTRA_TOUCH_DIAGONALS = "touchDiagonals"
+
+        /** Upright: picture and pad tops as fractions of the height (-1: default). */
+        const val EXTRA_GAME_TOP = "gameTop"
+        const val BACK_EXIT_WINDOW_MS = 2000L
+        const val EXTRA_PAD_TOP = "padTop"
+
+        /** Portrait: show the game's panel under the game. */
+        const val EXTRA_INLINE_PANEL = "inlinePanel"
+        /** Path of a Slang preset (.slangp) for the top screen; absent = no shader. */
+        const val EXTRA_SHADER = "shader"
+        /** Shader on the bottom (companion) screen too; on unless the user switched it off. */
+        const val EXTRA_SHADER_BOTTOM = "shaderBottom"
+
+        // libretro RETRO_DEVICE_ID_JOYPAD_* bits.
+        private const val B = 0
+        private const val Y = 1
+        private const val SELECT = 2
+        private const val START = 3
+        private const val UP = 4
+        private const val DOWN = 5
+        private const val LEFT = 6
+        private const val RIGHT = 7
+        private const val A = 8
+        private const val X = 9
+        private const val L = 10
+        private const val R = 11
+
+        private val KEYS = mapOf(
+            KeyEvent.KEYCODE_BUTTON_A to B,
+            KeyEvent.KEYCODE_BUTTON_B to A,
+            KeyEvent.KEYCODE_BUTTON_X to Y,
+            KeyEvent.KEYCODE_BUTTON_Y to X,
+            KeyEvent.KEYCODE_BUTTON_L1 to L,
+            KeyEvent.KEYCODE_BUTTON_R1 to R,
+            KeyEvent.KEYCODE_BUTTON_START to START,
+            KeyEvent.KEYCODE_BUTTON_SELECT to SELECT,
+            KeyEvent.KEYCODE_DPAD_UP to UP,
+            KeyEvent.KEYCODE_DPAD_DOWN to DOWN,
+            KeyEvent.KEYCODE_DPAD_LEFT to LEFT,
+            KeyEvent.KEYCODE_DPAD_RIGHT to RIGHT,
+        )
+        private const val DPAD_BITS = (1 shl UP) or (1 shl DOWN) or (1 shl LEFT) or (1 shl RIGHT)
+
+        init {
+            System.loadLibrary("dsnes_emu")
+        }
+
+        @JvmStatic private external fun nativeStart(
+            rom: String, saveDir: String, systemDir: String, widescreen: Boolean,
+        ): Boolean
+
+        /** Prototype: widescreen (bsnes-hd, Mode 7 lines 16:9) only for Super Mario Kart. */
+        private val widescreenGames = Regex("super mario kart", RegexOption.IGNORE_CASE)
+        @JvmStatic private external fun nativeStop()
+        @JvmStatic private external fun nativePause(paused: Boolean)
+        @JvmStatic private external fun nativeSetSurface(surface: android.view.Surface?)
+        @JvmStatic private external fun nativeSetButtons(mask: Int)
+        /** Frames per shown frame: 1 to 3. */
+        @JvmStatic private external fun nativeSetSpeed(speed: Int)
+        @JvmStatic private external fun nativeSetRewind(on: Boolean)
+        /** Offset from $7E0000 and value, in pairs. */
+        @JvmStatic private external fun nativeSetCheats(codes: IntArray)
+        private const val MAX_SPEED = 3
+        private const val CHEAT_PREFS = "cheats"
+        private const val CHEATS_ON = "rudra"
+        @JvmStatic private external fun nativeSetFastForwardVolume(percent: Int)
+        /** Blocks until the emulation thread has written / read [path]. */
+        @JvmStatic private external fun nativeSaveState(path: String): Boolean
+        @JvmStatic private external fun nativeLoadState(path: String): Boolean
+        @JvmStatic private external fun nativeReset(): Boolean
+        /**
+         * [state, fps, coreMs, frameWidth, frameHeight, audioOk, underruns];
+         * state -1 = load failed.
+         */
+        @JvmStatic private external fun nativeStats(): FloatArray
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private var unlockBanner: RaUnlockBanner? = null
+    private lateinit var surface: SurfaceView
+    private lateinit var stats: TextView
+    private lateinit var menu: EmulatorMenu
+    private var keyBits = 0
+
+    /** Width of the core's frames in base pixels: 256, more with widescreen. */
+    private var frameBaseW = 256
+    private var root: ViewGroup? = null
+
+    /** On-screen controller, shown while no gamepad is connected. */
+    private lateinit var touch: TouchControls
+    private var touchBits = 0
+    private var touchFast = false
+
+    /** One screen, upright: game on top, then the panel, then the pad. */
+    private var portrait = false
+    private var inlinePanel = false
+    private lateinit var panelBox: FrameLayout
+
+    /** Upright layout of a [w] x [h] window: see [PortraitLayout]. */
+    private fun portraitLayout(w: Int, h: Int, v: View) = PortraitLayout.of(
+        w, h, cutoutTop(v),
+        padShown = touch.visibility == View.VISIBLE,
+        panel = inlinePanel,
+        gameTop = intent.getFloatExtra(EXTRA_GAME_TOP, -1f),
+        padTop = intent.getFloatExtra(EXTRA_PAD_TOP, -1f),
+    )
+
+    /** Time of the first back gesture; a second one within 2 s exits. */
+    private var lastBack = 0L
+
+    /** Height of the camera cutout at the top, if the picture would go under it. */
+    private fun cutoutTop(v: View): Int =
+        if (Build.VERSION.SDK_INT >= 28) v.rootWindowInsets?.displayCutout?.safeInsetTop ?: 0 else 0
+
+    /** The user's button mapping, or the defaults. */
+    private val keyMap: Map<Int, Int> by lazy {
+        val b = intent.getBundleExtra(EXTRA_KEYS)
+        val m = b?.keySet()?.mapNotNull { k -> k.toIntOrNull()?.let { it to b.getInt(k) } }?.toMap()
+        if (m.isNullOrEmpty()) KEYS else m
+    }
+    private var axisBits = 0
+    private var l2Down = false
+
+    /** Speed fixed in the menu; R2 held (key or analog trigger) goes one step faster. */
+    private var fixedSpeed = 1
+    private var rewinding = false
+    private var cheats: List<Cheat> = emptyList()
+    private val cheatsOn = mutableSetOf<String>()
+    private var r2Key = false
+    private var r2Axis = false
+    private var speed = 1
+
+    private fun updateFast() {
+        val held = (r2Key || r2Axis || touchFast) && !menu.isOpen
+        val next = if (held) minOf(fixedSpeed + 1, MAX_SPEED) else fixedSpeed
+        if (next != speed) {
+            speed = next
+            nativeSetSpeed(next)
+        }
+    }
+
+    private fun setRewind(on: Boolean) {
+        if (on == rewinding) return
+        rewinding = on
+        nativeSetRewind(on)
+    }
+
+    private fun loadCheats(rom: File) {
+        if (!RudraRom.isRudra(rom.readBytes())) return
+        val spanish = resources.configuration.locales[0].language == "es"
+        cheats = Cheats.parse(assets.open(Cheats.ASSET).bufferedReader().use { it.readText() }, spanish)
+        cheatsOn += getSharedPreferences(CHEAT_PREFS, MODE_PRIVATE).getStringSet(CHEATS_ON, emptySet()).orEmpty()
+    }
+
+    private fun pushCheats() = nativeSetCheats(Cheats.flatten(cheats.filter { it.id in cheatsOn }))
+
+    private fun openCheats() = menu.page.open(
+        text("emu_menu_cheats", "Cheats"),
+        text("emu_cheats_hint", "They change the running game: save a state first."),
+        { cheats.map { MenuListPage.Item(it.name, it.id in cheatsOn) } },
+    ) { i ->
+        val id = cheats[i].id
+        if (!cheatsOn.remove(id)) cheatsOn += id
+        getSharedPreferences(CHEAT_PREFS, MODE_PRIVATE).edit().putStringSet(CHEATS_ON, cheatsOn.toSet()).apply()
+        pushCheats()
+    }
+
+    private fun openLanguages() {
+        val current = File(intent.getStringExtra(EXTRA_ROM) ?: return)
+        val versions = RudraVersions(this).available(current).toList()
+        menu.page.open(
+            text("emu_menu_language", "Language"),
+            text("emu_language_hint", "Changing it restarts the game. Each language keeps its own saves."),
+            { versions.map { (language, file) -> MenuListPage.Item(language.label, file == current) } },
+        ) { i ->
+            val (language, file) = versions[i]
+            if (file == current || stateBusy) return@open
+            RudraVersions(this).remember(language)
+            val next = Intent(intent).putExtra(EXTRA_ROM, file.absolutePath)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val app = applicationContext
+            val options = android.app.ActivityOptions.makeBasic()
+                .setLaunchDisplayId(BottomScreenController.gameDisplayId(this)).toBundle()
+            closeRunning { app.startActivity(next, options) }
+        }
+    }
+
+    private var menuHat = 0
+    private var stateBusy = false
+    private var lastMenuToggle = 0L
+    private var statesDir: File? = null
+    private var stateName = "game"
+
+    private fun text(key: String, fallback: String) =
+        intent.getBundleExtra(EXTRA_TEXTS)?.getString(key)?.takeIf { it.isNotBlank() } ?: fallback
+
+    private val statsTick = object : Runnable {
+        override fun run() {
+            val s = nativeStats()
+            when (s[0].toInt()) {
+                -1 -> {
+                    val text = intent.getStringExtra(EXTRA_ERROR_TEXT)
+                    if (!text.isNullOrBlank()) Toast.makeText(this@EmulatorActivity, text, Toast.LENGTH_LONG).show()
+                    finish()
+                    return
+                }
+                1 -> {
+                    stats.text = String.format(
+                        Locale.ROOT, "%.1f fps  ·  %.2f ms  ·  %dx%d  ·  %s",
+                        s[1], s[2], s[3].toInt(), s[4].toInt(),
+                        if (s[5] > 0f) "♪ ${s[6].toInt()}" else "♪ ✕",
+                    )
+                    // Widescreen frames (256 + 2 * extra, never 512 hires):
+                    // lay the picture out wider.
+                    val fw = s[3].toInt()
+                    val base = if (fw in 257..511) fw else 256
+                    if (base != frameBaseW) {
+                        frameBaseW = base
+                        root?.requestLayout()
+                    }
+                }
+            }
+            main.postDelayed(this, 500)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        running = this
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        ShaderNative.setPreset(intent.getStringExtra(EXTRA_SHADER))  // before the surface exists
+        ShaderNative.bottomEnabled = intent.getBooleanExtra(EXTRA_SHADER_BOTTOM, true)
+        surface = SurfaceView(this)
+        surface.holder.addCallback(this)
+        stats = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            setShadowLayer(4f, 0f, 0f, Color.BLACK)
+            textSize = 14f
+            setPadding(24, 16, 24, 16)
+            visibility = if (intent.getBooleanExtra(EXTRA_SHOW_STATS, false)) View.VISIBLE else View.GONE
+        }
+        nativeSetFastForwardVolume(intent.getIntExtra(EXTRA_FF_VOLUME, 100))
+        portrait = intent.getStringExtra(EXTRA_PHONE_LAYOUT) == "portrait"
+        inlinePanel = portrait && intent.getBooleanExtra(EXTRA_INLINE_PANEL, false)
+        when (intent.getStringExtra(EXTRA_PHONE_LAYOUT)) {
+            "portrait" -> requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            "landscape" -> requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+        panelBox = FrameLayout(this)
+        val root = object : FrameLayout(this) {
+            // Upright, the panel and the pad get their own areas: measure
+            // them at that size (the panel's FlutterView lays out its
+            // surface from its measured size).
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                if (!portrait) return
+                val w = measuredWidth
+                val h = measuredHeight
+                val r = portraitLayout(w, h, this)
+                val exact = { v: Int -> MeasureSpec.makeMeasureSpec(maxOf(v, 0), MeasureSpec.EXACTLY) }
+                panelBox.measure(exact(w), exact(r.panelBottom - r.panelTop))
+                touch.measure(exact(w), exact(r.padBottom - r.padTop))
+            }
+
+            // Keep the picture 4:3 (or the cropped part of it) and centered.
+            override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+                val w = r - l
+                val fullH = b - t
+                val regions = if (portrait) portraitLayout(w, fullH, this) else null
+                // Upright, the picture goes in its own area only.
+                val gameTop = regions?.gameTop ?: 0
+                val h = regions?.let { it.gameBottom - it.gameTop } ?: fullH
+                val lines = EmuNative.cropLines.takeIf { it in 1..223 } ?: 224
+                // The whole picture is 4:3, wider with widescreen frames.
+                val aspect = 4f / 3f * frameBaseW / 256f
+                var sw: Int
+                var sh: Int
+                if (lines < 224 && !EmuNative.cropFill) {
+                    // Cropped, same scale as the whole picture: only the HUD
+                    // band goes, the game is not stretched, and it is centered.
+                    sw = w
+                    sh = (w / aspect).toInt()
+                    if (sh > h) {
+                        sh = h
+                        sw = (h * aspect).toInt()
+                    }
+                    sh = sh * lines / 224
+                } else if (lines < 224) {
+                    // Cropped to fill the height (SMK's race view): narrower
+                    // than 4:3 (6/7 of its width, about square pixels), so
+                    // the wide strip does not look stretched. A widescreen
+                    // strip keeps those pixels and fills the width instead
+                    // when it would not fit.
+                    val stripAspect = 4f / 3f * 6f / 7f * 224f / 256f * frameBaseW / lines
+                    sh = h
+                    sw = (h * stripAspect).toInt()
+                    if (sw > w) {
+                        sw = w
+                        sh = (w / stripAspect).toInt()
+                    }
+                } else {
+                    sw = w
+                    sh = (w / aspect).toInt()
+                    if (sh > h) {
+                        sh = h
+                        sw = (h * aspect).toInt()
+                    }
+                }
+                val x = (w - sw) / 2
+                val y = gameTop + (h - sh) / 2
+                surface.layout(x, y, x + sw, y + sh)
+                stats.layout(0, 0, stats.measuredWidth, stats.measuredHeight)
+                if (regions != null) {
+                    panelBox.layout(0, regions.panelTop, w, regions.panelBottom)
+                    touch.layout(0, regions.padTop, w, regions.padBottom)
+                    touch.overlay = regions.padOverlaps
+                } else {
+                    panelBox.layout(0, 0, 0, 0)
+                    touch.layout(0, 0, w, fullH)
+                    touch.overlay = false
+                }
+                menu.layout(0, 0, w, fullH)
+            }
+        }
+        root.setBackgroundColor(Color.BLACK)
+        EmuNative.cropLines = 0
+        this.root = root
+        EmuNative.onCropChanged = { root.requestLayout() }
+        root.addView(surface, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.addView(stats, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START))
+        touch = TouchControls(
+            this,
+            onButtons = { touchBits = it; pushButtons() },
+            onFast = { touchFast = it; updateFast() },
+            onPause = { openMenu() },
+            portrait = portrait,
+            diagonals = intent.getBooleanExtra(EXTRA_TOUCH_DIAGONALS, true),
+        )
+        root.addView(panelBox, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.addView(touch, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val romFile = intent.getStringExtra(EXTRA_ROM)?.let(::File)?.takeIf { it.exists() }
+        romFile?.let(::loadCheats)
+        val languages = romFile?.let { RudraVersions(this).available(it) }?.takeIf { romFile in it.values }?.size ?: 0
+        menu = EmulatorMenu(
+            this,
+            intent.getBundleExtra(EXTRA_TEXTS),
+            stateFile = ::stateFile,
+            hidden = buildSet {
+                if (cheats.isEmpty()) add(EmulatorMenu.Action.CHEATS)
+                if (languages < 2) add(EmulatorMenu.Action.LANGUAGE)
+            },
+            speedLabel = { "X$fixedSpeed" },
+            onAction = ::onMenuAction,
+        )
+        root.addView(menu, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        setContentView(root)
+        unlockBanner = RaUnlockBanner(this).also { banner ->
+            RaNative.eventListener = { event ->
+                when (event.type) {
+                    RaEvent.UNLOCK -> banner.show(event)
+                    RaEvent.WARNING -> main.post { showRaWarning(event.description) }
+                    else -> Unit
+                }
+            }
+        }
+        hideSystemBars()
+        registerBackGesture()
+
+        val rom = intent.getStringExtra(EXTRA_ROM)
+        if (rom == null) {
+            finish()
+            return
+        }
+        EmuNative.gameName = intent.getStringExtra(EXTRA_GAME_NAME)
+            ?: File(rom).nameWithoutExtension
+        EmuNative.crc32 = try {
+            CRC32().also { c -> File(rom).inputStream().use { input ->
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    c.update(buf, 0, n)
+                }
+            } }.value
+        } catch (_: Exception) {
+            null
+        }
+        if (inlinePanel) {
+            intent.getStringExtra(EXTRA_CONFIG)?.let { BottomScreenController.lastConfig = it }
+            BottomScreenController.showInline(panelBox)
+        } else if (intent.getBooleanExtra(EXTRA_SHOW_BOTTOM, false)) {
+            intent.getStringExtra(EXTRA_CONFIG)?.let { BottomScreenController.lastConfig = it }
+            BottomScreenController.showFor(this)
+        }
+
+        stateName = File(rom).nameWithoutExtension
+        statesDir = File(filesDir, "emu/states").apply { mkdirs() }
+        val saves = File(filesDir, "emu/saves").apply { mkdirs() }
+        val system = File(filesDir, "emu/system").apply { mkdirs() }
+        val widescreen = widescreenGames.containsMatchIn(EmuNative.gameName ?: "")
+        val account = RaNative.attach(applicationContext)
+        val raUser = account.user
+        val raToken = account.token
+        if (!raUser.isNullOrEmpty() && !raToken.isNullOrEmpty()) {
+            RaNative.nativeLoginWithToken(raUser, raToken)
+        }
+        if (!nativeStart(rom, saves.absolutePath, system.absolutePath, widescreen)) {
+            // A previous session is still shutting down.
+            nativeStop()
+            nativeStart(rom, saves.absolutePath, system.absolutePath, widescreen)
+        }
+        pushCheats()
+        main.post(statsTick)
+    }
+
+    /** [code] is one of the translation keys the native module sends in a warning. */
+    private fun showRaWarning(code: String) {
+        val fallback = when (code) {
+            RaEvent.WARN_OFFLINE -> "Achievements will be sent when the connection is back"
+            RaEvent.WARN_ROM -> "Could not read the game for achievements"
+            else -> "Achievements server error"
+        }
+        Toast.makeText(this, text(code, fallback), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun hideSystemBars() {
+        window.insetsController?.let {
+            it.hide(WindowInsets.Type.systemBars())
+            it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        } ?: run {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!menu.isOpen) nativePause(false)
+    }
+
+    override fun onPause() {
+        nativePause(true)
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        main.removeCallbacks(statsTick)
+        RaNative.eventListener = null
+        unlockBanner?.dispose()
+        unlockBanner = null
+        EmuNative.onCropChanged = null
+        EmuNative.cropLines = 0
+        nativeStop()  // unloads the game, which writes the battery save
+        nativeSetSurface(null)
+        DsnesBackup.autoBackup(this)
+        // Leaving the game closes the panel, also an overlay one (service
+        // mode); a recreated activity keeps it.
+        if (isFinishing) {
+            BottomScreenController.hideAll(this)
+            ShaderNative.setPreset(null)  // the shader belongs to the game, not to the app
+        } else BottomScreenController.hideIfHostedBy(this)
+        super.onDestroy()
+        if (running === this) running = null
+        afterClose?.also { afterClose = null }?.invoke()
+    }
+
+    // ---- surface ----
+
+    override fun surfaceCreated(holder: SurfaceHolder) = nativeSetSurface(holder.surface)
+    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) =
+        nativeSetSurface(holder.surface)
+    override fun surfaceDestroyed(holder: SurfaceHolder) = nativeSetSurface(null)
+
+    // ---- back gesture ----
+
+    /**
+     * From Android 13 the back gesture (a swipe from a side edge) no longer
+     * arrives as KEYCODE_BACK, and the system closed the game on it; a thumb
+     * on the D-pad could do it by mistake. Now the first gesture only says
+     * to do it again, and a second one within 2 seconds exits. With the menu
+     * open, the gesture closes the menu.
+     */
+    private fun registerBackGesture() {
+        if (Build.VERSION.SDK_INT < 33) return
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(
+            android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+        ) { onBackGesture() }
+    }
+
+    private fun onBackGesture() {
+        if (menu.isOpen) {
+            closeMenu()
+            return
+        }
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastBack < BACK_EXIT_WINDOW_MS) {
+            finish()
+            return
+        }
+        lastBack = now
+        Toast.makeText(this, text("emu_back_again", "Do it once more to exit"), Toast.LENGTH_SHORT).show()
+    }
+
+    // ---- pause menu ----
+
+    private fun stateFile(slot: Int) = File(statesDir ?: File(filesDir, "emu/states"), "$stateName.state${slot + 1}")
+
+    /**
+     * L2 on the Thor (and many pads) sends a key event *and* a trigger axis
+     * for one press. Both paths call this, so the second one within a short
+     * window is ignored instead of closing the menu it just opened.
+     */
+    private fun toggleMenuFromL2() {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastMenuToggle < 400) return
+        lastMenuToggle = now
+        if (menu.isOpen) closeMenu() else openMenu()
+    }
+
+    private fun openMenu() {
+        if (menu.isOpen) return
+        touch.clear()
+        setRewind(false)
+        keyBits = 0
+        axisBits = 0
+        pushButtons()
+        nativePause(true)
+        menu.open()
+        updateFast()
+    }
+
+    private fun closeMenu() {
+        if (!menu.isOpen || stateBusy) return
+        if (menu.cancelConfirm()) return
+        menu.close()
+        updateFast()
+        nativePause(false)
+    }
+
+    /**
+     * Closes the game, the bottom screen and the library, which can be in
+     * another task than the game (see LibraryBridge.playInternal).
+     */
+    private fun quitApp() {
+        BottomScreenController.hideAll(this)
+        val tasks = getSystemService(android.app.ActivityManager::class.java).appTasks
+        finishAndRemoveTask()
+        tasks.forEach { it.finishAndRemoveTask() }
+    }
+
+    private fun onMenuAction(action: EmulatorMenu.Action, slot: Int) {
+        when (action) {
+            EmulatorMenu.Action.RESUME -> closeMenu()
+            // Not while a state is being saved: closing would cut it short.
+            EmulatorMenu.Action.EXIT -> if (!stateBusy) finish()
+            EmulatorMenu.Action.QUIT -> if (!stateBusy) quitApp()
+            EmulatorMenu.Action.SPEED -> {
+                fixedSpeed = fixedSpeed % MAX_SPEED + 1
+                updateFast()
+                menu.refresh()
+            }
+            EmulatorMenu.Action.CHEATS -> openCheats()
+            EmulatorMenu.Action.LANGUAGE -> openLanguages()
+            EmulatorMenu.Action.RESET -> {
+                if (stateBusy) return
+                stateBusy = true
+                Thread {
+                    val ok = nativeReset()
+                    main.post {
+                        stateBusy = false
+                        if (!ok) {
+                            Toast.makeText(this, text("emu_reset_failed", "Could not restart the game"), Toast.LENGTH_SHORT).show()
+                        }
+                        closeMenu()
+                    }
+                }.start()
+            }
+            EmulatorMenu.Action.SAVE, EmulatorMenu.Action.LOAD -> {
+                if (stateBusy) return
+                stateBusy = true
+                val save = action == EmulatorMenu.Action.SAVE
+                val path = stateFile(slot).absolutePath
+                Thread {
+                    val ok = if (save) nativeSaveState(path) else nativeLoadState(path)
+                    main.post {
+                        stateBusy = false
+                        val msg = when {
+                            save && ok -> text("emu_state_saved", "State saved")
+                            save -> text("emu_state_save_failed", "Could not save the state")
+                            ok -> text("emu_state_loaded", "State loaded")
+                            else -> text("emu_state_load_failed", "Could not load the state")
+                        }
+                        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                        if (save && ok) DsnesBackup.autoBackup(this)
+                        menu.refresh()
+                        if (ok) closeMenu()
+                    }
+                }.start()
+            }
+        }
+    }
+
+    /** Gamepad input while the menu is open. */
+    private fun menuKey(event: KeyEvent): Boolean {
+        if (event.action != KeyEvent.ACTION_DOWN) return true
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP -> menu.move(-1)
+            KeyEvent.KEYCODE_DPAD_DOWN -> menu.move(1)
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_BUTTON_L1 -> menu.changeSlot(-1)
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_BUTTON_R1 -> menu.changeSlot(1)
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER ->
+                if (event.repeatCount == 0) menu.activate()
+            KeyEvent.KEYCODE_BUTTON_L2 -> if (event.repeatCount == 0) toggleMenuFromL2()
+            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK,
+            KeyEvent.KEYCODE_BUTTON_START -> if (event.repeatCount == 0) closeMenu()
+        }
+        return true
+    }
+
+    // ---- input ----
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // A gamepad key hides the on-screen controller even if the device
+        // list missed the gamepad.
+        if (touch.visibility == View.VISIBLE && event.isFromSource(InputDevice.SOURCE_GAMEPAD)) {
+            touch.clear()
+            touch.visibility = View.GONE
+        }
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_R2) {
+            r2Key = event.action != KeyEvent.ACTION_UP
+            updateFast()
+            return true
+        }
+        if (menu.isOpen) return menuKey(event)
+        // Left stick pressed in: rewind while held.
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBL) {
+            setRewind(event.action != KeyEvent.ACTION_UP)
+            return true
+        }
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_L2) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) toggleMenuFromL2()
+            return true
+        }
+        if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) openMenu()
+            return true
+        }
+        val bit = keyMap[event.keyCode] ?: return super.dispatchKeyEvent(event)
+        when (event.action) {
+            KeyEvent.ACTION_DOWN -> keyBits = keyBits or (1 shl bit)
+            KeyEvent.ACTION_UP -> keyBits = keyBits and (1 shl bit).inv()
+        }
+        pushButtons()
+        val exit = (1 shl SELECT) or (1 shl START)
+        if (keyBits and exit == exit) finish()
+        return true
+    }
+
+    /** Hat (D-pad reported as axes) and left stick become D-pad bits. */
+    override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+        if (event.source and InputDevice.SOURCE_JOYSTICK != InputDevice.SOURCE_JOYSTICK ||
+            event.action != MotionEvent.ACTION_MOVE
+        ) return super.onGenericMotionEvent(event)
+        // L2 as an analog trigger: open / close the menu on the press.
+        val l2 = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)) > 0.5f
+        if (l2 && !l2Down) toggleMenuFromL2()
+        l2Down = l2
+        r2Axis = maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)) > 0.5f
+        updateFast()
+        var x = event.getAxisValue(MotionEvent.AXIS_HAT_X)
+        var y = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
+        if (x == 0f && y == 0f) {
+            x = event.getAxisValue(MotionEvent.AXIS_X)
+            y = event.getAxisValue(MotionEvent.AXIS_Y)
+        }
+        var bits = 0
+        if (x < -0.5f) bits = bits or (1 shl LEFT)
+        if (x > 0.5f) bits = bits or (1 shl RIGHT)
+        if (y < -0.5f) bits = bits or (1 shl UP)
+        if (y > 0.5f) bits = bits or (1 shl DOWN)
+        if (menu.isOpen) {
+            // Hat / stick moves the menu once per push.
+            val pressed = bits and menuHat.inv()
+            menuHat = bits
+            if (pressed and (1 shl UP) != 0) menu.move(-1)
+            if (pressed and (1 shl DOWN) != 0) menu.move(1)
+            if (pressed and (1 shl LEFT) != 0) menu.changeSlot(-1)
+            if (pressed and (1 shl RIGHT) != 0) menu.changeSlot(1)
+            return true
+        }
+        menuHat = bits
+        axisBits = bits and DPAD_BITS
+        pushButtons()
+        return true
+    }
+
+    private fun pushButtons() = nativeSetButtons(keyBits or axisBits or touchBits)
+}

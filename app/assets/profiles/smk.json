@@ -1,0 +1,182 @@
+{
+  "id": "smk",
+  "title": "SMK",
+  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM). Sources cover the USA ROM (CRC32 CD80DB86); the PAL and Japanese versions are not covered and not matched by CRC. Racers are 8 structs at $7E1000 + 100h x i (0 = player 1, 1 = player 2 or the Time Trial ghost). The course is 1024x1024 pixels. DSnes draws the radar itself (the course line from the checkpoint targets, the road the racers have driven, and the karts): no game graphics are used.",
+  "detect": {
+    "systems": [],
+    "crc32": [
+      "CD80DB86"
+    ],
+    "nameContains": [
+      "Super Mario Kart"
+    ],
+    "nameExcludes": [],
+    "_source": "https://github.com/libretro/libretro-database/blob/c6bfd134a1161805429f1cd28c7a981d25df7b78/metadat/no-intro/Nintendo%20-%20Super%20Nintendo%20Entertainment%20System.dat#L15351-L15353 (USA: crc CD80DB86; Europe 56410E5E and Japan C8002453 at #L15341-L15348 are not listed: their addresses are unverified)"
+  },
+  "scene": {
+    "_comment": "Panel while racing ($0036 = 02h or 0Eh, from BooView); menus and results show the box art.",
+    "watch": "game_mode",
+    "levelValues": [
+      "2",
+      "E"
+    ]
+  },
+  "topCrop": {
+    "_comment": "Advanced view. While racing, the top screen shows only the race view (base lines 0-106); the course map below it is replaced by the radar on the bottom screen. Measured on a 1P Grand Prix frame from the built-in emulator (black band at lines 107-114).",
+    "y": 0,
+    "h": 107,
+    "fill": true,
+    "hide": {
+      "_comment": "HUD shown on the bottom screen panel instead, found by redrawing a 1P race frame on the AYN Thor without one PPU layer or sprite group at a time: the time and item box are BG2 on the mode 0 sky lines (the hills and trees are BG3/BG4); lives and coins are 8x8 sprites with palette 4 from the first name table (karts use palettes 0-3, and ROUND/GIVE UP text the second name table); the big place number is drawn with color math on the mode 7 lines.",
+      "bgMode0": 2,
+      "objPalette": 4,
+      "objNameselect": 0,
+      "colorMathMode7": true
+    }
+  },
+  "screen": {
+    "_comment": "SNES base pixels (256x224); picture areas, not RAM addresses. Captured from the game picture with its HUD (the advanced view hides it on the top screen).",
+    "item_box": {
+      "x": 149,
+      "y": 6,
+      "w": 22,
+      "h": 16,
+      "source": "Measured pixel by pixel on a 1P race frame from the built-in emulator on the AYN Thor (normal view): the item box (BG2) has a white frame at x 149-170, y 6-21, inside a black outline with rounded corners; this is the frame and its inside, without the sky around it. With no item the box shows the lap number, so the panel shows the picture only while an item is held."
+    }
+  },
+  "watch": [
+    {
+      "id": "game_mode",
+      "address": "0x7E0036",
+      "decoder": "u8",
+      "todo": "Racing values 02h/0Eh only in BooView: confirm with the DEV RAM viewer",
+      "source": "https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/LuaSide.lua#L474-L475 (BooView draws only while $0036 is 02h or 0Eh: racing); https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/BooView.py#L2976; https://github.com/esteveste/gym-SuperMarioKart-Snes/blob/f84a1a9999f779f3beed6d05b895ee64664100d1/SuperMarioKart-Snes/Notes.txt#L21 (name only)"
+    },
+    {
+      "id": "game_type",
+      "address": "0x7E002C",
+      "decoder": "u8",
+      "todo": "Single source (BooView)",
+      "source": "https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/LuaSide.lua#L463 and #L362-L375 (0 Grand Prix, 2 Match Race, 4 Time Trial, 6 Battle); https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/BooView.py#L1666-L1674"
+    },
+    {
+      "id": "course",
+      "address": "0x7E0124",
+      "decoder": "u8",
+      "source": "https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/LuaSide.lua#L456, #L508-L509; https://github.com/timmcca-be/Mario-Kart-AI/blob/aee43951736a6bffc1f7a518cde803fb4a4a3d52/SMKScreen.lua#L197-L199; https://github.com/Yoshifanatic1/Super-Mario-Kart-Disassembly/blob/f5c5c21f263172f20936893fa339ae0819094954/SMK/RAM_Map_SMK.asm#L2; https://github.com/esteveste/gym-SuperMarioKart-Snes/blob/f84a1a9999f779f3beed6d05b895ee64664100d1/SuperMarioKart-Snes/Notes.txt#L194-L197"
+    },
+    {
+      "id": "coins",
+      "address": "0x7E0E00",
+      "decoder": "u8",
+      "source": "https://web.archive.org/web/20260131085259/https://datacrystal.tcrf.net/wiki/Super_Mario_Kart/RAM_map ($0E00 coins); https://github.com/Sheepsody/Batched-Impala-PyTorch/blob/2de12f14e7c33458a4af742b8cb7bc7416c0c68e/SuperMarioKart-Snes/README.md#L65; https://github.com/redingd/CSC425-SuperMariokartAITraining/blob/8c603848cdeb1027635b97a01ce353150fc8d638/Integration/aiSegments/RAM_Mappings.txt#L1"
+    },
+    {
+      "id": "item",
+      "address": "0x7E0D70",
+      "decoder": "u8",
+      "source": "https://web.archive.org/web/20260131085259/https://datacrystal.tcrf.net/wiki/Super_Mario_Kart/RAM_map ($0D70 item: 0 mushroom, 1 feather, 2 star, 3 banana, 4 green shell, 5 red shell, 7 coin, 8 lightning); https://github.com/Sheepsody/Batched-Impala-PyTorch/blob/2de12f14e7c33458a4af742b8cb7bc7416c0c68e/SuperMarioKart-Snes/README.md#L70-L71; https://github.com/timmcca-be/Mario-Kart-AI/blob/aee43951736a6bffc1f7a518cde803fb4a4a3d52/SMKScreen.lua#L172-L174"
+    },
+    {
+      "id": "item_box",
+      "address": "0x7E0C69",
+      "decoder": "u8",
+      "todo": "Single source; on the AYN Thor, $0C71 (item state) stayed 0 while a Green Shell was held, so the item box is read from here",
+      "source": "https://web.archive.org/web/20260131085259/https://datacrystal.tcrf.net/wiki/Super_Mario_Kart/RAM_map ($0C69 with $0D70: 60 = no item, 52 = Mushroom)"
+    },
+    {
+      "id": "time_cs",
+      "address": "0x7E0101",
+      "decoder": "bcd",
+      "source": "https://web.archive.org/web/20260131085259/https://datacrystal.tcrf.net/wiki/Super_Mario_Kart/RAM_map (SioN: race timer, BCD); https://github.com/Sheepsody/Batched-Impala-PyTorch/blob/2de12f14e7c33458a4af742b8cb7bc7416c0c68e/SuperMarioKart-Snes/README.md#L55-L57; https://github.com/redingd/CSC425-SuperMariokartAITraining/blob/8c603848cdeb1027635b97a01ce353150fc8d638/Integration/aiSegments/RAM_Mappings.txt#L4-L8"
+    },
+    {
+      "id": "time_sec",
+      "address": "0x7E0102",
+      "decoder": "bcd",
+      "source": "https://web.archive.org/web/20260131085259/https://datacrystal.tcrf.net/wiki/Super_Mario_Kart/RAM_map; https://github.com/Sheepsody/Batched-Impala-PyTorch/blob/2de12f14e7c33458a4af742b8cb7bc7416c0c68e/SuperMarioKart-Snes/README.md#L55-L57; https://github.com/redingd/CSC425-SuperMariokartAITraining/blob/8c603848cdeb1027635b97a01ce353150fc8d638/Integration/aiSegments/RAM_Mappings.txt#L4-L8"
+    },
+    {
+      "id": "time_min",
+      "address": "0x7E0104",
+      "decoder": "bcd",
+      "source": "https://web.archive.org/web/20260131085259/https://datacrystal.tcrf.net/wiki/Super_Mario_Kart/RAM_map; https://github.com/Sheepsody/Batched-Impala-PyTorch/blob/2de12f14e7c33458a4af742b8cb7bc7416c0c68e/SuperMarioKart-Snes/README.md#L55-L57; https://github.com/redingd/CSC425-SuperMariokartAITraining/blob/8c603848cdeb1027635b97a01ce353150fc8d638/Integration/aiSegments/RAM_Mappings.txt#L4-L8"
+    },
+    {
+      "id": "checkpoints",
+      "address": "0x7E0148",
+      "decoder": "u8",
+      "source": "https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/LuaSide.lua#L454 (checkpoints per lap); https://github.com/esteveste/gym-SuperMarioKart-Snes/blob/f84a1a9999f779f3beed6d05b895ee64664100d1/SuperMarioKart-Snes/Notes.txt#L28; https://github.com/Sheepsody/Batched-Impala-PyTorch/blob/2de12f14e7c33458a4af742b8cb7bc7416c0c68e/SuperMarioKart-Snes/README.md#L51"
+    },
+    {
+      "id": "cp_x",
+      "address": "0x7E0900",
+      "decoder": "u16le",
+      "count": 64,
+      "stride": 2,
+      "todo": "Single source (BooView)",
+      "source": "https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/LuaSide.lua#L604-L612 (checkpoint target X, indexed 2 x checkpoint)"
+    },
+    {
+      "id": "cp_y",
+      "address": "0x7E0A00",
+      "decoder": "u16le",
+      "count": 64,
+      "stride": 2,
+      "todo": "Single source (BooView)",
+      "source": "https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/LuaSide.lua#L604-L612 (checkpoint target Y)"
+    },
+    {
+      "id": "racer_char",
+      "address": "0x7E1012",
+      "decoder": "u8",
+      "count": 8,
+      "stride": 256,
+      "todo": "Single source (BooView)",
+      "source": "https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/LuaSide.lua#L532-L533; https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/Objects.py#L21-L30 (racer +12h: 0 first character, 2 Luigi, 4 Bowser, 6 Peach, 8 DK Jr., 10 Koopa Troopa, 12 Toad, 14 Yoshi; 8 racers at $1000 + 100h x i)"
+    },
+    {
+      "id": "racer_x",
+      "address": "0x7E1018",
+      "decoder": "u16le",
+      "count": 8,
+      "stride": 256,
+      "mask": "0x3FF",
+      "source": "https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/LuaSide.lua#L536-L541 (racer +18h: X in pixels, 0-3FFh on a 1024x1024 course); https://web.archive.org/web/20250814122923/https://smkdan.eludevisibility.org/smk.html (P1 $1018, P2 $1118); https://github.com/timmcca-be/Mario-Kart-AI/blob/aee43951736a6bffc1f7a518cde803fb4a4a3d52/SMKScreen.lua#L250-L254; https://github.com/Yoshifanatic1/Super-Mario-Kart-Disassembly/blob/f5c5c21f263172f20936893fa339ae0819094954/SMK/RAM_Map_SMK.asm#L22-L23"
+    },
+    {
+      "id": "racer_y",
+      "address": "0x7E101C",
+      "decoder": "u16le",
+      "count": 8,
+      "stride": 256,
+      "mask": "0x3FF",
+      "source": "https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/LuaSide.lua#L543-L547 (racer +1Ch: Y in pixels); https://web.archive.org/web/20250814122923/https://smkdan.eludevisibility.org/smk.html (P1 $101C, P2 $111C); https://github.com/timmcca-be/Mario-Kart-AI/blob/aee43951736a6bffc1f7a518cde803fb4a4a3d52/SMKScreen.lua#L250-L254; https://github.com/Yoshifanatic1/Super-Mario-Kart-Disassembly/blob/f5c5c21f263172f20936893fa339ae0819094954/SMK/RAM_Map_SMK.asm#L25-L26"
+    },
+    {
+      "id": "racer_heading",
+      "address": "0x7E102B",
+      "decoder": "u8",
+      "count": 8,
+      "stride": 256,
+      "source": "https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/LuaSide.lua#L579-L581 (racer +2Bh: heading, 256 = 360 degrees); https://github.com/timmcca-be/Mario-Kart-AI/blob/aee43951736a6bffc1f7a518cde803fb4a4a3d52/SMKScreen.lua#L72, #L78, #L236"
+    },
+    {
+      "id": "racer_rank",
+      "address": "0x7E1040",
+      "decoder": "u8",
+      "count": 8,
+      "stride": 256,
+      "todo": "Racers 3-8 inferred from the 100h stride",
+      "source": "https://github.com/Sheepsody/Batched-Impala-PyTorch/blob/2de12f14e7c33458a4af742b8cb7bc7416c0c68e/SuperMarioKart-Snes/README.md#L66 ($1040 P1 rank, stored as (rank - 1) x 2); https://github.com/esteveste/gym-SuperMarioKart-Snes/blob/f84a1a9999f779f3beed6d05b895ee64664100d1/SuperMarioKart-Snes/Notes.txt#L30; https://github.com/redingd/CSC425-SuperMariokartAITraining/blob/8c603848cdeb1027635b97a01ce353150fc8d638/Integration/aiSegments/RAM_Mappings.txt#L19; https://github.com/mcgeddes11/retro-ai-hacking/blob/b4b1b37f8fe7e22783c822adc9b785c058f2359e/scenarios/SuperMarioKart-Snes/luascript.lua#L58-L62; https://github.com/T-McLeod/MarioKart/blob/803b3da726a9d522f376674e76bc72c788c2403f/custom_integrations/SuperMarioKart-Snes/data.json#L99-L130 (P2 at $1140)"
+    },
+    {
+      "id": "racer_lap",
+      "address": "0x7E10C1",
+      "decoder": "u8",
+      "count": 8,
+      "stride": 256,
+      "source": "https://web.archive.org/web/20260131085259/https://datacrystal.tcrf.net/wiki/Super_Mario_Kart/RAM_map ($10C1 lap: 127 before lap 1, 128 lap 1 ... 132 lap 5, 133 finished); https://github.com/Sheepsody/Batched-Impala-PyTorch/blob/2de12f14e7c33458a4af742b8cb7bc7416c0c68e/SuperMarioKart-Snes/README.md#L52; https://github.com/redingd/CSC425-SuperMariokartAITraining/blob/8c603848cdeb1027635b97a01ce353150fc8d638/Integration/aiSegments/RAM_Mappings.txt#L9-L10; https://github.com/timmcca-be/Mario-Kart-AI/blob/aee43951736a6bffc1f7a518cde803fb4a4a3d52/SMKScreen.lua#L83-L85; https://github.com/MrL314/BooView/blob/cb48b6086b973f930e8f67a75e445a82d05d33ee/LuaSide.lua#L489-L493"
+    }
+  ]
+}

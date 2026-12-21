@@ -24,8 +24,8 @@ limitado a escenas de Modo 7. Cada juego es un JSON de direcciones de RAM en
 `assets/profiles/` más un widget en `lib/profiles/`. Rudra no está soportado.
 
 ## bsnes-hd
-- Con el PPU rápido, `bsnes_mode7_scale=disable` deja en negro los mapas (también con
-  la ROM japonesa). Usar `1x` o más. DSnes pone `disable` cuando no hay 16:9: cambiarlo.
+- Pantalla negra en los mapas con el PPU rápido: ocurre con `bsnes_mode7_scale=disable`
+  si `bsnes_mode7_igwin` queda en su valor por defecto. DSnes ya pone `igwin=none`.
 - 16:9 en todas las escenas: `bsnes_mode7_widescreen=16:9`, `bsnes_mode7_wsMode=all`.
   Estado en el primer mapa (imagen de 384x216):
   - los laterales del fondo repiten el lado opuesto (96-100 % de píxeles iguales a 256
@@ -72,13 +72,25 @@ Lista de trucos con su estado: `data/trucos.json`.
 Pendiente: mantras, equipo, enemigos, día, posición Y y mapa actual.
 
 ## Funciones pedidas
-| Función | En DSnes | Trabajo |
-|---|---|---|
-| Estados de guardado | Sí | Ninguno o ajustes |
-| Velocidad rápida | x2 manteniendo R2 | Añadir x3 y modo fijo |
-| Rebobinado | No | Nuevo |
-| Trucos seleccionables | No | Nuevo; lista ya preparada |
-| RetroAchievements | Sí, modo softcore | Comprobar hash |
+| Función | Estado |
+|---|---|
+| Estados de guardado | De DSnes: 4 ranuras en el menú de pausa (L2) |
+| Velocidad X1 / X2 / X3 | Hecha: fija en el menú; R2 sube un paso mientras se mantiene |
+| Rebobinado | Hecho: mantener L3. Un estado cada 6 fotogramas, 96 MB como máximo |
+| Trucos | Hechos: 31, en el menú de pausa |
+| Idioma | Hecho: español, inglés o japonés desde la ROM japonesa |
+| RetroAchievements | De DSnes, modo softcore. Falta comprobar el hash |
+
+Hecho significa programado y con pruebas; nada se ha probado aún en Android.
+Rebobinado medido con el juego real en un PC: 100 de 100 imágenes idénticas al volver
+atrás, 5,9 MB por minuto en un mapa tranquilo.
+
+### Idiomas
+- Hay que elegir la ROM japonesa sin parchear. Los parches `.ips` o `.bps` se buscan en la
+  carpeta de ROMs; su nombre debe contener `rudra` o `rudora`.
+- El idioma se reconoce por el resultado: CRC32 `A097D8B5` es español; otro resultado con
+  título `RUDRA AGTP` se toma como inglés. Falta probar un parche inglés real.
+- Cada idioma guarda partidas y estados aparte.
 
 RetroAchievements: juego 367, 80 logros y 500 puntos según el buscador (página no
 leída). MD5 de nuestra ROM española: `b4af6c70b31b64723ac5971253ded204`. Falta saber si está admitido.

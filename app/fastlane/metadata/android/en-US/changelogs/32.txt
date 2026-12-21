@@ -1,0 +1,4 @@
+The built-in emulator now unlocks RetroAchievements, added by btd1337.
+Sign in once with your password in Settings or on the bottom screen. DSnes keeps only a token, encrypted on the device.
+An unlock shows a notice at the top of the game screen.
+The achievements tab says when the site has no achievements for your version of the game.

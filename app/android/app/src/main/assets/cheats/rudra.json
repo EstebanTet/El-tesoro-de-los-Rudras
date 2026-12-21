@@ -1,0 +1,223 @@
+{
+ "source": "https://github.com/libretro/libretro-database (cht, Rudra no Hihou (Japan) (Action Replay))",
+ "note": "checked = tried on the Spanish version",
+ "cheats": [
+  {
+   "id": "money",
+   "es": "Dinero infinito (999999 Ragu)",
+   "en": "Infinite money (999999 Ragu)",
+   "code": "7E091B3F+7E091C42+7E091D0F+7E091E00",
+   "checked": true
+  },
+  {
+   "id": "no_battles",
+   "es": "Sin combates aleatorios",
+   "en": "No random battles",
+   "code": "7E092300",
+   "checked": false
+  },
+  {
+   "id": "sprint",
+   "es": "Correr siempre",
+   "en": "Always sprint",
+   "code": "7E075D80+7E075F80",
+   "checked": true
+  },
+  {
+   "id": "p1_hp",
+   "es": "Personaje 1: 999 PV",
+   "en": "Character 1: 999 HP",
+   "code": "7E0C08E7+7E0C0903",
+   "checked": true
+  },
+  {
+   "id": "p1_mp",
+   "es": "Personaje 1: 255 PM",
+   "en": "Character 1: 255 MP",
+   "code": "7E0C0CFF",
+   "checked": true
+  },
+  {
+   "id": "p1_strength",
+   "es": "Personaje 1: 99 Fuerza",
+   "en": "Character 1: 99 Strength",
+   "code": "7E0C1063",
+   "checked": true
+  },
+  {
+   "id": "p1_agility",
+   "es": "Personaje 1: 99 Agilidad",
+   "en": "Character 1: 99 Agility",
+   "code": "7E0C1163",
+   "checked": true
+  },
+  {
+   "id": "p1_speed",
+   "es": "Personaje 1: 99 Velocidad",
+   "en": "Character 1: 99 Speed",
+   "code": "7E0C1263",
+   "checked": true
+  },
+  {
+   "id": "p1_spirit",
+   "es": "Personaje 1: 99 Espíritu",
+   "en": "Character 1: 99 Spirit",
+   "code": "7E0C1363",
+   "checked": true
+  },
+  {
+   "id": "p1_level",
+   "es": "Personaje 1: subir de nivel tras cada combate",
+   "en": "Character 1: level up after every battle",
+   "code": "7E0C0601+7E0C0700",
+   "checked": false
+  },
+  {
+   "id": "p2_hp",
+   "es": "Personaje 2: 999 PV",
+   "en": "Character 2: 999 HP",
+   "code": "7E0C88E7+7E0C8903",
+   "checked": false
+  },
+  {
+   "id": "p2_mp",
+   "es": "Personaje 2: 255 PM",
+   "en": "Character 2: 255 MP",
+   "code": "7E0C8CFF",
+   "checked": false
+  },
+  {
+   "id": "p2_strength",
+   "es": "Personaje 2: 99 Fuerza",
+   "en": "Character 2: 99 Strength",
+   "code": "7E0C9063",
+   "checked": false
+  },
+  {
+   "id": "p2_agility",
+   "es": "Personaje 2: 99 Agilidad",
+   "en": "Character 2: 99 Agility",
+   "code": "7E0C9163",
+   "checked": false
+  },
+  {
+   "id": "p2_speed",
+   "es": "Personaje 2: 99 Velocidad",
+   "en": "Character 2: 99 Speed",
+   "code": "7E0C9263",
+   "checked": false
+  },
+  {
+   "id": "p2_spirit",
+   "es": "Personaje 2: 99 Espíritu",
+   "en": "Character 2: 99 Spirit",
+   "code": "7E0C9363",
+   "checked": false
+  },
+  {
+   "id": "p2_level",
+   "es": "Personaje 2: subir de nivel tras cada combate",
+   "en": "Character 2: level up after every battle",
+   "code": "7E0C8601+7E0C8700",
+   "checked": false
+  },
+  {
+   "id": "p3_hp",
+   "es": "Personaje 3: 999 PV",
+   "en": "Character 3: 999 HP",
+   "code": "7E0D08E7+7E0D0903",
+   "checked": false
+  },
+  {
+   "id": "p3_mp",
+   "es": "Personaje 3: 255 PM",
+   "en": "Character 3: 255 MP",
+   "code": "7E0D0CFF",
+   "checked": false
+  },
+  {
+   "id": "p3_strength",
+   "es": "Personaje 3: 99 Fuerza",
+   "en": "Character 3: 99 Strength",
+   "code": "7E0D1063",
+   "checked": false
+  },
+  {
+   "id": "p3_agility",
+   "es": "Personaje 3: 99 Agilidad",
+   "en": "Character 3: 99 Agility",
+   "code": "7E0D1163",
+   "checked": false
+  },
+  {
+   "id": "p3_speed",
+   "es": "Personaje 3: 99 Velocidad",
+   "en": "Character 3: 99 Speed",
+   "code": "7E0D1263",
+   "checked": false
+  },
+  {
+   "id": "p3_spirit",
+   "es": "Personaje 3: 99 Espíritu",
+   "en": "Character 3: 99 Spirit",
+   "code": "7E0D1363",
+   "checked": false
+  },
+  {
+   "id": "p3_level",
+   "es": "Personaje 3: subir de nivel tras cada combate",
+   "en": "Character 3: level up after every battle",
+   "code": "7E0D0601+7E0D0700",
+   "checked": false
+  },
+  {
+   "id": "p4_hp",
+   "es": "Personaje 4: 999 PV",
+   "en": "Character 4: 999 HP",
+   "code": "7E0D88E7+7E0D8903",
+   "checked": false
+  },
+  {
+   "id": "p4_mp",
+   "es": "Personaje 4: 255 PM",
+   "en": "Character 4: 255 MP",
+   "code": "7E0D8CFF",
+   "checked": false
+  },
+  {
+   "id": "p4_strength",
+   "es": "Personaje 4: 99 Fuerza",
+   "en": "Character 4: 99 Strength",
+   "code": "7E0D9063",
+   "checked": false
+  },
+  {
+   "id": "p4_agility",
+   "es": "Personaje 4: 99 Agilidad",
+   "en": "Character 4: 99 Agility",
+   "code": "7E0D9163",
+   "checked": false
+  },
+  {
+   "id": "p4_speed",
+   "es": "Personaje 4: 99 Velocidad",
+   "en": "Character 4: 99 Speed",
+   "code": "7E0D9263",
+   "checked": false
+  },
+  {
+   "id": "p4_spirit",
+   "es": "Personaje 4: 99 Espíritu",
+   "en": "Character 4: 99 Spirit",
+   "code": "7E0D9363",
+   "checked": false
+  },
+  {
+   "id": "p4_level",
+   "es": "Personaje 4: subir de nivel tras cada combate",
+   "en": "Character 4: level up after every battle",
+   "code": "7E0D8601+7E0D8700",
+   "checked": false
+  }
+ ]
+}

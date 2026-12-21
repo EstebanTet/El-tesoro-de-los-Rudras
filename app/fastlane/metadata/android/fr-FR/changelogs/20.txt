@@ -1,0 +1,1 @@
+Nouveau sur les téléphones tenus à la verticale : placez le jeu et les commandes tactiles dans Paramètres → Commandes → Ajuster la position ; la croix a des flèches diagonales et des diagonales plus faciles pour les mouvements des jeux de combat ; le jeu n'est plus sous la caméra ; et le geste retour demande de le refaire avant de quitter un jeu.

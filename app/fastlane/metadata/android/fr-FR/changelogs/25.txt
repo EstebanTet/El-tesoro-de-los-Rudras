@@ -1,0 +1,1 @@
+Correctif : dans Donkey Kong Country 1, 2 et 3, la carte n'affiche plus les lettres KONG d'une partie non sauvegardée. Après un redémarrage ou le chargement d'une sauvegarde, un niveau non terminé n'affiche aucune lettre.

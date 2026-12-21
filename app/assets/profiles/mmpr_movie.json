@@ -1,0 +1,153 @@
+{
+  "id": "mmpr_movie",
+  "title": "Mighty Morphin Power Rangers: The Movie",
+  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM; RetroAchievements gives WRAM offsets, add 7E0000h). Source: the RetroAchievements code notes of the SNES set (game 1033), which supports the USA and European ROMs (https://retroachievements.org/game/1033/hashes). Values checked on the USA ROM with the built-in emulator; two-player values follow the same notes and were not played.",
+  "detect": {
+    "systems": [],
+    "crc32": [
+      "E3EF6201"
+    ],
+    "nameContains": [
+      "Power Rangers - The Movie",
+      "Power Rangers_ The Movie",
+      "Power Rangers: The Movie",
+      "Power Rangers The Movie"
+    ],
+    "nameExcludes": [],
+    "_todo": "crc32 of the European dump (RetroAchievements lists its MD5: 6312f48f6fd194b7eeb1f948b1ece8c3). The USA dump is E3EF6201 (MD5 f184e696c1fb1c984e530f504eebd234)."
+  },
+  "scene": {
+    "_comment": "Panel while a stage is played: $0600 = 01h (00h on the title and the character select screens). Measured on the AYN Thor.",
+    "all": [
+      {
+        "watch": "in_game",
+        "levelValues": [
+          "1"
+        ]
+      }
+    ]
+  },
+  "topCrop": {
+    "_comment": "Advanced view: the picture without the HUD strip at the bottom (portrait, health boxes, lives, POWER bar, score, credits and player 2's PRESS START box) and without the boss bar at the top, all on the bottom screen panel instead. Found on the AYN Thor (built-in emulator, USA ROM, 2026-12-21) at Mirror Maniac: hiding BG3 on mode 1 lines takes off the HUD, the boss name and its bar, and the scene goes on behind the HUD; the boss bar's blue band stays. The game draws only lines 22-211 (black above and below); the boss name and bar take lines 22-30, so the picture is lines 31-211.",
+    "y": 31,
+    "h": 181,
+    "hide": {
+      "bg": 3,
+      "bgModes": [
+        1
+      ],
+      "lines": 224
+    }
+  },
+  "watch": [
+    {
+      "id": "in_game",
+      "address": "0x7E0600",
+      "decoder": "u8",
+      "source": "Found by comparing RAM on an AYN Thor (built-in emulator, USA ROM, 2026-12-21), no published note: 01h while a stage is played (also paused, while the boss fights and on the continue screen), 00h on the title screen and the character select screen, where the area byte already reads 01h."
+    },
+    {
+      "id": "paused",
+      "address": "0x7E0250",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x0250: \"00= Ingame, 01=Paused\"). Checked on an AYN Thor with the built-in emulator on 2026-12-21 (USA ROM): 01h while paused in stage 1, 00h while playing."
+    },
+    {
+      "id": "area",
+      "address": "0x7E0390",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x0390: \"Area [8-bit] 0x01 = Stage 1 - Area 1 ... 0x04 = Stage 1 - Area 4 (Boss) ... 0x16 = Final Boss\"). Checked on an AYN Thor with the built-in emulator on 2026-12-21 (USA ROM): 01h in stage 1 area 1, 02h in area 2, 04h at Mirror Maniac; 00h on the title screen."
+    },
+    {
+      "id": "continues",
+      "address": "0x7E0602",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x0602: \"Continue\"). Checked on an AYN Thor with the built-in emulator on 2026-12-21 (USA ROM): 04h with \"CREDIT-4\" on the HUD, 03h after choosing YES on the continue screen."
+    },
+    {
+      "id": "p1_lives",
+      "address": "0x7E060A",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x060a: \"Lives\"). Checked on an AYN Thor with the built-in emulator on 2026-12-21 (USA ROM): the number after the face on the HUD (02h \"x2\", 01h \"x1\", 00h \"x0\")."
+    },
+    {
+      "id": "p2_lives",
+      "address": "0x7E060E",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x060e: \"2P Lives\"). Same layout as player 1's (checked on player 1 only)."
+    },
+    {
+      "id": "score",
+      "address": "0x7E0610",
+      "decoder": "bcd",
+      "size": 3,
+      "source": "Score in three BCD bytes, units first. https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x0611: \"Pontuação 1\", 0x0612: \"Pontuação 2\"; the units byte 0x0610 has no note). Checked on an AYN Thor with the built-in emulator on 2026-12-21 (USA ROM): 00h 12h 00h with 1200 on the HUD, 00h 05h 01h with 10500; writing 34h to $0610 showed 1234."
+    },
+    {
+      "id": "p2_status",
+      "address": "0x7E0624",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x0624: \"2P Status: 01 = Alive, 02 = Uncontrolled, 05 = Selecting a Ranger, 07 = Not Available\"). Checked on an AYN Thor with the built-in emulator on 2026-12-21 (USA ROM): 02h in a one-player game with \"PRESS START\" on player 2's side of the HUD, 07h on the character select screen."
+    },
+    {
+      "id": "p1_health",
+      "address": "0x7E0628",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x0628: \"HP character\"). Checked on an AYN Thor with the built-in emulator on 2026-12-21 (USA ROM): the HUD's health boxes, one per point, 5 when full: writing 01h, 02h, 04h and 05h drew 1, 2, 4 and 5 boxes (the last one blinks); 00h when the life is lost."
+    },
+    {
+      "id": "p1_power",
+      "address": "0x7E062A",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x062a: \"item power\"). Checked on an AYN Thor with the built-in emulator on 2026-12-21 (USA ROM): the POWER bar, 6 parts of 4 points: writing 04h filled one part, 0Ch three, 18h or more the whole bar, which then flashes."
+    },
+    {
+      "id": "p2_health",
+      "address": "0x7E062C",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x062c: \"2P Health\"). Same layout as player 1's (checked on player 1 only)."
+    },
+    {
+      "id": "p2_power",
+      "address": "0x7E062E",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x062e: \"Item Power (2P)\"). Same layout as player 1's (checked on player 1 only)."
+    },
+    {
+      "id": "boss_bar",
+      "address": "0x7E0650",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x0650: \"Boss HP Bar active\"). Checked on an AYN Thor with the built-in emulator on 2026-12-21 (USA ROM): 02h while Mirror Maniac's bar is on the screen, 00h before the fight and after the player's last life was lost."
+    },
+    {
+      "id": "boss_hp",
+      "address": "0x7E0652",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x0652: \"HP Boss\"). Checked on an AYN Thor with the built-in emulator on 2026-12-21 (USA ROM): 4Ah (74) at the start of the fight with Mirror Maniac, 42h (66) after three hits; the game's bar has a colour per phase, so the panel scales to the highest value of the fight."
+    },
+    {
+      "id": "p1_character",
+      "address": "0x7E19F2",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x19f2: \"Char(00= Rocky, 01= Billy, 02=Pink, 03=Black, 04=,Yellow, 05 = Tommy , 06=[Red Ranger], 07 =Billy[Blue ranger], 08=[Pink Ranger], 09 = [Black Ranger] , 0a = Aisha[Yellow Ranger], 0b= Tommy[WhiteRanger])\"). Checked on an AYN Thor with the built-in emulator on 2026-12-21 (USA ROM): 05h with Tommy before morphing, 0Bh as the White Ranger."
+    },
+    {
+      "id": "p2_character",
+      "address": "0x7E19F6",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x19f6: \"2P Char: 00 = Rocky, 01 = Billy, 02 = Kimberly, 03 = Adam, 04 = Aisha, 05 = Tommy, 06 = Rocky Morphed ... 0B = Tommy Morphed\"). Same layout as player 1's (checked on player 1 only)."
+    },
+    {
+      "id": "difficulty",
+      "address": "0x7E1F1A",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x1f1a: \"Level 00 - Normal 02 - Hard\"). Checked on an AYN Thor with the built-in emulator on 2026-12-21 (USA ROM): 00h in a game on Normal."
+    },
+    {
+      "id": "escape_timer",
+      "address": "0x7E03C9",
+      "decoder": "bcd",
+      "source": "https://retroachievements.org/codenotes.php?g=1033 (RetroAchievements code notes, game 1033, Mighty Morphin Power Rangers: The Movie SNES; WRAM 0x03c9: \"Stage 7 - Timer after Ivan Ooze [8-bit BCD]\"). Not checked: it runs only after the last boss."
+    }
+  ]
+}

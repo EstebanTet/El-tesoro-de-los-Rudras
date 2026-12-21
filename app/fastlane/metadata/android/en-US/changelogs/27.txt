@@ -1,0 +1,2 @@
+Aladdin: the bottom panel now shows the stage and its red gems, with the ones you have already taken lit.
+Also new: other apps, such as game launchers, can open a SNES ROM straight in DSnes. It plays in the emulator chosen in Settings.

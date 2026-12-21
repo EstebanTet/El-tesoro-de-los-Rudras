@@ -1,0 +1,4 @@
+Corrigé : brèves coupures du son dans l'émulateur intégré.
+DSnes n'apparaît plus dans « Ouvrir avec » pour les APK, PDF et autres fichiers, seulement pour les jeux .sfc et .smc.
+En vue avancée, les compteurs du jeu reviennent en haut quand l'onglet des succès est ouvert.
+Huit nouveaux shaders pour l'émulateur intégré, par btd1337.

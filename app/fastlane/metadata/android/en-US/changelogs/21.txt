@@ -1,0 +1,1 @@
+Fix: with the on-screen controls moved up over a game's panel (phone held upright), the panel now shows in full under the controls instead of being squeezed, and the controls are drawn see-through wherever they sit over the game or the panel.

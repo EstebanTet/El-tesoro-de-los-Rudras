@@ -1,0 +1,1 @@
+New on phones held upright: move the game and the on-screen controls in Settings → Controls → Adjust position; the D-pad has diagonal arrows and easier diagonals for fighting game motions; the game no longer sits under the camera; and the back gesture asks twice before leaving a game.

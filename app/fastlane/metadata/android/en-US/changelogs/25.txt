@@ -1,0 +1,1 @@
+Fix: in Donkey Kong Country 1, 2 and 3, the map no longer shows KONG letters from a run you did not save. After a reset or reloading a save, a level that is not cleared shows no letters.

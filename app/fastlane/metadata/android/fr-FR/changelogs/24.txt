@@ -1,0 +1,1 @@
+Nouveau : ISS Deluxe a la vue avancée. L'écran du haut montre le match sans drapeaux, score, chrono, noms ni radar, qui sont en bas. Touchez Vue normale pour les revoir. Réglages → Jeux pris en charge décrit maintenant chaque jeu.

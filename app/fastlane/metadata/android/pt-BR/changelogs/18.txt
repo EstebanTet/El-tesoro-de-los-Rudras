@@ -1,0 +1,1 @@
+Novo: painel na tela de baixo para Battletoads & Double Dragon, com fase, continues, e o lutador, energia, vidas e pontuação de cada jogador. Com a visão avançada, a tela de cima esconde o HUD.

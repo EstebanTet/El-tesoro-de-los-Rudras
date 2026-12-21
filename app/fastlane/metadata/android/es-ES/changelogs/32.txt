@@ -1,0 +1,4 @@
+El emulador integrado ahora desbloquea logros de RetroAchievements, añadido por btd1337.
+Inicia sesión una vez con tu contraseña en Ajustes o en la pantalla de abajo. DSnes guarda solo un token, cifrado en el dispositivo.
+Al desbloquear un logro aparece un aviso arriba de la pantalla del juego.
+La pestaña de logros avisa cuando el sitio no tiene logros para tu versión del juego.

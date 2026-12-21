@@ -1,0 +1,2 @@
+Super Mario RPG: os mapas não ficam mais pretos no emulador interno. Isso acontecia desde a 0.11.2 e podia afetar outros jogos.
+Também corrigido: em um jogo novo, o painel de baixo podia mostrar personagens que ainda não tinham entrado na equipe.

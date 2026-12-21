@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's own backup (Android 11 and older). The RetroAchievements key is
+     encrypted with a Keystore key that is not restored, and folder grants are
+     tied to the install, so both stay out. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="dsnes_secrets.xml" />
+    <exclude domain="sharedpref" path="dsnes_backup.xml" />
+</full-backup-content>

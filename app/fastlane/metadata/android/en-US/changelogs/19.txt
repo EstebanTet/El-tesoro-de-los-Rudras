@@ -1,0 +1,1 @@
+Fix: on a phone with one screen, Controls only lets you reassign buttons while a USB or Bluetooth controller or keyboard is connected; the on-screen touch controls can't be reassigned.

@@ -1,0 +1,10 @@
+# Host tests (no Android): cmake -S . -B build && cmake --build build && ./build/ra_memory_map_test && ./build/ra_utf_test && ./build/ra_load_gate_test
+cmake_minimum_required(VERSION 3.22)
+project(ra_host_tests CXX)
+set(CMAKE_CXX_STANDARD 17)
+add_executable(ra_memory_map_test ra_memory_map_test.cpp ../ra_memory_map.cpp)
+add_executable(ra_utf_test ra_utf_test.cpp ../ra_utf.cpp)
+add_executable(ra_load_gate_test ra_load_gate_test.cpp ../ra_load_gate.cpp)
+target_compile_options(ra_load_gate_test PRIVATE -Wall -Wextra)
+target_compile_options(ra_memory_map_test PRIVATE -Wall -Wextra)
+target_compile_options(ra_utf_test PRIVATE -Wall -Wextra)

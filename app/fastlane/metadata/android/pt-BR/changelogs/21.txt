@@ -1,0 +1,1 @@
+Correção: com os controles de toque movidos sobre o painel de um jogo (celular na vertical), o painel agora aparece inteiro sob os controles em vez de ficar espremido, e os controles ficam transparentes onde estão sobre o jogo ou o painel.

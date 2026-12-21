@@ -1,0 +1,1 @@
+Arreglo: con los controles táctiles movidos sobre el panel de un juego (teléfono en vertical), el panel ahora se ve completo bajo los controles en vez de quedar aplastado, y los controles se dibujan transparentes donde quedan sobre el juego o el panel.

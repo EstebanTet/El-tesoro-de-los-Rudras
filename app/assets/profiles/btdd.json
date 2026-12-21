@@ -1,0 +1,159 @@
+{
+  "id": "btdd",
+  "title": "Battletoads & Double Dragon",
+  "_comment": "SNES bus addresses ($7E0000-$7FFFFF = WRAM; RetroAchievements gives WRAM offsets, add 7E0000h). Source: the RetroAchievements code notes of the SNES set (game 423), which supports the USA and European ROMs (https://retroachievements.org/game/423/hashes). Values checked on the European ROM with the built-in emulator by writing them to WRAM and reading the game's HUD; two-player values follow the same notes and were not played.",
+  "detect": {
+    "systems": [],
+    "crc32": [],
+    "nameContains": [
+      "Battletoads-Double Dragon",
+      "Battletoads & Double Dragon",
+      "Battletoads and Double Dragon"
+    ],
+    "nameExcludes": [],
+    "_todo": "crc32 of the USA and European dumps (RetroAchievements lists their MD5s: USA 3c433a8aa73986e1361423303e92785b, Europe e4327313c7ad91cf435b96bcea2d19d4)."
+  },
+  "scene": {
+    "_comment": "Panel while a level is played: screen id $00AC = 00h (logos, title, character select and story scenes use other ids) and $0000 = 01h (00h before the first game), and player 1 not out of lives ($0026 = FFh on the game over / continue screen, which keeps $00AC at 00h). Measured on the AYN Thor.",
+    "all": [
+      {
+        "watch": "screen",
+        "levelValues": [
+          "0"
+        ]
+      },
+      {
+        "watch": "in_game",
+        "levelValues": [
+          "1"
+        ]
+      },
+      {
+        "watch": "p1_lives",
+        "max": "0x09"
+      }
+    ]
+  },
+  "topCrop": {
+    "_comment": "Advanced view: the whole picture without the HUD strip at the top (scores, health boxes and lives of both players), which is on the bottom screen panel instead. Found on the AYN Thor by redrawing a level 1-1 frame without one layer at a time: the HUD is BG3 on mode 1 lines, lines 4-17.",
+    "y": 0,
+    "h": 224,
+    "hide": {
+      "bg": 3,
+      "bgModes": [
+        1
+      ],
+      "lines": 20
+    }
+  },
+  "watch": [
+    {
+      "id": "screen",
+      "address": "0x7E00AC",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x00ac: \"Some screen id 0e tradewest 0f rare\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (European ROM, level 1-1): 0Eh, 0Fh and 17h on the logos, 15h on the title, 13h on character select, 16h and 22h on the story scenes, 00h in a level and on the continue screen."
+    },
+    {
+      "id": "in_game",
+      "address": "0x7E0000",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x0000: \"Title Sceen 00 In-Game/Title sreen loop 01\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (European ROM, level 1-1): 00h from power-on until the first level starts, then 01h."
+    },
+    {
+      "id": "game_mode",
+      "address": "0x7E000A",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x000a: \"Game Mode: 0=1 Player, 1=2 Players (A), 2=2 Players (B)\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (European ROM, level 1-1): 00h in a one-player game."
+    },
+    {
+      "id": "p1_character",
+      "address": "0x7E000C",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x000c: \"P1 - Character: 00=Zitz, 01=Rash, 02=Pimple, 03=Billy, 04=Jimmy\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (European ROM, level 1-1): 00h after choosing Zitz."
+    },
+    {
+      "id": "p2_character",
+      "address": "0x7E000E",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x000e: \"P2 - Character: 00=Zitz, 01=Rash, 02=Pimple, 03=Billy, 04=Jimmy, 06=None\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (European ROM, level 1-1): 06h with no second player."
+    },
+    {
+      "id": "continues",
+      "address": "0x7E0010",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x0010: \"Continues\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (European ROM, level 1-1): 02h showed \"2 CONTINUES\" on the continue screen."
+    },
+    {
+      "id": "p1_lives",
+      "address": "0x7E0026",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x0026: \"P1 - Lives\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (European ROM, level 1-1): the number of full hearts on the HUD (03h at the start, 3 hearts; 05h, 5 hearts; 01h, 1 heart; the HUD draws at most 5); 00h while playing the last life, FFh once out of lives."
+    },
+    {
+      "id": "p2_lives",
+      "address": "0x7E0028",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x0028: \"P2 - Lives\"). Same layout as player 1's (checked on player 1 only)"
+    },
+    {
+      "id": "p1_score_lo",
+      "address": "0x7E002A",
+      "decoder": "bcd",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x002a: \"P1 - Score: 000,0XX\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (European ROM, level 1-1): writing 34h, 12h and 05h to $002A, $002B and $002E showed \"051234\": BCD."
+    },
+    {
+      "id": "p1_score_mid",
+      "address": "0x7E002B",
+      "decoder": "bcd",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x002b: \"P1 - Score: 00X,X00\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (European ROM, level 1-1): writing 34h, 12h and 05h to $002A, $002B and $002E showed \"051234\": BCD."
+    },
+    {
+      "id": "p1_score_hi",
+      "address": "0x7E002E",
+      "decoder": "bcd",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x002e: \"P1 - Score: XX0,000\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (European ROM, level 1-1): writing 34h, 12h and 05h to $002A, $002B and $002E showed \"051234\": BCD."
+    },
+    {
+      "id": "p2_score_lo",
+      "address": "0x7E002C",
+      "decoder": "bcd",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x002c: \"P2 - Score: 000,0XX\"). Same layout as player 1's (checked on player 1 only)"
+    },
+    {
+      "id": "p2_score_mid",
+      "address": "0x7E002D",
+      "decoder": "bcd",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x002d: \"P2 - Score: 00X,X00\"). Same layout as player 1's (checked on player 1 only)"
+    },
+    {
+      "id": "p2_score_hi",
+      "address": "0x7E0030",
+      "decoder": "bcd",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x0030: \"P2 - Score: XX0,000\"). Same layout as player 1's (checked on player 1 only)"
+    },
+    {
+      "id": "world",
+      "address": "0x7E0032",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x0032: \"World (0 based)\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (European ROM, level 1-1): 00h in level 1-1."
+    },
+    {
+      "id": "level",
+      "address": "0x7E0034",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x0034: \"Level (0 based)\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (European ROM, level 1-1): 00h in level 1-1."
+    },
+    {
+      "id": "p1_health",
+      "address": "0x7E003A",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x003a: \"P1 - Health (Starts at 2F then drops down, FF=Death)\"). Checked on an AYN Thor with the built-in emulator on 2026-12-14 (European ROM, level 1-1): the HUD has 6 boxes and fills ceil(health / 8) of them: 2Fh 6, 28h and 27h 5, 20h and 1Fh 4, 18h and 17h 3, 10h and 0Fh 2, 08h to 01h 1."
+    },
+    {
+      "id": "p2_health",
+      "address": "0x7E003C",
+      "decoder": "u8",
+      "source": "https://retroachievements.org/codenotes.php?g=423 (WRAM 0x003c: \"P2 - Health (Starts at 2F then drops down, FF=Death)\"). Same layout as player 1's (checked on player 1 only)"
+    }
+  ]
+}

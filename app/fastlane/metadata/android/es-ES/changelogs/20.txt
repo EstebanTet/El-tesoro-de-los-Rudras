@@ -1,0 +1,1 @@
+Nuevo en teléfonos en vertical: mueve el juego y los controles táctiles en Ajustes → Controles → Ajustar posición; la cruceta tiene flechas diagonales y diagonales más fáciles para los movimientos de juegos de pelea; el juego ya no queda bajo la cámara; y el gesto de atrás pide hacerlo dos veces antes de salir de un juego.

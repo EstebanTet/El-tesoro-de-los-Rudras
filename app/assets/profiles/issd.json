@@ -1,0 +1,257 @@
+{
+  "id": "issd",
+  "title": "International Superstar Soccer Deluxe",
+  "_comment": "Addresses are SNES bus addresses ($7E0000-$7FFFFF = WRAM), USA version (the sources below cover only USA; EUR/JPN unconfirmed). Do NOT fill in values without a verifiable source. Arrays: 'count' elements, 'stride' bytes apart; the bottom screen reads them as '<id>.<i>'.",
+  "detect": {
+    "systems": [],
+    "crc32": [],
+    "nameContains": [
+      "International Superstar Soccer Deluxe",
+      "Superstar Soccer Deluxe",
+      "ISS Deluxe",
+      "Jikkyou World Soccer 2"
+    ],
+    "nameExcludes": [],
+    "_todo": "crc32: add the CRC32 values RetroArch stable reports for the USA, EUR and JPN ('Jikkyou World Soccer 2 - Fighting Eleven') dumps. Plain 'International Superstar Soccer' (not Deluxe) is a different game and must not match."
+  },
+  "scene": {
+    "_comment": "In a match: game mode 1 == 6 and game mode 2 is live play ($08), player close-up ($09/$10), pause ($0A, per issd-native), half/full-time results ($12) or replay ($13). Main menu is $0C; the attract demo has mode 1 == 3.",
+    "all": [
+      {
+        "watch": "game_mode1",
+        "levelValues": [
+          "6"
+        ]
+      },
+      {
+        "watch": "game_mode2",
+        "levelValues": [
+          "8",
+          "9",
+          "A",
+          "10",
+          "12",
+          "13"
+        ]
+      }
+    ]
+  },
+  "topCrop": {
+    "_comment": "Advanced view: the whole picture without the HUD (flags, score, clock, radar and player names), which the bottom screen panel shows. Found in PPU dumps of live play on the AYN Thor (built-in emulator, USA ROM, 2026-12-15): the score, clock, names and radar box are BG3 on mode 1 lines; the radar dots are sprites with name table 1, palette 7, priority 3 and characters 84h, 86h, 94h-96h (the goal net and the rings under players use palette 7 too, at priority 2 and other characters), the blue tint behind the radar and the names is color math with a fixed color inside window 1 (lines 161-216), and the flags' sprites use characters 8Ah, 8Bh, 8Dh, 8Eh of name table 1. Only in live play: close-ups, pause, results and replays draw their text on BG3.",
+    "y": 0,
+    "h": 224,
+    "hide": {
+      "bg": 3,
+      "bgModes": [
+        1
+      ],
+      "objTiles": [
+        "184",
+        "186",
+        "194",
+        "195",
+        "196",
+        "18A",
+        "18B",
+        "18D",
+        "18E"
+      ],
+      "colorMathOff": [
+        1
+      ]
+    },
+    "scene": {
+      "all": [
+        {
+          "watch": "game_mode1",
+          "levelValues": [
+            "6"
+          ]
+        },
+        {
+          "watch": "game_mode2",
+          "levelValues": [
+            "8"
+          ]
+        }
+      ]
+    }
+  },
+  "screen": {
+    "_comment": "SNES base pixels (256x224); picture areas, not RAM addresses. 'key' caches one picture per value of that watch (one flag per team); 'when' captures only while that watch has one of these values (hex), and a picture is kept only once two captures in a row match (no sprite passing over it).",
+    "flag_home": {
+      "x": 12,
+      "y": 8,
+      "w": 24,
+      "h": 16,
+      "key": "home_team",
+      "swap": {
+        "watch": "home_side",
+        "mask": "80",
+        "key": "away_team"
+      },
+      "when": {
+        "watch": "game_mode2",
+        "values": [
+          "8"
+        ]
+      },
+      "source": "https://github.com/sergiomanzur/issd-native@f024233d6e70b641575e564d13f8b067c559bf2e ISSDNative/issd_menu.c L2139-2147 (live-play scoreboard: side 1 flag at x 12, y 8) and L1882-1883 (flags are 24x16)"
+    },
+    "flag_away": {
+      "x": 84,
+      "y": 8,
+      "w": 24,
+      "h": 16,
+      "key": "away_team",
+      "swap": {
+        "watch": "home_side",
+        "mask": "80",
+        "key": "home_team"
+      },
+      "when": {
+        "watch": "game_mode2",
+        "values": [
+          "8"
+        ]
+      },
+      "source": "https://github.com/sergiomanzur/issd-native@f024233d6e70b641575e564d13f8b067c559bf2e ISSDNative/issd_menu.c L2162 (side 2 flag at x 84, y 8) and L1882-1883"
+    }
+  },
+  "watch": [
+    {
+      "id": "game_mode1",
+      "address": "0x7E0032",
+      "decoder": "u16le",
+      "todo": "CurrentGameMode1: 6 = menus and matches",
+      "source": "https://github.com/Yoshifanatic1/International-Superstar-Soccer-Deluxe-SNES-Disassembly@d5b0e975c25c266d1a92692a62cb18462807c679 RAM_Map_ISSD.asm L27; https://github.com/sergiomanzur/issd-native@f024233d6e70b641575e564d13f8b067c559bf2e ISSDNative/issd_readability.c L119; PAR 7E0032xx (cyberly.org)"
+    },
+    {
+      "id": "game_mode2",
+      "address": "0x7E0070",
+      "decoder": "u16le",
+      "todo": "CurrentGameMode2: $08 InGame, $12 HalftimeResultsScreen, $13 ShowReplay",
+      "source": "https://github.com/Yoshifanatic1/International-Superstar-Soccer-Deluxe-SNES-Disassembly@d5b0e975c25c266d1a92692a62cb18462807c679 RAM_Map_ISSD.asm L29, Misc_Defines_ISSD.asm L204-215; https://github.com/sergiomanzur/issd-native@f024233d6e70b641575e564d13f8b067c559bf2e ISSDNative/issd_readability.c L119"
+    },
+    {
+      "id": "home_team",
+      "address": "0x7E0DA0",
+      "decoder": "u16le",
+      "todo": "Side 1 (player 1) team ID, even: index*2; names in Misc_Defines_ISSD.asm L8-50",
+      "source": "https://github.com/Yoshifanatic1/International-Superstar-Soccer-Deluxe-SNES-Disassembly@d5b0e975c25c266d1a92692a62cb18462807c679 RAM_Map_ISSD.asm L33 (Player1Team)"
+    },
+    {
+      "id": "away_team",
+      "address": "0x7E0EA0",
+      "decoder": "u16le",
+      "todo": "Side 2 team ID",
+      "source": "https://github.com/Yoshifanatic1/International-Superstar-Soccer-Deluxe-SNES-Disassembly@d5b0e975c25c266d1a92692a62cb18462807c679 RAM_Map_ISSD.asm L38 (Player2Team)"
+    },
+    {
+      "id": "home_side",
+      "address": "0x7E0DA5",
+      "decoder": "u8",
+      "todo": "Bit 7 set when the side-1 team ($0DA0, first picked) is on the right of the scoreboard; the coin toss decides. $0EA5 holds the opposite for side 2. Half-time not checked yet.",
+      "source": "Confirmed with the DSnes DEV RAM search on the USA ROM, 3 matches Italy v Germany with coin-toss sides (changed between sides, unchanged in play): https://github.com/zhelon/DSnes/pull/1"
+    },
+    {
+      "id": "home_score",
+      "address": "0x7E0DA2",
+      "decoder": "u16le",
+      "todo": "Side 1 goals, binary",
+      "source": "https://github.com/Yoshifanatic1/International-Superstar-Soccer-Deluxe-SNES-Disassembly@d5b0e975c25c266d1a92692a62cb18462807c679 RAM_Map_ISSD.asm L34 (Player1Score); PAR 7E0DA214 'start with 20 goals' (almarsguides.com)"
+    },
+    {
+      "id": "away_score",
+      "address": "0x7E0EA2",
+      "decoder": "u16le",
+      "todo": "Side 2 goals, binary",
+      "source": "https://github.com/Yoshifanatic1/International-Superstar-Soccer-Deluxe-SNES-Disassembly@d5b0e975c25c266d1a92692a62cb18462807c679 RAM_Map_ISSD.asm L39 (Player2Score)"
+    },
+    {
+      "id": "time_sec",
+      "address": "0x7E16D2",
+      "decoder": "bcd",
+      "todo": "Displayed clock seconds (counts down)",
+      "source": "https://github.com/Yoshifanatic1/International-Superstar-Soccer-Deluxe-SNES-Disassembly@d5b0e975c25c266d1a92692a62cb18462807c679 RAM_Map_ISSD.asm L75 (DisplayedSecondsOnTimer); PAR 7E16D223 'unlimited time'"
+    },
+    {
+      "id": "time_min",
+      "address": "0x7E16D3",
+      "decoder": "bcd",
+      "todo": "Displayed clock minutes",
+      "source": "https://github.com/Yoshifanatic1/International-Superstar-Soccer-Deluxe-SNES-Disassembly@d5b0e975c25c266d1a92692a62cb18462807c679 RAM_Map_ISSD.asm L76 (DisplayedMinutesOnTimer)"
+    },
+    {
+      "id": "half",
+      "address": "0x7E00A8",
+      "decoder": "u16le",
+      "todo": "Period: 0 1st half, 1 2nd half, 2-3 extra time (3 also in the shootout)",
+      "source": "https://github.com/sergiomanzur/issd-native@f024233d6e70b641575e564d13f8b067c559bf2e docs/ACCEPTANCE_TESTS.md L110; Yoshifanatic1/International-Superstar-Soccer-Deluxe-SNES-Disassembly@d5b0e975c25c266d1a92692a62cb18462807c679 Routine_Macros_ISSD.asm CODE_A4926F picks the clock table by $A8"
+    },
+    {
+      "id": "pitch_length",
+      "address": "0x7E12A2",
+      "decoder": "u16le",
+      "todo": "Pitch length in world X units (per stadium)",
+      "source": "https://github.com/sergiomanzur/issd-native@f024233d6e70b641575e564d13f8b067c559bf2e ISSDNative/issd_readability.c L91; Yoshifanatic1/International-Superstar-Soccer-Deluxe-SNES-Disassembly@d5b0e975c25c266d1a92692a62cb18462807c679 Routine_Macros_ISSD.asm L11223-11264 bounds checks"
+    },
+    {
+      "id": "pitch_width",
+      "address": "0x7E12A4",
+      "decoder": "u16le",
+      "todo": "Pitch width in world Y units",
+      "source": "https://github.com/sergiomanzur/issd-native@f024233d6e70b641575e564d13f8b067c559bf2e ISSDNative/issd_readability.c L91"
+    },
+    {
+      "id": "ball_x",
+      "address": "0x7E042A",
+      "decoder": "u16le",
+      "todo": "Ball world X (object slot $0400 +$2A)",
+      "source": "https://github.com/sergiomanzur/issd-native@f024233d6e70b641575e564d13f8b067c559bf2e tools/ghidra/campaign_probe_input.c; ISSDNative/issd_readability.c L111"
+    },
+    {
+      "id": "ball_y",
+      "address": "0x7E042C",
+      "decoder": "u16le",
+      "todo": "Ball world Y (+$2C)",
+      "source": "https://github.com/sergiomanzur/issd-native@f024233d6e70b641575e564d13f8b067c559bf2e tools/ghidra/campaign_probe_input.c"
+    },
+    {
+      "id": "player_x",
+      "address": "0x7E052A",
+      "decoder": "u16le",
+      "count": 22,
+      "stride": 256,
+      "todo": "World X of the 22 player slots $0500-$1A00: 0-10 side 1 (0 = keeper), 11-21 side 2",
+      "source": "https://github.com/sergiomanzur/issd-native@f024233d6e70b641575e564d13f8b067c559bf2e ISSDNative/issd_readability.c L102-114 (slot stride $100, +$2A)"
+    },
+    {
+      "id": "player_y",
+      "address": "0x7E052C",
+      "decoder": "u16le",
+      "count": 22,
+      "stride": 256,
+      "todo": "World Y of the 22 player slots",
+      "source": "https://github.com/sergiomanzur/issd-native@f024233d6e70b641575e564d13f8b067c559bf2e ISSDNative/issd_readability.c L111 (+$2C)"
+    },
+    {
+      "id": "player_active",
+      "address": "0x7E0530",
+      "decoder": "u16le",
+      "count": 22,
+      "stride": 256,
+      "todo": "Non-zero when the slot is on the pitch (+$30)",
+      "source": "https://github.com/sergiomanzur/issd-native@f024233d6e70b641575e564d13f8b067c559bf2e ISSDNative/issd_readability.c L25"
+    },
+    {
+      "id": "player_team",
+      "address": "0x7E059A",
+      "decoder": "u16le",
+      "count": 22,
+      "stride": 256,
+      "todo": "Team record of each player slot: $0D00 side 1, $0E00 side 2 (+$9A)",
+      "source": "https://github.com/sergiomanzur/issd-native@f024233d6e70b641575e564d13f8b067c559bf2e ISSDNative/issd_readability.c L104-112 (radar colours by +$9A)"
+    }
+  ]
+}
