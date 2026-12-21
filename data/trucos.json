@@ -1,0 +1,192 @@
+{
+  "fuente": "https://github.com/libretro/libretro-database (cht, Rudra no Hihou (Japan) (Action Replay))",
+  "nota": "Formato AAAAAAVV: se escribe el byte VV en la dirección AAAAAA en cada fotograma. Todos desactivados al empezar.",
+  "trucos": [
+    {
+      "nombre": "Dinero infinito (999999 Ragu)",
+      "codigo": "7E091B3F+7E091C42+7E091D0F+7E091E00",
+      "estado_version_es": "probado",
+      "grupo": "Dinero"
+    },
+    {
+      "nombre": "Sin combates aleatorios",
+      "codigo": "7E092300",
+      "estado_version_es": "pendiente",
+      "grupo": "Exploración"
+    },
+    {
+      "nombre": "Correr siempre",
+      "codigo": "7E075D80+7E075F80",
+      "estado_version_es": "probado",
+      "grupo": "Exploración"
+    },
+    {
+      "nombre": "Personaje 1: 999 PV",
+      "codigo": "7E0C08E7+7E0C0903",
+      "estado_version_es": "probado",
+      "grupo": "Personaje 1"
+    },
+    {
+      "nombre": "Personaje 1: 255 PM",
+      "codigo": "7E0C0CFF",
+      "estado_version_es": "probado",
+      "grupo": "Personaje 1"
+    },
+    {
+      "nombre": "Personaje 1: 99 Fuerza",
+      "codigo": "7E0C1063",
+      "estado_version_es": "probado",
+      "grupo": "Personaje 1"
+    },
+    {
+      "nombre": "Personaje 1: 99 Agilidad",
+      "codigo": "7E0C1163",
+      "estado_version_es": "probado",
+      "grupo": "Personaje 1"
+    },
+    {
+      "nombre": "Personaje 1: 99 Velocidad",
+      "codigo": "7E0C1263",
+      "estado_version_es": "probado",
+      "grupo": "Personaje 1"
+    },
+    {
+      "nombre": "Personaje 1: 99 Espíritu",
+      "codigo": "7E0C1363",
+      "estado_version_es": "probado",
+      "grupo": "Personaje 1"
+    },
+    {
+      "nombre": "Personaje 1: subir de nivel tras cada combate",
+      "codigo": "7E0C0601+7E0C0700",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 1"
+    },
+    {
+      "nombre": "Personaje 2: 999 PV",
+      "codigo": "7E0C88E7+7E0C8903",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 2"
+    },
+    {
+      "nombre": "Personaje 2: 255 PM",
+      "codigo": "7E0C8CFF",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 2"
+    },
+    {
+      "nombre": "Personaje 2: 99 Fuerza",
+      "codigo": "7E0C9063",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 2"
+    },
+    {
+      "nombre": "Personaje 2: 99 Agilidad",
+      "codigo": "7E0C9163",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 2"
+    },
+    {
+      "nombre": "Personaje 2: 99 Velocidad",
+      "codigo": "7E0C9263",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 2"
+    },
+    {
+      "nombre": "Personaje 2: 99 Espíritu",
+      "codigo": "7E0C9363",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 2"
+    },
+    {
+      "nombre": "Personaje 2: subir de nivel tras cada combate",
+      "codigo": "7E0C8601+7E0C8700",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 2"
+    },
+    {
+      "nombre": "Personaje 3: 999 PV",
+      "codigo": "7E0D08E7+7E0D0903",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 3"
+    },
+    {
+      "nombre": "Personaje 3: 255 PM",
+      "codigo": "7E0D0CFF",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 3"
+    },
+    {
+      "nombre": "Personaje 3: 99 Fuerza",
+      "codigo": "7E0D1063",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 3"
+    },
+    {
+      "nombre": "Personaje 3: 99 Agilidad",
+      "codigo": "7E0D1163",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 3"
+    },
+    {
+      "nombre": "Personaje 3: 99 Velocidad",
+      "codigo": "7E0D1263",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 3"
+    },
+    {
+      "nombre": "Personaje 3: 99 Espíritu",
+      "codigo": "7E0D1363",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 3"
+    },
+    {
+      "nombre": "Personaje 3: subir de nivel tras cada combate",
+      "codigo": "7E0D0601+7E0D0700",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 3"
+    },
+    {
+      "nombre": "Personaje 4: 999 PV",
+      "codigo": "7E0D88E7+7E0D8903",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 4"
+    },
+    {
+      "nombre": "Personaje 4: 255 PM",
+      "codigo": "7E0D8CFF",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 4"
+    },
+    {
+      "nombre": "Personaje 4: 99 Fuerza",
+      "codigo": "7E0D9063",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 4"
+    },
+    {
+      "nombre": "Personaje 4: 99 Agilidad",
+      "codigo": "7E0D9163",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 4"
+    },
+    {
+      "nombre": "Personaje 4: 99 Velocidad",
+      "codigo": "7E0D9263",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 4"
+    },
+    {
+      "nombre": "Personaje 4: 99 Espíritu",
+      "codigo": "7E0D9363",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 4"
+    },
+    {
+      "nombre": "Personaje 4: subir de nivel tras cada combate",
+      "codigo": "7E0D8601+7E0D8700",
+      "estado_version_es": "pendiente",
+      "grupo": "Personaje 4"
+    }
+  ]
+}

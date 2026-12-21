@@ -46,7 +46,30 @@ Verificadas escribiendo valores y viendo el cambio en el menú, con Sion solo:
 | `$7E091B` | u16 o más | Dinero (Ragu) |
 
 `$7E09B4`: nombres de los protagonistas, 6 bytes cada uno (leído, no probado).
-Pendiente: resto del grupo, mantras, equipo, enemigos, día y posición.
+Ampliado con los códigos de [libretro-database](https://github.com/libretro/libretro-database),
+hechos para la ROM japonesa. La traducción conserva las direcciones comprobadas.
+
+Ficha de personaje: `$7E0C00 + $80 * n` (n = 0 a 3).
+
+| Desplazamiento | Dato | Personaje 1 en español |
+|---|---|---|
+| `+$05` | Nivel | Leído: 1 |
+| `+$06` u16 | EXP para subir | Leído: 33, igual que en Estado |
+| `+$08`, `+$0A` u16 | PV actuales y máximos | Probado |
+| `+$0C`, `+$0D` u8 | PM actuales y máximos | Probado |
+| `+$10` a `+$13` u8 | Fuerza, agilidad, velocidad, espíritu | Probado |
+
+Con velocidad 73 la pantalla de Estado muestra 71; quizá resta el equipo (sin confirmar).
+
+- `$7E091B`: dinero, al menos 24 bits.
+- `$7E0923`: combates aleatorios (sin probar: aún no se ha llegado a una zona con combates).
+- `$7E075D`, `$7E075F`: mandos; el bit `$80` es el botón B (correr). Forzarlo mantiene B
+  pulsado, así que puede interferir en los menús.
+- `$7E0E23` u16: parece la posición X en píxeles. +48 andando y +80 corriendo en 48 fotogramas.
+
+Lista de trucos con su estado: `data/trucos.json`.
+
+Pendiente: mantras, equipo, enemigos, día, posición Y y mapa actual.
 
 ## Funciones pedidas
 | Función | En DSnes | Trabajo |
@@ -54,7 +77,7 @@ Pendiente: resto del grupo, mantras, equipo, enemigos, día y posición.
 | Estados de guardado | Sí | Ninguno o ajustes |
 | Velocidad rápida | x2 manteniendo R2 | Añadir x3 y modo fijo |
 | Rebobinado | No | Nuevo |
-| Trucos seleccionables | No | Nuevo |
+| Trucos seleccionables | No | Nuevo; lista ya preparada |
 | RetroAchievements | Sí, modo softcore | Comprobar hash |
 
 RetroAchievements: juego 367, 80 logros y 500 puntos según el buscador (página no
