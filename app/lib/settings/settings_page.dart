@@ -593,6 +593,7 @@ class _About extends GetView<SettingsController> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(appName, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+        Text('about_port'.tr, style: t.bodyLarge),
         Text('about_based'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
         const SizedBox(height: 4),
         Obx(() => Text('about_version'.trParams({'version': controller.version.value ?? '…'}),
@@ -605,6 +606,7 @@ class _About extends GetView<SettingsController> {
           title: 'about_links'.tr,
           children: [
             link(Icons.translate_rounded, 'about_translation'.tr, Snes.translationUrl, 'about_translation_desc'.tr),
+            link(Icons.translate_rounded, 'about_english'.tr, Snes.englishUrl, 'about_english_desc'.tr),
             link(Icons.code_rounded, 'DSnes', Snes.repoUrl, 'about_authors'.tr),
           ],
         ),

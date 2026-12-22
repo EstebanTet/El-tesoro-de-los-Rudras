@@ -119,6 +119,7 @@ flutter build apk --release --target-platform android-arm64 --android-project-ar
 
 ## Créditos y licencia
 
+- Port de **EstebanTet**, con Claude.
 - Traducción al español: [**Lukas**](https://www.romhacking.net/translations/2207/) (versión 1.02), a partir de
   la inglesa de Gideon Zhi ([Aeon Genesis](https://aeongenesis.net/projects/rnh)). No está incluida aquí.
 - Basado en [DSnes](https://github.com/zhelon/DSnes) 0.15.1, de zhelon (Sebappz) y colaboradores. Puedes
@@ -157,6 +158,6 @@ You play by touching the picture (where to go, whom to talk to, what to choose) 
 Android 13 device, not on real handhelds yet. 16:9 beyond the first areas and in
 battles is untested. License: GPLv3.
 
-Credits: Spanish translation by [**Lukas**](https://www.romhacking.net/translations/2207/) (1.02), made from the
+Credits: port by **EstebanTet**, with Claude. Spanish translation by [**Lukas**](https://www.romhacking.net/translations/2207/) (1.02), made from the
 English one by Gideon Zhi ([Aeon Genesis](https://aeongenesis.net/projects/rnh)); neither is included. Based on [DSnes](https://github.com/zhelon/DSnes)
 by zhelon (Sebappz) and contributors.

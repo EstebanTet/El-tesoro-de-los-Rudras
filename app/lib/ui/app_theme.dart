@@ -55,6 +55,7 @@ abstract final class Snes {
 
   static const radius = 6.0;
   static const translationUrl = 'https://www.romhacking.net/translations/2207/';
+  static const englishUrl = 'https://aeongenesis.net/projects/rnh';
   static const repoUrl = 'https://github.com/zhelon/DSnes';
 
   /// Rounded card surface with a thin border.
