@@ -146,7 +146,7 @@ class EmulatorActivity : Activity() {
         @JvmStatic private external fun nativeSetMapFile(path: String)
         @JvmStatic private external fun nativeSetWideMaps(on: Boolean)
         @JvmStatic private external fun nativeSetAutosavePrefix(prefix: String)
-        @JvmStatic private external fun nativeSetComforts(battle: Boolean, items: Boolean, saves: Boolean, run: Boolean)
+        @JvmStatic private external fun nativeSetComforts(battle: Boolean, items: Boolean, saves: Boolean, run: Boolean, turns: Boolean)
 
         /** Width of the picture with the maps in 16:9 (cpp/dsnes_emu.cpp). */
         private const val WIDE_WIDTH = 344
@@ -394,6 +394,7 @@ class EmulatorActivity : Activity() {
             isRudra && comforts[Comforts.Kind.MORE_ITEMS],
             isRudra && comforts[Comforts.Kind.AUTOSAVE],
             isRudra && comforts[Comforts.Kind.RUN],
+            isRudra && comforts[Comforts.Kind.FAIR_TURNS],
         )
         pushCheats()
     }

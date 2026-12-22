@@ -319,6 +319,7 @@ const Map<String, String> ptBR = {
   'emu_comfort_items': "Mais de nove de cada item (o resto vai para uma reserva)",
   'emu_comfort_battle': "Combate automático (para se alguém ficar abaixo de 25 % de PV)",
   'emu_comfort_run': "Correr sempre com o controle (segure B para andar)",
+  'emu_comfort_turns': "Turnos pela velocidade, como no jogo japonês (corrige um descuido das traduções)",
   'emu_comfort_save': "Salvamento automático ao mudar de lugar",
   'emu_menu_savefile': "Arquivo de salvamento",
   'emu_savefile_hint': "O que você salva dentro do jogo, em um arquivo .srm que outros emuladores também leem. Cada idioma tem o seu.",

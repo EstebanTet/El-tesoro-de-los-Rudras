@@ -229,7 +229,8 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   bandos son al azar (`$E0:AD57`); en el mismo bando, por puesto. Con los
   parches inglés y español, `$C2:C3B3` y `$C2:C446` guardan en `+$76` de un enemigo el número del ataque elegido (en
   japonés, en `+$70`, que nadie más usa; se lee en `$C2:DE3B`): en la ronda siguiente cuenta como velocidad (74 lo hace
-  muy rápido, 192 es -64). Descuido de la traducción; no se ha tocado.
+  muy rápido, 192 es -64), y borra los efectos sobre su velocidad. Lo movieron porque el nombre del mantra, más largo, llega
+  ahora a `+$75`. La opción «Turnos por velocidad» lo lleva a `+$7D`, que no usa nadie (`kFairTurns`): tres bytes.
 - Combate automático: elige Atacar para todos. Se para si alguien baja del 25 % de sus PV o si se pulsa un botón.
 
 ### Diálogos y lugar (`rudra_text.h`, `journal.h`)

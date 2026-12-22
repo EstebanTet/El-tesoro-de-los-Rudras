@@ -318,6 +318,7 @@ const Map<String, String> enUS = {
   'emu_comfort_items': "More than nine of each item (the rest goes to a reserve)",
   'emu_comfort_battle': "Automatic battle (stops when someone is below 25 % HP)",
   'emu_comfort_run': "Always run with the gamepad (hold B to walk)",
+  'emu_comfort_turns': "Turns by speed, as in the Japanese game (mends a slip in the translations)",
   'emu_comfort_save': "Autosave on changing place",
   'emu_menu_savefile': "Save file",
   'emu_savefile_hint': "What you save inside the game, as a .srm file that other emulators read too. Each language has its own.",

@@ -116,10 +116,19 @@ std::mutex g_cheatMutex;
 std::vector<dsnes_play::Cheat> g_cheats;
 dsnes_play::RomPatches g_romPatches;  // emulation thread only
 
+// The English and Spanish patches keep the number of an enemy's attack in +$76 of its record,
+// which is what the game adds to its speed: the next turn it came too soon or too late. In the
+// Japanese game it is in +$70, now taken by longer names; +$7D is used by nobody.
+const std::vector<dsnes_play::Cheat> kFairTurns = {{0xC2C3B4, 0x767D}, {0xC2C447, 0x767D}, {0xC2DE3C, 0x767D}};
+dsnes_play::RomPatches g_turnPatches;  // on its own: the Japanese ROM refuses it, not the cheats
+std::atomic<bool> g_fairTurns{true};
+
 void applyCheats() {
   std::lock_guard<std::mutex> lock(g_cheatMutex);
   if (!g_cheats.empty()) dsnes_play::applyCheats(g_cheats, dsnes_wram_mut(), dsnes_wram_size());
   g_romPatches.apply(g_cheats, dsnes_rom_mut(), dsnes_rom_size());
+  static const std::vector<dsnes_play::Cheat> none;
+  g_turnPatches.apply(g_fairTurns ? kFairTurns : none, dsnes_rom_mut(), dsnes_rom_size());
 }
 
 // Call after each frame of normal play.
@@ -1368,6 +1377,7 @@ void emuThread(std::string romPath) {
   g_history.clear();
   g_historyWait = 0;
   g_romPatches.forget();
+  g_turnPatches.forget();
   rudra::tellCopy(dsnes_rom_mut(), dsnes_rom_size());
   if (!g_stagePrefix.empty()) makeStage();
   int titleWait = 0;
@@ -1565,11 +1575,12 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetAutosavePrefix(JNIEnv* env, jcl
 // The party fights by itself, more than nine of each thing, states saved by themselves. Any time.
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeSetComforts(JNIEnv*, jclass, jboolean battle, jboolean items,
-                                                          jboolean saves, jboolean run) {
+                                                          jboolean saves, jboolean run, jboolean turns) {
   g_autoBattle = battle == JNI_TRUE;
   g_moreItems = items == JNI_TRUE;
   g_autosave = saves == JNI_TRUE;
   g_alwaysRun = run == JNI_TRUE;
+  g_fairTurns = turns == JNI_TRUE;
 }
 
 // Maps in 16:9 (Rudra no Hihou). Any time.
