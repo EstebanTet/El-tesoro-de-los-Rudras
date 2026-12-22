@@ -28,8 +28,11 @@ object EmuNative {
     /** Song playing or -1, preparation 0..100 or -1, 1 at the title. */
     @JvmStatic external fun nativeStage(): IntArray
 
-    /** What has been seen of the map: see dsnes_emu.cpp. Null when there is none. */
-    @JvmStatic external fun nativeMap(): ByteArray?
+    /** The world seen so far: see dsnes_emu.cpp. Null when there is none. */
+    @JvmStatic external fun nativeMap(version: Int): ByteArray?
+
+    /** Enemies and useful mantras: see rudra_battle.cpp. Empty out of battle. */
+    @JvmStatic external fun nativeBattle(): String
 
     @JvmStatic external fun nativeSetCrop(
         y: Int, h: Int, clean: Boolean, hideBg: Int, bgModes: Int, cleanLines: Int,
@@ -87,7 +90,8 @@ object EmuNative {
                 result.success(ok)
             }
             "playSong" -> result.success(nativePlaySong(call.argument<Int>("song") ?: -1))
-            "map" -> result.success(nativeMap())
+            "map" -> result.success(nativeMap(call.argument<Int>("version") ?: 0))
+            "battle" -> result.success(nativeBattle())
             "stage" -> result.success(nativeStage().toList())
             "setCrop" -> {
                 val y = call.argument<Int>("y") ?: 0

@@ -83,7 +83,8 @@ Pendiente: mantras, equipo, enemigos, día, posición Y y mapa actual.
 | RetroAchievements | De DSnes, modo softcore. Falta comprobar el hash |
 | Portada y reproductor | Hechos: logo y música salen de la ROM (`cpp/rudra_stage.h`) |
 | Mapas en 16:9 | Hechos (`cpp/wide_map.cpp`). Falta probar combates y zonas posteriores |
-| Mapa explorado | Hecho (`cpp/map_store.h`, `rudra_map.dart`): pestaña del panel |
+| Mapa del mundo | Hecho (`cpp/map_store.h`, `rudra_map.dart`): pestaña del panel |
+| Combate | Hecho (`cpp/rudra_battle.cpp`, `rudra_battle.dart`): vida, debilidad y mantras útiles |
 | Una pantalla | De DSnes, con la portada adaptada |
 
 Hecho significa programado y con pruebas. En un Android 13 virtual (x86_64, sin aceleración) se ha
@@ -141,13 +142,24 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   personajes poco después de salir de la zona 4:3 (visto con el guardia de la biblioteca).
 
 ### Mapa del panel
-- Usa los mismos datos que el 16:9. Se dibujan a 8x8 píxeles los bloques que han estado enteros en pantalla,
-  y la zona completa (16x16 bloques) cuando se ha visto una cuarta parte. Las casillas de un solo color (el vacío alrededor de los interiores) no se dibujan.
-- `$7E0E3E`, `$7E0E3F`: columna y fila del personaje en la rejilla. Comprobado al andar.
-- Lo visto se guarda por idioma en `files/emu/maps/`. No depende de la partida: al empezar otra sigue explorado.
-- Los mapas se reconocen por tamaño y contenido (hasta un 2 % de bloques distintos), no por su número.
-- El panel no enseña esos píxeles: hace con ellos un plano (`RudraMapData.plan`), un tono por bloque y líneas de tinta.
-- Coste en un PC: 1 ms cada diez fotogramas, y hasta 1,7 ms más al dibujarlo.
+- El juego no trae mapa: ni botón en el mundo exterior ni opción en el menú (probado al principio de la partida).
+- `$7E0A27` (10 bits): número de escenario. Del 0 al 9 están los del mundo (96x96 bloques): 0 arriba, 1, 2, 4, 5 y 6
+  abajo, 9 bajo el mar. Cambiarlo justo al cruzar una puerta lleva a cualquiera: así se han visto.
+- `$7E0E3E`, `$7E0E3F`: columna y fila del personaje. Comprobado al andar.
+- Se dibujan a 8x8 píxeles los bloques vistos, y la zona completa (16x16) con una cuarta parte vista. El mar va en
+  un color liso porque el juego lo hace con otro fondo.
+- Se guarda por idioma en `files/emu/maps/`. No depende de la partida: al empezar otra sigue explorado.
+- Los mapas se reconocen por tamaño y contenido (hasta un 2 % distinto): las variantes de un mundo comparten lo visto.
+- Al cargar un estado dentro de un sitio, la posición no se sabe hasta salir al mundo.
+
+### Combate del panel
+- Enemigos en `$7E0E00`, 128 bytes cada uno, con la misma ficha que los personajes (`$7E0C00`): `+$05` nivel,
+  `+$08` PV, `+$0A` PV máximos, `+$40` elemento (1 fuego, 2 agua, 4 rayo, 8 viento, 16 luz, 32 oscuridad).
+- Daño (`$C2:D241`): x1,5 con el elemento opuesto, x2 si es con arma, mitad con el mismo.
+- Tabla en la ROM: `$E3:0000`, 50 bytes por enemigo; nombres en `$C3:0808`, 8 letras. Igual en japonés y español.
+- Mantras escritos: `$7E:E200`, 32 bytes. `+$06` elemento (solo los de daño), `+$10` potencia, `+$16` coste.
+- Comprobado en dos combates (uno y dos enemigos). Agua se deduce por descarte; los demás los nombra el juego.
+- Menú de batalla abajo: sin hacer. Haría falta seguir el cursor del juego y mandar las pulsaciones.
 
 ### Aspecto
 Los menús imitan las ventanas del juego con código propio (`GameStyle.kt`, `GameWindow` en `app_theme.dart`).

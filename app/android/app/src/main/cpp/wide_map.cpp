@@ -272,9 +272,13 @@ extern "C" bool dsnes_map_where(int where[8], const uint8_t** grid) {
   return true;
 }
 
+// Number of the map the game is in ($7E0A27, 10 bits). The first ten are the world: below,
+// above and under the sea, some of them for certain days.
+extern "C" int dsnes_map_number() { return cpu.wram[0xa27] | (cpu.wram[0xa28] & 3) << 8; }
+
 // Draws the blocks of the map marked in `seen` (one byte each), 8x8 pixels a block, as RGBA.
-// The rest is left as it is in `out`.
-extern "C" void dsnes_map_draw(const uint8_t* seen, uint32_t* out) {
+// The rest is left as it is in `out`, and so are blocks with nothing on them unless `sea`.
+extern "C" void dsnes_map_draw(const uint8_t* seen, uint32_t* out, uint32_t sea) {
   PPUfast::Line* ref = mapLine();
   if (!ref) return;
   Layer layers[2] = {readLayer(0, bgOf(*ref, 0)), readLayer(1, bgOf(*ref, 1))};
@@ -284,7 +288,7 @@ extern "C" void dsnes_map_draw(const uint8_t* seen, uint32_t* out) {
   for (int i = 0; i < 256; ++i) colors[i] = ref->cgram[i];
   const uint32 back = colors[0];
   auto wide = [](uint32 v) { return (uint32_t)((v & 31) << 3 | (v & 31) >> 2); };
-  const uint32_t ground = 0xff000000u | wide(back >> 10) << 16 | wide(back >> 5) << 8 | wide(back);
+  const uint32_t ground = sea ? sea : 0xff000000u | wide(back >> 10) << 16 | wide(back >> 5) << 8 | wide(back);
   const int stride = main.w * 8;
   for (int row = 0; row < main.h; ++row) {
     for (int col = 0; col < main.w; ++col) {
@@ -303,10 +307,10 @@ extern "C" void dsnes_map_draw(const uint8_t* seen, uint32_t* out) {
                     bgOf(*ref, pass & 1 ? 0 : 1).tiledataAddress);
         }
       }
-      // One colour alone is the emptiness around rooms, not a place.
+      // One colour alone: the sea, drawn with another background, or the emptiness around rooms.
       bool empty = true;
       for (int i = 0; i < 64 && empty; ++i) empty = at[(i >> 3) * stride + (i & 7)] == at[0];
-      if (empty) for (int y = 0; y < 8; ++y) for (int x = 0; x < 8; ++x) at[y * stride + x] = 0;
+      if (empty) for (int y = 0; y < 8; ++y) for (int x = 0; x < 8; ++x) at[y * stride + x] = sea;
     }
   }
 }

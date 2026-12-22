@@ -1,4 +1,4 @@
-// What the player has seen of each map of the game, kept in a file between runs.
+// What the player has seen of each map of the world, kept in a file between runs.
 //
 // Maps are told apart by their size and contents, not by a number: one with a few blocks
 // changed (a door, a chest) is still the same.
@@ -16,7 +16,8 @@ class MapStore {
  public:
   struct Map {
     int w = 0, h = 0;
-    std::vector<uint8_t> grid, seen;
+    std::vector<uint8_t> grid;
+    std::vector<uint8_t> seen;  // bit 0: seen; bit 1: a place entered
   };
 
   void open(const std::string& path) {
@@ -66,8 +67,8 @@ class MapStore {
     for (int y = std::max(0, y0); y <= std::min(h - 1, y1); ++y) {
       for (int x = std::max(0, x0); x <= std::min(w - 1, x1); ++x) {
         uint8_t& s = m.seen[(size_t)y * w + x];
-        dirty_ |= !s;
-        s = 1;
+        dirty_ |= !(s & 1);
+        s |= 1;
       }
     }
     return m;
@@ -81,16 +82,43 @@ class MapStore {
       for (int x0 = 0; x0 < m.w; x0 += kZone) {
         const int y1 = std::min(m.h, y0 + kZone), x1 = std::min(m.w, x0 + kZone);
         int seen = 0;
-        for (int y = y0; y < y1; ++y) for (int x = x0; x < x1; ++x) seen += m.seen[(size_t)y * m.w + x];
+        for (int y = y0; y < y1; ++y) for (int x = x0; x < x1; ++x) seen += m.seen[(size_t)y * m.w + x] & 1;
         const bool all = seen * 4 >= (y1 - y0) * (x1 - x0);
         for (int y = y0; y < y1; ++y) {
-          for (int x = x0; x < x1; ++x) out[(size_t)y * m.w + x] = all || m.seen[(size_t)y * m.w + x];
+          for (int x = x0; x < x1; ++x) out[(size_t)y * m.w + x] = all || (m.seen[(size_t)y * m.w + x] & 1);
         }
       }
     }
     return out;
   }
 
+  // The player went into a town, a cave... from (x, y) of the map looked at last.
+  void enter(int x, int y) {
+    if (at_ < 0) return;
+    Map& m = maps_[at_];
+    if (x < 0 || y < 0 || x >= m.w || y >= m.h) return;
+    for (int v = std::max(0, y - 1); v <= std::min(m.h - 1, y + 1); ++v) {
+      for (int u = std::max(0, x - 1); u <= std::min(m.w - 1, x + 1); ++u) {
+        if (m.seen[(size_t)v * m.w + u] & 2) return;  // the same one, from its other side
+      }
+    }
+    m.seen[(size_t)y * m.w + x] |= 2;
+    dirty_ = true;
+  }
+
+  // Column and row of each place entered.
+  static std::vector<uint8_t> places(const Map& m) {
+    std::vector<uint8_t> out;
+    for (size_t i = 0; i < m.seen.size(); ++i) {
+      if (!(m.seen[i] & 2)) continue;
+      out.push_back((uint8_t)(i % m.w));
+      out.push_back((uint8_t)(i / m.w));
+    }
+    return out;
+  }
+
+  int current() const { return at_; }
+  const Map* map() const { return at_ < 0 ? nullptr : &maps_[at_]; }
   size_t count() const { return maps_.size(); }
 
   void save() {
@@ -111,7 +139,7 @@ class MapStore {
   }
 
  private:
-  static constexpr char kHead[4] = {'R', 'M', 'P', '1'};
+  static constexpr char kHead[4] = {'R', 'M', 'P', '2'};
 
   static bool same(const Map& m, int w, int h, const uint8_t* grid) {
     if (m.w != w || m.h != h) return false;

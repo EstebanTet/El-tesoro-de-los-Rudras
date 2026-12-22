@@ -1,0 +1,182 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../ui/app_theme.dart';
+import 'rudra_mantras.dart';
+
+class RudraEnemy {
+  const RudraEnemy(this.name, this.level, this.hp, this.hpMax, this.element);
+
+  /// Empty with the Japanese game.
+  final String name;
+  final int level, hp, hpMax;
+
+  /// Bit of its element (see [rudraElement]); 0 for none.
+  final int element;
+}
+
+class RudraMantra {
+  const RudraMantra(this.number, this.name, this.element, this.power, this.cost, this.all);
+
+  /// Place in the player's list, from 1.
+  final int number;
+  final String name;
+  final int element, power, cost;
+  final bool all;
+}
+
+/// The game keeps an element as a bit, in the order of [rudraOpposites].
+RudraElement? rudraElement(int bit) {
+  for (var i = 0; i < 6; i++) {
+    if (bit & 1 << i != 0) return i.isEven ? rudraOpposites[i ~/ 2].$1 : rudraOpposites[i ~/ 2].$2;
+  }
+  return null;
+}
+
+/// The element that does more harm to one of `bit`.
+int rudraWeakness(int bit) => (bit & 0x2a) >> 1 | (bit & 0x15) << 1;
+
+/// The battle going on, from the emulator (rudra_battle.cpp).
+class RudraBattle {
+  const RudraBattle(this.enemies, this.mantras);
+
+  final List<RudraEnemy> enemies;
+  final List<RudraMantra> mantras;
+
+  /// Null out of battle.
+  static RudraBattle? parse(String? text) {
+    final enemies = <RudraEnemy>[];
+    final mantras = <RudraMantra>[];
+    for (final line in (text ?? '').split('\n')) {
+      final f = line.split('\t');
+      int n(int i) => int.tryParse(f[i]) ?? 0;
+      if (f[0] == 'e' && f.length == 6) enemies.add(RudraEnemy(f[1], n(2), n(3), n(4), n(5)));
+      if (f[0] == 'm' && f.length == 7) mantras.add(RudraMantra(n(1), f[2], n(3), n(4), n(5), n(6) == 1));
+    }
+    return enemies.isEmpty ? null : RudraBattle(enemies, mantras);
+  }
+
+  /// The player's mantras the enemy is weak to, strongest first, each once.
+  List<RudraMantra> against(RudraEnemy enemy) {
+    final weak = rudraWeakness(enemy.element);
+    final names = <String>{};
+    final found = [
+      for (final m in mantras)
+        if (m.element & weak != 0 && (m.name.isEmpty || names.add(m.name))) m
+    ];
+    return found..sort((a, b) => a.power != b.power ? b.power - a.power : a.cost - b.cost);
+  }
+}
+
+class RudraBattleView extends StatelessWidget {
+  const RudraBattleView({super.key, required this.battle});
+
+  final RudraBattle? battle;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final b = battle;
+    if (b == null) {
+      return Center(
+        child: Text('rudra_battle_none'.tr,
+            textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: Snes.muted)),
+      );
+    }
+    return ListView(children: [
+      for (final (i, e) in b.enemies.indexed) _Enemy(number: i + 1, enemy: e, mantras: b.against(e)),
+    ]);
+  }
+}
+
+class _Enemy extends StatelessWidget {
+  const _Enemy({required this.number, required this.enemy, required this.mantras});
+
+  final int number;
+  final RudraEnemy enemy;
+  final List<RudraMantra> mantras;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final weak = rudraElement(rudraWeakness(enemy.element));
+    final name = enemy.name.isEmpty ? 'rudra_enemy'.trParams({'n': '$number'}) : enemy.name;
+    return Opacity(
+      opacity: enemy.hp == 0 ? 0.45 : 1,
+      child: Container(
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.all(12),
+        decoration: Snes.panel(color: Snes.surface),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Text(name, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+            Text('${'rudra_level'.tr} ${enemy.level}', style: t.titleSmall),
+          ]),
+          const SizedBox(height: 6),
+          RudraBar(label: 'rudra_hp'.tr, value: enemy.hp, max: enemy.hpMax, color: const Color(0xFFD8434A)),
+          const SizedBox(height: 8),
+          if (weak == null)
+            Text('rudra_no_weakness'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted))
+          else ...[
+            Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Text('rudra_weak_to'.tr, style: t.bodyLarge),
+              Icon(Icons.circle, size: 14, color: Color(weak.color)),
+              Text(weak.nameKey.tr,
+                  style: t.titleMedium?.copyWith(color: Snes.yellow, fontWeight: FontWeight.w700)),
+            ]),
+            const SizedBox(height: 4),
+            if (mantras.isEmpty)
+              Text('rudra_no_mantra'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted))
+            else
+              Wrap(spacing: 8, runSpacing: 6, children: [
+                for (final m in mantras.take(6))
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: Snes.panel(),
+                    child: Text(
+                      '${m.name.isEmpty ? 'rudra_mantra_n'.trParams({'n': '${m.number}'}) : m.name}'
+                      '  ${m.cost} ${'rudra_mp'.tr}${m.all ? '  · ${'rudra_all'.tr}' : ''}',
+                      style: t.titleSmall,
+                    ),
+                  ),
+              ]),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+/// Points left out of the most.
+class RudraBar extends StatelessWidget {
+  const RudraBar({super.key, required this.label, required this.value, required this.max, required this.color});
+  final String label;
+  final int? value;
+  final int? max;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final v = value, m = max;
+    return Row(children: [
+      SizedBox(width: 34, child: Text(label, style: t.labelLarge)),
+      Expanded(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: v == null || m == null || m == 0 ? 0 : (v / m).clamp(0.0, 1.0),
+            minHeight: 12,
+            color: color,
+            backgroundColor: Snes.light ? Snes.edge : const Color(0xFF05052E),
+          ),
+        ),
+      ),
+      SizedBox(
+        width: 96,
+        child: Text('${v ?? '?'} / ${m ?? '?'}',
+            textAlign: TextAlign.end, style: t.titleSmall?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+      ),
+    ]);
+  }
+}

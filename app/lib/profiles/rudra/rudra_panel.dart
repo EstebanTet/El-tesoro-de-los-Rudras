@@ -1,18 +1,29 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../ui/app_theme.dart';
 import '../game_profile.dart';
+import 'rudra_battle.dart';
 import 'rudra_mantras.dart';
 import 'rudra_map.dart';
 import 'rudra_music.dart';
 
-/// Bottom-screen panel for Rudra no Hihou: the party, the map seen so far, a
+/// Bottom-screen panel for Rudra no Hihou: the party, the enemies and their
+/// weaknesses (shown by itself when a battle starts), the world seen so far, a
 /// mantra guide to have at hand while writing spells, and the soundtrack.
-class RudraPanel extends StatelessWidget {
-  const RudraPanel({super.key, required this.profile, required this.values});
+class RudraPanel extends StatefulWidget {
+  const RudraPanel({
+    super.key,
+    required this.profile,
+    required this.values,
+    this.channel = const MethodChannel('com.sebappz.dsnes/emu'),
+  });
+
+  final MethodChannel channel;
 
   final GameProfile profile;
   final Map<String, int?> values;
@@ -25,19 +36,79 @@ class RudraPanel extends StatelessWidget {
   }
 
   @override
+  State<RudraPanel> createState() => _RudraPanelState();
+}
+
+class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateMixin {
+  static const _battleTab = 1;
+
+  late final _tabs = TabController(length: 5, vsync: this);
+  Timer? _timer;
+  String _text = '';
+  RudraBattle? _battle;
+
+  /// Tab to go back to when the battle ends.
+  int? _before;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 400), (_) => _refresh());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final text = await widget.channel.invokeMethod<String>('battle') ?? '';
+      if (!mounted || text == _text) return;
+      _text = text;
+      final battle = RudraBattle.parse(text);
+      if (battle != null && _battle == null && _tabs.index != _battleTab) {
+        _before = _tabs.index;
+        _tabs.animateTo(_battleTab);
+      } else if (battle == null && _battle != null) {
+        // Unless the player has gone to another one meanwhile.
+        if (_before != null && _tabs.index == _battleTab) _tabs.animateTo(_before!);
+        _before = null;
+      }
+      setState(() => _battle = battle);
+    } on MissingPluginException {
+      _timer?.cancel();  // not in the built-in emulator's app (tests)
+    } on PlatformException {
+      // Asked again in a moment.
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 4,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-        child: Column(children: [
-          TabBar(tabs: [Tab(text: 'rudra_party'.tr), Tab(text: 'rudra_map'.tr), Tab(text: 'rudra_mantras'.tr), Tab(text: 'rudra_music'.tr)]),
-          const SizedBox(height: 10),
-          Expanded(
-            child: TabBarView(children: [_Party(values: values), const RudraMap(), const _Mantras(), const RudraMusic()]),
-          ),
-        ]),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      child: Column(children: [
+        TabBar(
+          controller: _tabs,
+          labelPadding: EdgeInsets.zero,
+          tabs: [
+            for (final k in const ['rudra_party', 'rudra_battle', 'rudra_map', 'rudra_mantras', 'rudra_music'])
+              Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text(k.tr))),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Expanded(
+          child: TabBarView(controller: _tabs, children: [
+            _Party(values: widget.values),
+            RudraBattleView(battle: _battle),
+            RudraMap(channel: widget.channel),
+            const _Mantras(),
+            const RudraMusic(),
+          ]),
+        ),
+      ]),
     );
   }
 }
@@ -94,9 +165,9 @@ class _Character extends StatelessWidget {
           Text('${'rudra_level'.tr} ${_n(_v('level'))}', style: t.titleMedium),
         ]),
         const SizedBox(height: 6),
-        _Bar(label: 'rudra_hp'.tr, value: _v('hp'), max: _v('hp_max'), color: const Color(0xFF3DBA6A)),
+        RudraBar(label: 'rudra_hp'.tr, value: _v('hp'), max: _v('hp_max'), color: const Color(0xFF3DBA6A)),
         const SizedBox(height: 4),
-        _Bar(label: 'rudra_mp'.tr, value: _v('mp'), max: _v('mp_max'), color: const Color(0xFF4C7EE8)),
+        RudraBar(label: 'rudra_mp'.tr, value: _v('mp'), max: _v('mp_max'), color: const Color(0xFF4C7EE8)),
         const SizedBox(height: 8),
         Wrap(spacing: 14, runSpacing: 2, children: [
           for (final s in const ['strength', 'agility', 'speed', 'spirit'])
@@ -106,39 +177,6 @@ class _Character extends StatelessWidget {
             style: t.bodySmall?.copyWith(color: Snes.muted)),
       ]),
     );
-  }
-}
-
-class _Bar extends StatelessWidget {
-  const _Bar({required this.label, required this.value, required this.max, required this.color});
-  final String label;
-  final int? value;
-  final int? max;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final v = value, m = max;
-    return Row(children: [
-      SizedBox(width: 34, child: Text(label, style: t.labelLarge)),
-      Expanded(
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(
-            value: v == null || m == null || m == 0 ? 0 : (v / m).clamp(0.0, 1.0),
-            minHeight: 12,
-            color: color,
-            backgroundColor: Snes.light ? Snes.edge : const Color(0xFF05052E),
-          ),
-        ),
-      ),
-      SizedBox(
-        width: 96,
-        child: Text('${_n(v)} / ${_n(m)}',
-            textAlign: TextAlign.end, style: t.titleSmall?.copyWith(fontFeatures: _tabular)),
-      ),
-    ]);
   }
 }
 

@@ -170,34 +170,78 @@ std::mutex g_stageWramMutex;
 std::vector<uint8_t> g_stageWram;  // what the bottom screen reads while the stage is on
 
 void showPicture(const rudra::Picture& picture);
-// ---- the map of the bottom screen (map_store.h, wide_map.cpp) ----
+// ---- the map and the battle of the bottom screen (map_store.h, wide_map.cpp, rudra_battle.cpp) ----
 
 extern "C" bool dsnes_map_where(int where[8], const uint8_t** grid);
-extern "C" void dsnes_map_draw(const uint8_t* seen, uint32_t* out);
+extern "C" int dsnes_map_number();
+extern "C" void dsnes_map_draw(const uint8_t* seen, uint32_t* out, uint32_t sea);
+std::string dsnes_rudra_battle();
 
-std::string g_mapPath;       // empty: no map
+constexpr int kWorldMaps = 10, kWorldSize = 96;
+constexpr uint32_t kSea = 0xff9a8668;  // RGBA from the low byte: a greyish blue
+
+std::string g_mapPath;       // empty: another game, no map and no battle
 rudra::MapStore g_maps;      // emulation thread only
 int g_mapWait = 0;           // emulation thread only
-std::atomic<bool> g_mapAsked{false};  // the bottom screen shows it: draw it
+int g_worldAt[2] = {-1, -1};          // where the player is or left the world; emulation thread
+std::atomic<bool> g_worldLost{false};  // a state was loaded: nobody knows
+std::atomic<bool> g_panelAsked{false};  // the bottom screen is looking
 std::mutex g_mapMutex;
 std::vector<uint32_t> g_mapPicture;   // RGBA, 8x8 pixels a block, transparent where not seen
-int g_mapInfo[4] = {0, 0, 0, 0};      // width, height, character's column and row
+std::vector<uint8_t> g_mapPlaces;
+int g_mapInfo[6] = {0, 0, 0, -1, -1, 0};  // version, width, height, column, row, inside a place
+std::string g_battle;
 
-// After a frame of the game: notes what it shows of the map, a few times a second.
-void followMap() {
+// After a frame of the game: notes what it shows of the world, a few times a second.
+void followGame() {
   if (g_mapPath.empty() || --g_mapWait > 0) return;
   g_mapWait = 10;
+  if (g_worldLost.exchange(false)) g_worldAt[0] = g_worldAt[1] = -1;
+  if (g_panelAsked.exchange(false)) {
+    std::string battle = dsnes_rudra_battle();
+    std::lock_guard<std::mutex> lock(g_mapMutex);
+    g_battle.swap(battle);
+  }
   int at[8];
   const uint8_t* grid = nullptr;
-  if (!dsnes_map_where(at, &grid)) return;  // the last map stays: a battle, a menu
+  if (!dsnes_map_where(at, &grid)) return;  // a battle, a menu
+  const int number = dsnes_map_number();
+  static bool inside = false;
+  if (number >= kWorldMaps || at[0] != kWorldSize || at[1] != kWorldSize) {
+    if (!inside && g_worldAt[0] >= 0) g_maps.enter(g_worldAt[0], g_worldAt[1]);
+    inside = true;
+    std::lock_guard<std::mutex> lock(g_mapMutex);
+    if (const auto* map = g_maps.map()) g_mapPlaces = rudra::MapStore::places(*map);
+    g_mapInfo[3] = g_worldAt[0];
+    g_mapInfo[4] = g_worldAt[1];
+    g_mapInfo[5] = 1;
+    return;
+  }
+  inside = false;
+  g_worldAt[0] = at[2];
+  g_worldAt[1] = at[3];
   const auto& map = g_maps.look(at[0], at[1], grid, at[4], at[5], at[6], at[7]);
-  if (!g_mapAsked.exchange(false)) return;
-  static std::vector<uint32_t> picture;
-  picture.assign((size_t)at[0] * at[1] * 64, 0);
-  dsnes_map_draw(rudra::MapStore::shown(map).data(), picture.data());
+  // Drawing takes some milliseconds: only when there is something new to show.
+  static std::vector<uint8_t> drawn;
+  static int drawnNumber = -1;
+  std::vector<uint8_t> shown = rudra::MapStore::shown(map);
+  std::vector<uint32_t> picture;
+  const bool draw = shown != drawn || number != drawnNumber || !g_mapInfo[0];
+  if (draw) {
+    picture.assign((size_t)at[0] * at[1] * 64, 0);
+    dsnes_map_draw(shown.data(), picture.data(), kSea);
+    drawn.swap(shown);
+    drawnNumber = number;
+  }
   std::lock_guard<std::mutex> lock(g_mapMutex);
-  g_mapPicture.swap(picture);
-  std::copy(at, at + 4, g_mapInfo);
+  if (draw) {
+    g_mapPicture.swap(picture);
+    static int version = 0;
+    g_mapInfo[0] = ++version;
+  }
+  g_mapPlaces = rudra::MapStore::places(map);
+  std::copy(at, at + 4, g_mapInfo + 1);
+  g_mapInfo[5] = 0;
 }
 
 void dropQueuedSound();
@@ -362,6 +406,7 @@ bool loadState(const std::string& path) {
   while ((n = std::fread(chunk, 1, sizeof chunk, f)) > 0) buf.insert(buf.end(), chunk, chunk + n);
   std::fclose(f);
   if (buf.empty() || !retro_unserialize(buf.data(), buf.size())) return false;
+  g_worldLost = true;
   loadAchievementProgress(path);
   return true;
 }
@@ -952,6 +997,7 @@ void emuThread(std::string romPath) {
   int titleWait = 0;
   g_maps.open(g_mapPath);
   g_mapWait = 0;
+  g_worldLost = true;
 
   using clock = std::chrono::steady_clock;
   const auto frameTime = std::chrono::duration_cast<clock::duration>(
@@ -1016,7 +1062,7 @@ void emuThread(std::string romPath) {
       }
       applyCheats();
       retro_run();
-      followMap();
+      followGame();
       dsnes_ra::RaSession::afterFrame();
       recordHistory();
     }
@@ -1105,7 +1151,7 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeStart(JNIEnv* env, jclass, jstring
 }
 
 // Before nativeStart. [prefix]: where the title and music files go; empty for other games.
-// File with what has been seen of each map; empty for none. Before nativeStart.
+// File with what has been seen of the world; empty for other games. Before nativeStart.
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeSetMapFile(JNIEnv* env, jclass, jstring path) {
   const char* c = env->GetStringUTFChars(path, nullptr);
@@ -1113,6 +1159,8 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetMapFile(JNIEnv* env, jclass, js
   env->ReleaseStringUTFChars(path, c);
   std::lock_guard<std::mutex> lock(g_mapMutex);
   g_mapPicture.clear();
+  g_mapInfo[0] = 0;
+  g_battle.clear();
 }
 
 // Maps in 16:9 (Rudra no Hihou). Any time.
@@ -1318,20 +1366,35 @@ Java_com_sebappz_dsnes_EmuNative_nativeStage(JNIEnv* env, jclass) {
   return out;
 }
 
-// The map seen so far: width, height, column and row of the character (32-bit), then RGBA
-// pixels, 8x8 a block. Null before the first map. Asking has it drawn again.
+// The world seen so far, as 32-bit numbers: version of the picture, width, height, column and
+// row of the character (-1: not known), whether inside a place, and how many places follow
+// (column and row, a byte each). Then RGBA pixels, 8x8 a block, unless `version` is that one.
+// Null before the first map.
 JNIEXPORT jbyteArray JNICALL
-Java_com_sebappz_dsnes_EmuNative_nativeMap(JNIEnv* env, jclass) {
+Java_com_sebappz_dsnes_EmuNative_nativeMap(JNIEnv* env, jclass, jint version) {
   if (g_state.load() != 1) return nullptr;
-  g_mapAsked = true;
   std::lock_guard<std::mutex> lock(g_mapMutex);
   if (g_mapPicture.empty()) return nullptr;
-  const jsize pixels = (jsize)(g_mapPicture.size() * sizeof(uint32_t));
-  jbyteArray out = env->NewByteArray(pixels + (jsize)sizeof(g_mapInfo));
+  int32_t head[7];
+  std::copy(g_mapInfo, g_mapInfo + 6, head);
+  head[6] = (int32_t)(g_mapPlaces.size() / 2);
+  const jsize places = (jsize)g_mapPlaces.size();
+  const jsize pixels = version == head[0] ? 0 : (jsize)(g_mapPicture.size() * sizeof(uint32_t));
+  jbyteArray out = env->NewByteArray((jsize)sizeof(head) + places + pixels);
   if (!out) return nullptr;
-  env->SetByteArrayRegion(out, 0, sizeof(g_mapInfo), reinterpret_cast<const jbyte*>(g_mapInfo));
-  env->SetByteArrayRegion(out, sizeof(g_mapInfo), pixels, reinterpret_cast<const jbyte*>(g_mapPicture.data()));
+  env->SetByteArrayRegion(out, 0, sizeof(head), reinterpret_cast<const jbyte*>(head));
+  env->SetByteArrayRegion(out, sizeof(head), places, reinterpret_cast<const jbyte*>(g_mapPlaces.data()));
+  env->SetByteArrayRegion(out, sizeof(head) + places, pixels, reinterpret_cast<const jbyte*>(g_mapPicture.data()));
   return out;
+}
+
+// The battle of a moment ago (see rudra_battle.cpp); empty out of one. Asking keeps it coming.
+JNIEXPORT jstring JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeBattle(JNIEnv* env, jclass) {
+  if (g_state.load() != 1) return env->NewStringUTF("");
+  g_panelAsked = true;
+  std::lock_guard<std::mutex> lock(g_mapMutex);
+  return env->NewStringUTF(g_battle.c_str());
 }
 
 // SA-1 I-RAM ($00:3000-37FF); null when the game has no SA-1.

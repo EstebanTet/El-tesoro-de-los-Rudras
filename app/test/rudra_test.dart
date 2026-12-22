@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dsnes/i18n/app_translations.dart';
 import 'package:dsnes/profiles/game_profile.dart';
+import 'package:dsnes/profiles/rudra/rudra_battle.dart';
 import 'package:dsnes/profiles/rudra/rudra_map.dart';
 import 'package:dsnes/profiles/rudra/rudra_music.dart';
 import 'package:dsnes/profiles/rudra/rudra_panel.dart';
@@ -41,38 +42,75 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('999999 Ragu'), findsOneWidget);
       expect(find.text('999 / 999'), findsWidgets);
-      await tester.tap(find.byType(Tab).at(2));
+      await tester.tap(find.byType(Tab).at(3));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('SERE'), findsOneWidget);
     });
   }
 
-  test('map: only whole answers are maps, and only what was seen counts', () {
-    Uint8List bytes(int w, int h, Set<(int, int)> seen) {
-      final b = Uint8List(16 + w * h * 256);
-      final d = ByteData.sublistView(b);
-      for (final (i, v) in [w, h, 2, 1].indexed) {
-        d.setInt32(i * 4, v, Endian.little);
+  test('map: only whole answers are maps, and the picture can be left out', () {
+    Uint8List bytes(List<int> head, {int extra = 0}) {
+      final b = Uint8List(28 + head.last * 2 + extra);
+      for (final (i, v) in head.indexed) {
+        ByteData.sublistView(b).setInt32(i * 4, v, Endian.little);
       }
-      for (final (x, y) in seen) {
-        b[16 + (y * 8 * w * 8 + x * 8) * 4 + 3] = 255;
+      for (var i = 0; i < head.last * 2; i++) {
+        b[28 + i] = i;
       }
       return b;
     }
 
     expect(RudraMapData.parse(null), isNull);
-    expect(RudraMapData.parse(Uint8List(16)), isNull);
-    expect(RudraMapData.parse(Uint8List.sublistView(bytes(9, 7, {}), 0, 99)), isNull);
-    final map = RudraMapData.parse(bytes(9, 7, {(3, 1), (4, 3)}))!;
-    expect((map.width, map.height, map.column, map.row), (9, 7, 2, 1));
-    expect(map.seen, const Rect.fromLTRB(1, 0, 6, 5));
-    // The plan has ink around a lone block, and nothing where not seen.
-    final plan = map.plan();
-    int alpha(int x, int y) => plan[(y * 72 + x) * 4 + 3];
-    expect((alpha(24, 8), alpha(31, 15), alpha(23, 8), alpha(32, 8)), (255, 255, 0, 0));
-    expect(plan[(8 * 72 + 24) * 4], (RudraMapData.ink.r * 255).round());
-    expect(plan[(11 * 72 + 27) * 4], isNot((RudraMapData.ink.r * 255).round()));
+    expect(RudraMapData.parse(Uint8List(28)), isNull);
+    expect(RudraMapData.parse(bytes([1, 3, 2, 1, 1, 0, 0], extra: 99)), isNull);
+    final map = RudraMapData.parse(bytes([4, 3, 2, 2, 1, 1, 2], extra: 3 * 2 * 256))!;
+    expect((map.version, map.width, map.height, map.at, map.inside), (4, 3, 2, const Offset(2.5, 1.5), true));
+    expect(map.places, const [Offset(0.5, 1.5), Offset(2.5, 3.5)]);
+    expect(map.pixels, hasLength(1536));
+    final same = RudraMapData.parse(bytes([4, 3, 2, -1, -1, 0, 0]))!;
+    expect((same.at, same.pixels), (null, null));
+  });
+
+  test('battle: weaknesses go both ways, and the strongest mantra comes first', () {
+    expect([for (final b in [1, 2, 4, 8, 16, 32, 0]) rudraWeakness(b)], [2, 1, 8, 4, 32, 16, 0]);
+    expect(RudraBattle.parse(''), isNull);
+    expect(RudraBattle.parse(null), isNull);
+    final b = RudraBattle.parse('e\tBrusty\t2\t9\t30\t2\nm\t1\tIG\t1\t10\t1\t0\nm\t2\tTOU\t4\t99\t1\t0\n'
+        'm\t3\tIGNA\t1\t10\t2\t1\nm\t4\tIGREI\t1\t26\t4\t1\nm\t5\tIG\t1\t10\t1\t0\n')!;
+    expect(b.against(b.enemies.single).map((m) => m.name), ['IGREI', 'IG', 'IGNA']);
+  });
+
+  testWidgets('the battle opens by itself and goes back when it ends', (tester) async {
+    const channel = MethodChannel('test/battle');
+    var battle = '';
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel, (call) async => call.method == 'battle' ? battle : null);
+    final json = jsonDecode(File('assets/profiles/rudra.json').readAsStringSync()) as Map<String, dynamic>;
+    await tester.pumpWidget(GetMaterialApp(
+      translations: AppTranslations(),
+      locale: const Locale('es', 'ES'),
+      home: Scaffold(body: RudraPanel(profile: GameProfile.fromJson(json), values: const {}, channel: channel)),
+    ));
+    Future<void> pass() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+
+    await pass();
+    expect(find.text('Débil contra'), findsNothing);
+    battle = 'e\tRandigel\t25\t224\t255\t32\nm\t1\tIG\t1\t10\t1\t0\n';
+    await pass();
+    expect(find.text('Randigel'), findsOneWidget);
+    expect(find.text('224 / 255'), findsOneWidget);
+    expect(find.text('Luz'), findsOneWidget);
+    expect(find.text('Aún no tienes ningún mantra de este elemento.'), findsOneWidget);
+    battle = '';
+    await pass();
+    expect(find.text('Randigel'), findsNothing);
+    expect(find.textContaining('Aquí verás la vida'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('soundtrack: plays, steps and stops through the emulator', (tester) async {
