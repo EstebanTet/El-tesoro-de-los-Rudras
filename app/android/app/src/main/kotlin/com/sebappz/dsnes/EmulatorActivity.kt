@@ -376,8 +376,17 @@ class EmulatorActivity : Activity() {
     private fun openComforts() = listPage().open(
         text("emu_menu_comforts", "Comforts"),
         text("emu_comforts_hint", "The original has none of these."),
-        { Comforts.Kind.entries.map { MenuListPage.Item(text(it.key, it.fallback), comforts[it]) } },
-    ) { i -> Comforts.Kind.entries[i].let { setComfort(it, !comforts[it]) } }
+        {
+            Comforts.Kind.entries.map { MenuListPage.Item(text(it.key, it.fallback), comforts[it]) } +
+                MenuListPage.Item(text("emu_plain_swap", "Turn off the animation when the screens change"), PictureMode(this).plainSwap) +
+                MenuListPage.Item("${text("emu_button_opacity", "Opacity of the ≡ button")}: ${PictureMode(this).buttonOpacity} %", null)
+        },
+    ) { i ->
+        when (val kind = Comforts.Kind.entries.getOrNull(i)) {
+            null -> if (i == Comforts.Kind.entries.size) PictureMode(this).run { plainSwap = !plainSwap } else nextButtonOpacity()
+            else -> setComfort(kind, !comforts[kind])
+        }
+    }
 
     private fun listPage() = start?.page ?: menu.page
 
@@ -405,15 +414,10 @@ class EmulatorActivity : Activity() {
                     MenuListPage.Item(text("emu_picture_square", "Screen: original 4:3"), !PictureMode(this).wideMaps),
                     MenuListPage.Item(text("emu_picture_wide", "Screen: maps in 16:9"), PictureMode(this).wideMaps),
                 )) +
-                    MenuListPage.Item("${text("emu_button_opacity", "Opacity of the ≡ button")}: ${PictureMode(this).buttonOpacity} %", null) +
                     modes.map { MenuListPage.Item(pictureLabel(it), it.id == pictureId) }
             },
         ) { i ->
-            when {
-                i < wide -> setWideMaps(i == 1)
-                i == wide -> nextButtonOpacity()
-                else -> setPicture(modes[i - wide - 1].id)
-            }
+            if (i < wide) setWideMaps(i == 1) else setPicture(modes[i - wide].id)
         }
     }
 

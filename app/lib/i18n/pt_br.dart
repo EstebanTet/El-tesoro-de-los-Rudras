@@ -194,6 +194,7 @@ const Map<String, String> ptBR = {
   'touch_play': "Jogar com o dedo",
   'touch_play_desc': "• Mapa: toque em um lugar para ir até lá, ou em alguém (baús e placas também) para chegar perto e falar. Deixe o dedo na tela e ele é seguido.\n• Menus, lojas, combate e teclados: toque no que quer escolher. Segure para o botão Y (copiar um mantra). Deslize para mudar de página ou de valor.\n• Diálogos: toque para continuar.\n• Botão flutuante: abre o menu do jogo, ou volta dentro dele. Segure para o menu de pausa (salvar, velocidade…).\n• Lateral direita: deslize para cima para trazer o painel à tela do jogo, e para baixo para devolvê-lo.\n\nO controle funciona como sempre; ao usá-lo, o botão flutuante se esconde.",
   'emu_button_opacity': 'Opacidade do botão ≡',
+  'emu_plain_swap': 'Desativar animação na troca de telas',
   'emu_touch_hint': "Toque aonde quer ir, com quem falar ou o que escolher. O botão ≡ abre o menu do jogo; segure para o de pausa. Deslize para cima pela lateral direita para trazer o painel.",
   'emu_back_again':
       'Faça mais uma vez para sair',

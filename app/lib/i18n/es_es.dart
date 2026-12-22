@@ -194,6 +194,7 @@ const Map<String, String> esES = {
   'touch_play': "Jugar con el dedo",
   'touch_play_desc': "• Mapa: toca un sitio para ir hasta allí, o a alguien (también cofres y carteles) para acercarte y hablarle. Deja el dedo puesto y te sigue.\n• Menús, tiendas, combate y teclados: toca lo que quieras elegir. Déjalo pulsado para el botón Y (copiar un mantra). Desliza para pasar de página o cambiar un valor.\n• Diálogos: toca para seguir.\n• Botón flotante: abre el menú del juego, o vuelve atrás dentro de él. Déjalo pulsado para el menú de pausa (guardar, velocidad…).\n• Lateral derecho: desliza hacia arriba para traer el panel a la pantalla del juego, y hacia abajo para devolverlo.\n\nEl mando sigue funcionando igual; al usarlo, el botón flotante se esconde.",
   'emu_button_opacity': 'Opacidad del botón ≡',
+  'emu_plain_swap': 'Desactivar animación en el cambio de pantallas',
   'emu_touch_hint': "Toca adonde quieras ir, con quién hablar o qué elegir. El botón ≡ abre el menú del juego; si lo dejas pulsado, el de pausa. Desliza hacia arriba por el lateral derecho para traer el panel.",
   'emu_back_again':
       'Hazlo una vez más para salir',

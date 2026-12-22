@@ -194,6 +194,7 @@ const Map<String, String> frFR = {
   'touch_play': "Jouer au doigt",
   'touch_play_desc': "• Carte : touchez un endroit pour y aller, ou quelqu'un (coffres et panneaux aussi) pour l'approcher et lui parler. Laissez le doigt posé et on vous suit.\n• Menus, boutiques, combat et claviers : touchez ce que vous voulez choisir. Appui long pour le bouton Y (copier un mantra). Glissez pour changer de page ou de valeur.\n• Dialogues : touchez pour continuer.\n• Bouton flottant : ouvre le menu du jeu, ou revient en arrière. Appui long pour le menu pause (sauvegarde, vitesse…).\n• Côté droit : glissez vers le haut pour amener le panneau sur l'écran du jeu, et vers le bas pour le renvoyer.\n\nLa manette fonctionne comme toujours ; quand elle sert, le bouton flottant se cache.",
   'emu_button_opacity': 'Opacité du bouton ≡',
+  'emu_plain_swap': 'Désactiver l’animation au changement d’écran',
   'emu_touch_hint': "Touchez où aller, à qui parler ou quoi choisir. Le bouton ≡ ouvre le menu du jeu ; appui long pour le menu pause. Glissez vers le haut sur le côté droit pour amener le panneau.",
   'emu_back_again':
       'Refaites-le une fois pour quitter',

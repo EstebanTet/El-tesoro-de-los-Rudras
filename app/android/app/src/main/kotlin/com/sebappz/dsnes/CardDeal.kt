@@ -26,6 +26,8 @@ import kotlin.math.sin
  * changed under it. A screen not seen yet shows the back of its card.
  */
 class CardDeal(context: Context, private val out: Bitmap?, private val into: Bitmap?, private val up: Boolean) : View(context) {
+    private val moving = ValueAnimator.areAnimatorsEnabled() && !PictureMode(context).plainSwap
+
     private var t = 0f
     private val card = RectF()
     private val clip = Path()
@@ -38,10 +40,10 @@ class CardDeal(context: Context, private val out: Bitmap?, private val into: Bit
 
     /**
      * Moves the cards and calls [then]. A slow device skips no part of it: each frame goes on
-     * a little at most. Not at all with the animations of the system switched off.
+     * a little at most. Not at all when switched off, here or for the whole system.
      */
     fun run(then: () -> Unit) {
-        if (!ValueAnimator.areAnimatorsEnabled()) return then()
+        if (!moving) return then()
         val curve = AccelerateDecelerateInterpolator()
         var done = 0f
         var last = 0L
@@ -66,7 +68,8 @@ class CardDeal(context: Context, private val out: Bitmap?, private val into: Bit
                     postDelayed(this, 50)
                     return
                 }
-                animate().alpha(0f).setDuration(140).setStartDelay(120).withEndAction {
+                val fade = if (moving) 1L else 0L
+                animate().alpha(0f).setDuration(140 * fade).setStartDelay(120 * fade).withEndAction {
                     (parent as? ViewGroup)?.removeView(this@CardDeal)
                     then()
                 }.start()

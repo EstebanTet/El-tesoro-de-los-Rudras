@@ -45,6 +45,11 @@ class EdgeSwipe(private val view: View, private val onSwipe: (up: Boolean) -> Bo
 @SuppressLint("ViewConstructor")
 class SwipeFrame(context: Context) : FrameLayout(context) {
     var onSwipe: ((Boolean) -> Boolean)? = null
+
+    init {
+        setBackgroundColor(GameStyle.NIGHT)  // beside the game's picture
+    }
+
     private val swipe = EdgeSwipe(this) { up -> onSwipe?.invoke(up) == true }
 
     override fun onInterceptTouchEvent(ev: MotionEvent) = swipe.follow(ev)

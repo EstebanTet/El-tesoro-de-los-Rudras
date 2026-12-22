@@ -38,8 +38,14 @@ class PictureMode(context: Context) {
         get() = prefs.getInt(BUTTON, 35)
         set(percent) = prefs.edit().putInt(BUTTON, percent).apply()
 
+    /** The two screens change places at once, without the cards. */
+    var plainSwap: Boolean
+        get() = prefs.getBoolean(PLAIN_SWAP, false)
+        set(on) = prefs.edit().putBoolean(PLAIN_SWAP, on).apply()
+
     companion object {
         val OPACITIES = listOf(10, 20, 35, 50, 75, 100)
+        private const val PLAIN_SWAP = "plainSwap"
         private const val BUTTON = "buttonOpacity"
         private const val FACES = "redrawnFaces"
         private const val WIDE = "wideMaps"

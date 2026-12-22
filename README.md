@@ -2,11 +2,15 @@
 
 <h1 align="center">El Tesoro de los Rudras</h1>
 
-<p align="center"><i>Rudra no Hihou</i> (SNES, 1996) en consolas Android, con una o dos pantallas.<br>
+<p align="center"><i>Rudra no Hihou</i> (SNES, 1996) en Android: totalmente táctil, para móviles y consolas de una o dos pantallas.<br>
 (basado en <a href="https://github.com/zhelon/DSnes">DSnes</a>)<br>
 <a href="#english">English below</a></p>
 
 Una aplicación para un solo juego: la abres y aparece su portada.
+
+**Se juega bien tanto en dispositivos de doble pantalla como de pantalla única.** Está hecha para ser
+totalmente táctil y una buena experiencia en teléfonos móviles: caminas, hablas, eliges, combates y escribes
+tocando el propio juego, sin botones dibujados encima. Si tienes un mando, también funciona.
 
 **No incluye el juego, ni traducciones, ni su música, ni su logo.** Necesitas tu propia ROM
 japonesa. La portada y los temas se generan en tu consola a partir de ella.
@@ -81,7 +85,7 @@ Si tenías la versión anterior, llamada Hihou, instala esta encima: conserva pa
 
 Los mapas en 16:9 funcionan con la pantalla en horizontal, tengas una o dos.
 
-El botón flotante se esconde al usar un mando, y su opacidad se cambia en *Imagen*.
+El botón flotante se esconde al usar un mando, y su opacidad se cambia en *Comodidades*. Allí también se puede desactivar la animación del cambio de pantallas.
 
 ## Qué se ha probado
 
@@ -125,7 +129,10 @@ Proyecto de aficionados sin relación con Square Enix. *Rudra no Hihou* pertenec
 ## English
 
 *El Tesoro de los Rudras* ("The Treasure of the Rudras") is an app for a single game, *Rudra no Hihou*
-(SNES), on Android handhelds with one or two screens (based on [DSnes](https://github.com/zhelon/DSnes)).
+(SNES), on Android (based on [DSnes](https://github.com/zhelon/DSnes)).
+
+**It plays well on both dual-screen and single-screen devices.** It is made to be fully touch-driven and a good
+experience on phones: you walk, talk, choose, fight and type by touching the game itself, with no buttons drawn on top. Gamepads work too.
 
 **It contains no game data, translations, music or logo.** You need your own Japanese ROM
 (CRC32 `5D8CB7AC`). The title screen and the music are made on your device from it.

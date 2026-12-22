@@ -193,6 +193,7 @@ const Map<String, String> enUS = {
   'touch_play': "Playing with a finger",
   'touch_play_desc': "• Map: touch a place to walk there, or someone (chests and signs too) to go up to them and talk. Keep the finger down and you are followed.\n• Menus, shops, battle and keyboards: touch what you want to choose. Hold it for the Y button (copying a mantra). Swipe to turn the page or change a value.\n• Dialogues: touch to go on.\n• Floating button: opens the game's menu, or goes back inside it. Hold it for the pause menu (save, speed…).\n• Right side: swipe up to bring the panel to the game's screen, and down to send it back.\n\nThe gamepad works as always; while you use it the floating button hides.",
   'emu_button_opacity': 'Opacity of the ≡ button',
+  'emu_plain_swap': 'Turn off the animation when the screens change',
   'emu_touch_hint': "Touch where to go, whom to talk to or what to choose. The ≡ button opens the game's menu; hold it for the pause menu. Swipe up along the right side to bring the panel.",
   'emu_back_again':
       'Do it once more to exit',
