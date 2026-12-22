@@ -59,6 +59,7 @@ class Stage {
   void setCache(std::string prefix, std::string pictures) {
     prefix_ = std::move(prefix);
     pictures_ = std::move(pictures);
+    readSide();  // at once: "Play" may be pressed before the title is asked for
   }
 
   bool active() const { return song_ >= 0; }
@@ -164,7 +165,6 @@ class Stage {
 
   bool preparePicture(const std::function<void(int)>& progress) {
     if (!picture_.rgba.empty()) return true;
-    readSide();
     Bytes file;
     if (read(pictures_ + ".title", file) && file.size() > 4) {
       const unsigned w = file[0] | file[1] << 8, h = file[2] | file[3] << 8;
