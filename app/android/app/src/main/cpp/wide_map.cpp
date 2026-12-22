@@ -18,6 +18,7 @@
 // $7E0E3E, $7E0E3F: column and row of the player's character in the grid.
 //
 // Compiled into the bsnes static library, to read the core's own state.
+#include <algorithm>
 #include <cstring>
 #define private public
 #define protected public
@@ -103,14 +104,19 @@ Layer readLayer(int n, PPUfast::IO::Background& bg) {
   return l;
 }
 
-// Out in the world the third background is the sea: a pattern that repeats along the screen.
-// Tells which of its 32 rows are like that; the text of a box never is.
-void repeatedRows(const PPUfast::IO::Background& bg, bool rows[32]) {
-  const bool world = ((cpu.wram[0xa27] | cpu.wram[0xa28] << 8) & 0x3ff) < 10;
+// The third background is often a scene as large as its tilemap that goes round behind or over
+// the map, at its own pace: the sea of the world, fog, clouds, lava. At the sides it goes on by
+// itself. Tells which of its 32 rows are that and not the text of a box: those that say what
+// the game has for them in its grid, or that repeat along the screen.
+void roundRows(const Layer& l, const PPUfast::IO::Background& bg, bool rows[32]) {
+  const bool plain = bg.screenSize == 0 && !bg.tileSize, whole = l.on && l.w == 16 && l.h == 16;
+  Layer still = l;
+  still.colOf = still.rowOf = 0;
   for (int ty = 0; ty < 32; ++ty) {
     const uint16* t = ppufast.vram + ((bg.screenAddress + ty * 32) & 0x7fff);
-    rows[ty] = world && bg.screenSize == 0 && !bg.tileSize;
-    for (int tx = 0; tx < 16 && rows[ty]; ++tx) rows[ty] = t[tx] == t[tx + 16];
+    int same = 0;
+    for (int tx = 0; tx < 32 && whole; ++tx) same += t[tx] == tileAt(still, tx, ty);
+    rows[ty] = plain && (same == 32 || std::equal(t, t + 16, t + 16));
   }
 }
 
@@ -138,8 +144,8 @@ bool draw(int side, int edge, uint32_t* left, uint32_t* right) {
   g_wasMap = true;
   const Layer& main = layers[0].match ? layers[0] : layers[1];
 
-  bool sea[32];
-  repeatedRows(bgOf(*ref, 2), sea);
+  bool goesRound[32];
+  roundRows(layers[2], bgOf(*ref, 2), goesRound);
 
   static uint16 vram[0x8000];
   static uint32 picture[1024 * 512];
@@ -201,7 +207,7 @@ bool draw(int side, int edge, uint32_t* left, uint32_t* right) {
         auto& bg = bgOf(line, n);
         bg.hoffset += shift;
         // A text box: it stays in the middle.
-        if (n == 2 && !layers[2].match && !sea[(y + bg.voffset) >> 3 & 31]) bg.aboveEnable = bg.belowEnable = false;
+        if (n == 2 && !layers[2].match && !goesRound[(y + bg.voffset) >> 3 & 31]) bg.aboveEnable = bg.belowEnable = false;
       }
       // The strip continues the last pixel the game shows: inside or outside each window.
       auto& win = line.io.window;

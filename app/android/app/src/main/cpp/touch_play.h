@@ -219,15 +219,16 @@ class TouchPlay {
   void plan(const TouchView& v, const uint8_t* wram, const Cell& where, bool following = false) {
     const Cell me = me_;
     if (!inside(v, me)) return;
-    Cell c{(where.first + v.left) >> 4, (where.second + v.top) >> 4};
-    // Beside the edge of the map the camera sees past it, and its place goes round: the block
-    // is the one of those that is near the player. It may be outside, as what is seen there.
-    auto round = [](int at, int near, int size) {
-      while (at - near > size / 2) at -= size;
-      while (near - at > size / 2) at += size;
+    // Beside the edge of a map the camera sees past it, and its place goes round. The player is
+    // always on the picture: of the places it can be, the one that has them nearest the middle.
+    // The block may then be outside the map, as what is seen there.
+    auto corner = [](int at, int player, int size, int middle) {
+      while (player - at > middle + size / 2) at += size;
+      while (player - at < middle - size / 2) at -= size;
       return at;
     };
-    c = {round(c.first, me.first, v.w), round(c.second, me.second, v.h)};
+    Cell c{(where.first + corner(v.left, spot_.first / 16, v.w * 16, 128)) >> 4,
+           (where.second + corner(v.top, spot_.second / 16, v.h * 16, 112)) >> 4};
     // Someone is two blocks tall: a touch on the head is also for them.
     // A chest is only one.
     const auto others = people(wram, me), tall = people(wram, me, true);

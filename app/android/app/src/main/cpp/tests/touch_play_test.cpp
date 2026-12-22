@@ -56,15 +56,37 @@ struct Room {
 };
 
 int main() {
-  {  // the camera past the edge of the map: its place goes round
-    Room a;
-    a.view.left = 16 * 16 - 40;
-    a.view.top = 14 * 16 - 24;
-    a.play.down(40 + 5 * 16 + 8, 24 + 4 * 16 + 8);
-    a.frame();
-    a.play.up();
-    for (int i = 0; i < 600; ++i) a.frame();
-    assert(a.x == 5 * 256 && a.y == 4 * 256);
+  // Any size of map, anywhere the player is and wherever the camera is: every block that is
+  // seen is the one that is touched, also when the place of the camera has gone round.
+  for (int w : {16, 24, 32, 64, 96}) for (int h : {14, 16, 48, 64}) {
+    std::vector<uint8_t> grid(w * h, 1);
+    const uint8_t rules[4] = {0, 0, 0, 0x0f};
+    for (int mx : {0, 1, w / 2, w - 1}) for (int my : {0, 1, h / 2, h - 1}) for (int aside : {-24, 0, 24}) {
+      TouchView v;
+      v.map = v.free = true, v.scene = 100, v.w = w, v.h = h, v.grid = grid.data(), v.rules = rules;
+      const int left = mx * 16 - 120 + aside, top = my * 16 - 104 + aside;
+      v.left = (left + w * 16) % (w * 16), v.top = (top + h * 16) % (h * 16);
+      for (int cx = std::max(0, mx - 5); cx <= std::min(w - 1, mx + 5); ++cx) {
+        const int cy = my ? my - 1 : 1;
+        uint8_t ram[0x2000] = {};
+        int x = mx, y = my;
+        TouchPlay play;
+        auto frame = [&](int f) {  // a block at once, and time to see it
+          ram[0x120d] = (uint8_t)x, ram[0x120f] = (uint8_t)y;
+          const uint32_t b = play.step(v, ram, false);
+          if (f % 4 || !(b & 0xf0)) return;
+          x += b & TouchPlay::kRight ? 1 : b & TouchPlay::kLeft ? -1 : 0;
+          y += b & TouchPlay::kDown ? 1 : b & TouchPlay::kUp ? -1 : 0;
+          assert(x >= 0 && y >= 0 && x < w && y < h);
+        };
+        frame(1);
+        play.down(cx * 16 + 8 - left, cy * 16 + 8 - top);
+        frame(1);
+        play.up();
+        for (int f = 0; f < 120; ++f) frame(f);
+        assert(x == cx && y == cy);
+      }
+    }
   }
   {  // above a chest is the floor; above someone, their head
     Room a, b;

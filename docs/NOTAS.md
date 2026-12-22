@@ -223,6 +223,12 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Comprobado en dos combates (uno y dos enemigos). Agua se deduce por descarte; los demás los nombra el juego.
 - Menú (`battle_hands.h`): `$7E0BD4` fase (1 órdenes, 2 mantras, 3 objetos, 5 a quién), `$0BB9` de quién es el turno,
   `$0BBD` fila, `$0BBE` página de cuatro (en la fase 5, 1 enemigos y 0 grupo). El panel lee el cursor y manda pulsaciones.
+- Orden de los turnos (`$C2:AC3B`, igual en japonés; 85 rondas predichas de 85): se decide al empezar la ronda, de mayor a
+  menor velocidad (`+$22` más el modificador con signo `+$76`, y 5; de 1 a 255). En el grupo, nadie va antes que quien
+  tiene delante en la formación (`$7E091A`, 2 bits por puesto): si es más rápido, se le baja a uno menos. Los empates entre
+  bandos son al azar (`$E0:AD57`); en el mismo bando, por puesto. Pero `$C2:C3B3` y `$C2:C446` guardan en `+$76` de un
+  enemigo el número del ataque que ha elegido: en la ronda siguiente cuenta como velocidad (74 lo hace muy rápido, 192 es
+  -64). Parece un descuido del juego; no se ha tocado.
 - Combate automático: elige Atacar para todos. Se para si alguien baja del 25 % de sus PV o si se pulsa un botón.
 
 ### Diálogos y lugar (`rudra_text.h`, `journal.h`)
@@ -266,8 +272,8 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Quien juega está en `$7E1200` y los demás desde `$7E1300`, 48 bytes cada uno: `+$00` el siguiente (0, el último), `+$06` bit 2
   si ya se ha ido (la ficha se queda donde estaba), `+$0B` bit 6
   si se choca con él (gente, cofres, estanterías), bit 0 si es un cofre, `+$0C` columna y `+$0E` fila en 1/256 de bloque.
-- En las salas pegadas al borde de su mapa, la posición de la cámara da la vuelta (984 en vez de -40): de las casillas
-  posibles, el toque es la más cercana a quien juega.
+- En las salas pegadas al borde de su mapa, la posición de la cámara da la vuelta (984 en vez de -40): de las
+  posiciones posibles, vale la que deja a quien juega más cerca del centro de la imagen. Norma para todos los mapas.
 - Un paso dura 16 fotogramas, 8 corriendo (B). El juego lee el mando justo al acabar cada paso, así que la ruta se calcula
   desde el bloque en el que se está entrando.
 - Los cursores se reconocen por sus sprites: la mano son los caracteres 176 y 192 (al revés cuando señala a un enemigo), el
