@@ -47,6 +47,7 @@
 #include "rudra_stage.h"
 #include "use_item.h"
 #include "side_frame.h"
+#include "pad_play.h"
 #include "touch_play.h"
 #include "touch_text.h"
 #include "target-libretro/libretro.h"
@@ -228,12 +229,32 @@ std::atomic<int> g_place{0};              // what the floating buttons are for: 
 int g_placeSeen = 0, g_placeFor = 0;      // emulation thread only
 
 // The hand blinks in battle, and windows take a moment to open: only what stays counts.
+// The game's own menus with a button of the app's in them: 1 the first one, 2 its options. By how
+// their windows are laid out ($7E2000) and where the hand is.
+std::atomic<int> g_menuSeen{0};
+void watchMenu(const rudra::TouchView& v) {
+  static int before = 0;
+  int now = 0;
+  if (v.cursor == 1) {
+    const uint8_t* w = dsnes_wram_mut();
+    uint32_t h = 2166136261u;
+    for (int i = 0x2000; i < 0x23c0; ++i) h = (h ^ w[i]) * 16777619u;
+    if ((h == 0x27ab07e5u || h == 0xa58ad903u) && v.x == 24) now = 1;  // the translations, Japanese; elsewhere, it asks for whom
+    if (h == 0x178223a5u) now = 2;
+  }
+  if (now == before) g_menuSeen = now;
+  before = now;
+}
 void watchPlace(const rudra::TouchView& v) {
+  watchMenu(v);
   const int now = v.cursor ? 2 : v.map && v.free ? 1 : 0;
   if (now != g_placeSeen) g_placeSeen = now, g_placeFor = 0;
   if (++g_placeFor >= (now ? 3 : 24)) g_place = now;
 }
 uint32_t g_touchButtons = 0;
+uint32_t g_padButtons = 0;                // those of the pad, as the game gets them
+rudra::PadPlay g_pad;                     // emulation thread only
+std::atomic<bool> g_alwaysRun{true};
 int g_touchFrames = 0;                    // frames it still has to be asked
 
 // The part of the finger in this frame.
@@ -244,10 +265,14 @@ void playTouch(bool fighting) {
     std::lock_guard<std::mutex> lock(g_touchMutex);
     events.swap(g_touchEvents);
   }
-  if (g_buttons.load(std::memory_order_relaxed)) {  // whoever holds a pad plays with it
+  if (!g_padButtons) g_pad.step(0, false, false, false);
+  if (g_padButtons) {  // whoever holds a pad plays with it
     g_touch.drop();
     g_touchFrames = 0;
     g_place = 0;
+    static rudra::TouchView seen;
+    dsnes_touch_view(&seen);
+    g_padButtons = g_pad.step(g_padButtons, seen.map && seen.free, g_menuSeen == 1, g_alwaysRun);
     return;
   }
   for (const auto& e : events) {
@@ -289,6 +314,7 @@ bool saveState(const std::string& path);
 // Before each frame: the counts of things and who plays the battle.
 void beforeGameFrame() {
   g_handButtons = g_touchButtons = 0;
+  g_padButtons = g_buttons.load(std::memory_order_relaxed);
   if (g_mapPath.empty()) return;
   uint8_t* w = dsnes_wram_mut();
   const int party = dsnes_rudra_members();
@@ -1271,7 +1297,7 @@ void inputPoll() {}
 
 int16_t inputState(unsigned port, unsigned device, unsigned, unsigned id) {
   if (port != 0) return 0;
-  const uint32_t b = g_stageInput ? g_stageButtons : g_buttons.load(std::memory_order_relaxed) | g_handButtons | g_touchButtons;
+  const uint32_t b = g_stageInput ? g_stageButtons : g_padButtons | g_handButtons | g_touchButtons;
   if (device == RETRO_DEVICE_JOYPAD) {
     if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)(b & 0xffff);
     return id < 16 && (b & (1u << id)) ? 1 : 0;
@@ -1538,10 +1564,11 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetAutosavePrefix(JNIEnv* env, jcl
 // The party fights by itself, more than nine of each thing, states saved by themselves. Any time.
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeSetComforts(JNIEnv*, jclass, jboolean battle, jboolean items,
-                                                          jboolean saves) {
+                                                          jboolean saves, jboolean run) {
   g_autoBattle = battle == JNI_TRUE;
   g_moreItems = items == JNI_TRUE;
   g_autosave = saves == JNI_TRUE;
+  g_alwaysRun = run == JNI_TRUE;
 }
 
 // Maps in 16:9 (Rudra no Hihou). Any time.
@@ -1651,9 +1678,9 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetButtons(JNIEnv*, jclass, jint m
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeHush(JNIEnv*, jclass, jboolean on) { g_hush = on == JNI_TRUE; }
 
-// What the floating buttons are for now: 0 nothing, 1 the game's menu, 2 going back.
+// What the floating buttons are for now: 0 nothing, 1 the game's menu, 2 going back. From bit 4, see watchMenu.
 JNIEXPORT jint JNICALL
-Java_com_sebappz_dsnes_EmulatorActivity_nativePlace(JNIEnv*, jclass) { return g_place; }
+Java_com_sebappz_dsnes_EmulatorActivity_nativePlace(JNIEnv*, jclass) { return g_place | g_menuSeen << 4; }
 
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeTouch(JNIEnv*, jclass, jint what, jfloat x, jfloat y) {

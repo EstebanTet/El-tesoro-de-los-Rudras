@@ -202,6 +202,8 @@ const Map<String, String> esES = {
   'emu_replace_yes': "Sí, guardar aquí",
   'emu_replace_no': "No, elegir otra",
   'emu_quit_save': "Guardar y salir",
+  'emu_controls_title': "Configurar controles",
+  'emu_controls_message': "Configúralos en el menú del emulador. Al volver, «Continuar» te devuelve a este mismo momento.",
   'emu_quit_lose': "Salir sin guardar",
   'emu_start_continue': "Continuar",
   'emu_disk_opacity': "Opacidad del disquete",
@@ -214,6 +216,9 @@ const Map<String, String> esES = {
   'controls_press_for':
       'Presiona el botón que quieres para @button…  (tócalo otra vez para cancelar)',
   'controls_last_key_label': "Último botón presionado",
+  'controls_layout': 'Disposición del mando',
+  'controls_layout_nintendo': 'Nintendo (cada letra es la suya)',
+  'controls_layout_xbox': 'Xbox (por posición)',
   'controls_reset': 'Deshacer todos los cambios',
   'controls_reset_confirm':
       '¿Volver a los botones predeterminados? Se perderán tus cambios.',
@@ -313,6 +318,7 @@ const Map<String, String> esES = {
   'emu_comfort_text': "Texto rápido, sin mantener A",
   'emu_comfort_items': "Más de nueve de cada objeto (lo que sobra va a una reserva)",
   'emu_comfort_battle': "Combate automático (se para si alguien baja del 25 % de PV)",
+  'emu_comfort_run': "Correr siempre con el mando (con B, andar)",
   'emu_comfort_save': "Guardado automático al cambiar de sitio",
   'emu_menu_savefile': "Archivo de guardado",
   'emu_savefile_hint': "Lo que guardas dentro del juego, en un archivo .srm que también leen otros emuladores. Cada idioma tiene el suyo.",

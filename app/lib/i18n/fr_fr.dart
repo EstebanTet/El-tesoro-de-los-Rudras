@@ -202,6 +202,8 @@ const Map<String, String> frFR = {
   'emu_replace_yes': "Oui, sauvegarder ici",
   'emu_replace_no': "Non, en choisir un autre",
   'emu_quit_save': "Sauvegarder et quitter",
+  'emu_controls_title': "Configurer les touches",
+  'emu_controls_message': "Configurez-les dans le menu de l'émulateur. Au retour, « Continuer » vous ramène à ce moment précis.",
   'emu_quit_lose': "Quitter sans sauvegarder",
   'emu_start_continue': "Continuer",
   'emu_disk_opacity': "Opacité de la disquette",
@@ -214,6 +216,9 @@ const Map<String, String> frFR = {
   'controls_press_for':
       'Appuyez sur le bouton voulu pour @button…  (touchez-le à nouveau pour annuler)',
   'controls_last_key_label': "Dernier bouton pressé",
+  'controls_layout': 'Disposition de la manette',
+  'controls_layout_nintendo': 'Nintendo (chaque lettre est la sienne)',
+  'controls_layout_xbox': 'Xbox (par position)',
   'controls_reset': 'Annuler toutes les modifications',
   'controls_reset_confirm':
       'Revenir aux boutons par défaut ? Vos modifications seront perdues.',
@@ -313,6 +318,7 @@ const Map<String, String> frFR = {
   'emu_comfort_text': "Texte rapide, sans maintenir A",
   'emu_comfort_items': "Plus de neuf de chaque objet (le reste va dans une réserve)",
   'emu_comfort_battle': "Combat automatique (s'arrête si quelqu'un passe sous 25 % de PV)",
+  'emu_comfort_run': "Toujours courir avec la manette (B pour marcher)",
   'emu_comfort_save': "Sauvegarde automatique en changeant de lieu",
   'emu_menu_savefile': "Fichier de sauvegarde",
   'emu_savefile_hint': "Ce que vous sauvegardez dans le jeu, dans un fichier .srm que d'autres émulateurs lisent aussi. Chaque langue a le sien.",

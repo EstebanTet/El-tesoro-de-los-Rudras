@@ -98,6 +98,8 @@ Si tenías la versión anterior, llamada Hihou, instala esta encima: conserva pa
 
 Los mapas en 16:9 funcionan con la pantalla en horizontal, tengas una o dos.
 
+Con mando, cada botón hace lo que dice su letra (disposición de Nintendo; la de Xbox se elige en *Ajustes → Controles*). El personaje corre siempre y con B anda, Select abre y cierra el menú del juego, y Start pulsa «Salir» y «Configurar controles» dentro de él.
+
 Los botones ≡ y atrás se esconden al usar un mando. Su opacidad y la del disquete se cambian en *Opciones → Comodidades*; el disquete también se puede quitar. Allí también se puede desactivar la animación del cambio de pantallas.
 
 ## Qué se ha probado

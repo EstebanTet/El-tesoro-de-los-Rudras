@@ -21,6 +21,7 @@ class MainActivity : FlutterActivity() {
         /** What the player left the game for. */
         const val TO_LIBRARY = "library"
         const val TO_SETTINGS = "settings"
+        const val TO_CONTROLS = "controls"
 
         private var current: MainActivity? = null
         private var leftFor: String? = null

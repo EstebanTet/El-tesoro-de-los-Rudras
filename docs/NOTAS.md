@@ -275,6 +275,11 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   sitio del cursor en la palabra; L, desde el principio, lo lleva al final. En los nombres solo se escribe al final.
 - `touch_text.h` cambia en la ROM en memoria la frase «Copia con el Botón Y.»: la carga `$C0:706A` (LDX) del banco `$F0`, y la
   nueva va en `$F0:7000`, libre en las dos traducciones. En japonés se queda la original.
+- Botones propios en los menús del juego (`watchMenu`, `GamePicture.Extra`): «Salir» en el principal y «Configurar controles»
+  en «Opciones». Se reconocen por la rejilla de ventanas de `$7E2000` (`$3C0` bytes; el menú principal japonés tiene la suya) y se dibujan
+  encima, en huecos que el juego deja libres. Start, que ahí no hace nada en el juego, también los pulsa.
+- Mando en el mapa (`pad_play.h`): se invierte B mientras hay una dirección pulsada, y Select se convierte en X, o en B dentro
+  del menú principal, durante 6 fotogramas por pulsación.
 - Kotlin: `GamePicture` (imagen, toques y botón flotante), `EdgeSwipe` (deslizar por el lateral) y `CardDeal` (la baraja).
   Con dos pantallas, `BottomScreenController.raise` lleva el panel a la ventana del juego y pone el juego en la de abajo.
 

@@ -118,6 +118,20 @@ class ControlsPage extends GetView<ControlsController> {
               );
             }),
             const SizedBox(height: 12),
+            Text('controls_layout'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
+            const SizedBox(height: 6),
+            Obx(() => Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final (name, layout) in [
+                    ('controls_layout_nintendo', ControlsMapping.defaults),
+                    ('controls_layout_xbox', ControlsMapping.byPosition),
+                  ])
+                    ChoiceChip(
+                      label: Text(name.tr),
+                      selected: c.mapping.value.same(layout),
+                      onSelected: (_) => c.useLayout(layout),
+                    ),
+                ])),
+            const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerLeft,
               child: Obx(() => FilledButton.tonalIcon(

@@ -108,10 +108,10 @@ class EmulatorActivity : Activity() {
         private const val R = 11
 
         private val KEYS = mapOf(
-            KeyEvent.KEYCODE_BUTTON_A to B,
-            KeyEvent.KEYCODE_BUTTON_B to A,
-            KeyEvent.KEYCODE_BUTTON_X to Y,
-            KeyEvent.KEYCODE_BUTTON_Y to X,
+            KeyEvent.KEYCODE_BUTTON_A to A,
+            KeyEvent.KEYCODE_BUTTON_B to B,
+            KeyEvent.KEYCODE_BUTTON_X to X,
+            KeyEvent.KEYCODE_BUTTON_Y to Y,
             KeyEvent.KEYCODE_BUTTON_L1 to L,
             KeyEvent.KEYCODE_BUTTON_R1 to R,
             KeyEvent.KEYCODE_BUTTON_START to START,
@@ -146,7 +146,7 @@ class EmulatorActivity : Activity() {
         @JvmStatic private external fun nativeSetMapFile(path: String)
         @JvmStatic private external fun nativeSetWideMaps(on: Boolean)
         @JvmStatic private external fun nativeSetAutosavePrefix(prefix: String)
-        @JvmStatic private external fun nativeSetComforts(battle: Boolean, items: Boolean, saves: Boolean)
+        @JvmStatic private external fun nativeSetComforts(battle: Boolean, items: Boolean, saves: Boolean, run: Boolean)
 
         /** Width of the picture with the maps in 16:9 (cpp/dsnes_emu.cpp). */
         private const val WIDE_WIDTH = 344
@@ -202,7 +202,7 @@ class EmulatorActivity : Activity() {
     /** Upright layout of a [w] x [h] window: see [PortraitLayout]. */
     private fun portraitLayout(w: Int, h: Int, v: View) = PortraitLayout.of(w, h, cutoutTop(v), panel = inlinePanel)
 
-    private fun newPicture(context: Context) = GamePicture(context, ::nativeTouch, ::openSaves) { openMenu() }.also { p ->
+    private fun newPicture(context: Context) = GamePicture(context, ::nativeTouch, ::openSaves, { openMenu() }, ::extraLabel, ::onExtra).also { p ->
         p.baseWidth = frameBaseW
         p.buttonOpacity = PictureMode(this).buttonOpacity
         p.diskOpacity = PictureMode(this).diskOpacity
@@ -393,6 +393,7 @@ class EmulatorActivity : Activity() {
             isRudra && comforts[Comforts.Kind.AUTO_BATTLE],
             isRudra && comforts[Comforts.Kind.MORE_ITEMS],
             isRudra && comforts[Comforts.Kind.AUTOSAVE],
+            isRudra && comforts[Comforts.Kind.RUN],
         )
         pushCheats()
     }
@@ -663,7 +664,9 @@ class EmulatorActivity : Activity() {
 
     private val placeTick = object : Runnable {
         override fun run() {
-            playing.place = nativePlace()
+            val seen = nativePlace()
+            playing.place = seen and 15
+            playing.extra = GamePicture.Extra.entries.getOrNull((seen shr 4) - 1)
             main.postDelayed(this, 100)
         }
     }
@@ -1114,6 +1117,37 @@ class EmulatorActivity : Activity() {
         updateFast()
     }
 
+    // ---- buttons inside the game's menus ----
+
+    private fun extraLabel(extra: GamePicture.Extra) = when (extra) {
+        GamePicture.Extra.EXIT -> text("emu_quit_confirm", "Exit")
+        GamePicture.Extra.CONTROLS -> text("emu_controls_title", "Set up controls")
+    }
+
+    private fun onExtra(extra: GamePicture.Extra) = when (extra) {
+        GamePicture.Extra.EXIT -> askToLeave(::quitApp)
+        GamePicture.Extra.CONTROLS -> askToSetControls()
+    }
+
+    /** They are set in the app's own page: the game is saved, and that page opens. */
+    private fun askToSetControls() {
+        if (stateBusy || start != null || stopped || dealing) return
+        stopGame()
+        val page = listPage()
+        val answers = listOf<Pair<String, () -> Unit>>(
+            text("emu_quit_save", "Save and exit") to {
+                keepPlace { ok -> if (ok) leaveGame(MainActivity.TO_CONTROLS) else tell(text("emu_state_save_failed", "Could not save the state")) }
+            },
+            text("emu_quit_cancel", "Keep playing") to { page.close(); Unit },
+        )
+        page.open(
+            text("emu_controls_title", "Set up controls"),
+            text("emu_controls_message", "Set them up in the emulator's menu. \"Continue\" brings you back to this very moment."),
+            { answers.map { MenuListPage.Item(it.first) } },
+        ) { answers[it].second() }
+        updateFast()
+    }
+
     // ---- states ----
 
     /** The disk: two choices, and then the slots. */
@@ -1364,6 +1398,12 @@ class EmulatorActivity : Activity() {
         if (raised && inlinePanel) {  // the game is not in sight: back to it first
             if (event.action == KeyEvent.ACTION_DOWN) changeScreens(false)
             return true
+        }
+        if (bit == START && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && start == null && !stopped) {
+            playing.extra?.let {
+                onExtra(it)
+                return true
+            }
         }
         when (event.action) {
             KeyEvent.ACTION_DOWN -> keyBits = keyBits or (1 shl bit)

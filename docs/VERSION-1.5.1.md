@@ -7,6 +7,12 @@
   - Un toque abre la palabra directamente. Antes el juego la «cogía» para cambiarla de sitio y se veían dos manos.
   - Para copiar un mantra se deja el dedo sobre la palabra y se toca el hueco donde se quiera. El texto de abajo ya lo dice, en español y en inglés; el botón Y sigue valiendo.
   - El cursor sale detrás de la última letra, y se puede tocar cualquier letra o el final de la palabra para llevarlo allí.
+- El menú del juego tiene un botón **Salir**, que pregunta si guardar antes.
+- En «Opciones» del juego hay un botón **Configurar controles**: guarda la partida y abre directamente esa página de la aplicación. Al cerrarla, «Continuar» devuelve al mismo momento.
+- Con mando, los dos botones se pulsan con Start.
+- El mando viene con la disposición de Nintendo: cada botón hace lo que dice su letra (el menú se abre con X). En *Ajustes → Controles* se puede cambiar a la de Xbox, por posición. Los botones que hayas asignado a mano se conservan.
+- Con mando, el personaje corre siempre, como con el dedo; manteniendo B, anda. Se quita en *Opciones → Comodidades*.
+- Select abre y cierra el menú del juego (X también lo abre, como siempre).
 - Dejar el dedo puesto cuenta igual a cualquier velocidad: con el juego acelerado, un toque normal podía tomarse por uno largo.
 - En «Objetos», después de tocar uno se puede tocar otro para cambiarlos de sitio. Tocar dos veces el mismo lo usa, como siempre.
 
@@ -19,6 +25,12 @@ Se instala encima de la versión anterior sin perder partidas. No incluye el jue
   - One touch opens the word. Before, the game "picked it up" to move it and two hands were seen.
   - To copy a mantra, hold the word and then touch the line where you want it. The text below now says so, in Spanish and English; the Y button still works.
   - The cursor starts after the last letter, and touching any letter or the end of the word takes it there.
+- The game's menu has an **Exit** button, which asks whether to save first.
+- The game's own options have a **Set up controls** button: it saves the game and opens that page of the app. When you close it, "Continue" brings you back to the same moment.
+- With a gamepad, Start presses either button.
+- The gamepad comes with Nintendo's layout: each button does what its letter says (X opens the menu). *Settings → Controls* can change it to Xbox's, by position. Buttons you assigned by hand are kept.
+- With a gamepad the character always runs, as with a finger; hold B to walk. It can be turned off in *Options → Comforts*.
+- Select opens and closes the game's menu (X opens it too, as always).
 - Holding the finger takes the same time at any speed: with the game sped up, a normal touch could be taken for a long one.
 - In "Items", after touching one you can touch another to swap them. Touching the same one twice uses it, as always.
 

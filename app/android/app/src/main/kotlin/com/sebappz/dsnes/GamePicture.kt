@@ -4,18 +4,22 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.SurfaceView
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.widget.TextView
 
 /**
  * The game's picture, played with a finger on it (cpp/touch_play.h), and its floating buttons:
  * on a map, the one that opens the game's own menu; where there is a cursor, an arrow at the
  * lower right that goes back. Held, either opens the pause menu. They go away while a gamepad
  * is being used and come back with a touch. The disk, at the upper left, is always there.
+ * Two of the game's own menus have one more button, in a place they leave empty: see [Extra].
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class GamePicture(
@@ -25,7 +29,15 @@ class GamePicture(
     /** The disk: save or load a state. */
     onSave: () -> Unit,
     onPause: () -> Unit,
+    private val label: (Extra) -> String,
+    onExtra: (Extra) -> Unit,
 ) : ViewGroup(context) {
+    /** Buttons inside the game's menus, where they are in its 256x224 pixels. Start presses them too. */
+    enum class Extra(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+        EXIT(128, 189, 234, 209),
+        CONTROLS(18, 50, 238, 72),
+    }
+
     val surface = SurfaceView(context)
     private val button = MenuButton(context).apply {
         setOnClickListener { onTouch(MENU, 0f, 0f) }
@@ -41,11 +53,30 @@ class GamePicture(
         setOnLongClickListener { onPause(); true }
         visibility = GONE
     }
+    private val extraButton = TextView(context).apply {
+        background = GameStyle.box(context)
+        typeface = GameStyle.headingFont(context)
+        setTextColor(GameStyle.TEXT)
+        gravity = Gravity.CENTER
+        maxLines = 1
+        includeFontPadding = false
+        setPadding(0, 0, 0, 0)
+        setOnClickListener { extra?.let(onExtra) }
+        visibility = GONE
+    }
     private var begun = false
     private var fingers = false
 
     /** What there is on screen, from nativePlace. */
     var place = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            showButtons()
+        }
+
+    /** The game's menu that is on screen, if it has a button of ours. */
+    var extra: Extra? = null
         set(value) {
             if (field == value) return
             field = value
@@ -64,6 +95,12 @@ class GamePicture(
         button.visibility = if (begun && fingers && place == ON_MAP) VISIBLE else GONE
         back.visibility = if (begun && fingers && place == WITH_CURSOR) VISIBLE else GONE
         disk.visibility = if (begun && diskOpacity > 0) VISIBLE else GONE
+        val extra = extra.takeIf { begun }
+        extraButton.visibility = if (extra != null) VISIBLE else GONE
+        val text = extra?.let { if (fingers) label(it) else "Start: ${label(it)}" } ?: return
+        if (extraButton.text.toString() == text) return
+        extraButton.text = text
+        requestLayout()
     }
 
     /** How much the button shows, in percent; it is always whole while it is touched. */
@@ -96,6 +133,7 @@ class GamePicture(
         addView(surface)
         addView(button)
         addView(back)
+        addView(extraButton)
         addView(disk)
     }
 
@@ -119,6 +157,14 @@ class GamePicture(
         button.measure(side, side)
         disk.measure(side, side)
         back.measure(MeasureSpec.makeMeasureSpec(dp(BackBox.WIDTH), MeasureSpec.EXACTLY), side)
+        extra?.let {
+            val wide = (it.right - it.left) * w / baseWidth
+            val tall = (it.bottom - it.top) * h / 224
+            // The letters are squares, eight pixels like the game's; smaller if they do not fit.
+            val letter = minOf(8f * h / 224, wide * .92f / extraButton.text.length.coerceAtLeast(1))
+            extraButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, letter)
+            extraButton.measure(MeasureSpec.makeMeasureSpec(wide, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(tall, MeasureSpec.EXACTLY))
+        }
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
@@ -127,6 +173,11 @@ class GamePicture(
         val x = (w - surface.measuredWidth) / 2
         val y = (h - surface.measuredHeight) / 2
         surface.layout(x, y, x + surface.measuredWidth, y + surface.measuredHeight)
+        extra?.let {
+            val at = x + (it.left + (baseWidth - 256) / 2) * surface.measuredWidth / baseWidth
+            val top = y + it.top * surface.measuredHeight / 224
+            extraButton.layout(at, top, at + extraButton.measuredWidth, top + extraButton.measuredHeight)
+        }
         // Beside the picture if there is room, or on its corner.
         val side = button.measuredWidth
         val margin = dp(10f)

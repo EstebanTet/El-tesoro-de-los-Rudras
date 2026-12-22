@@ -201,6 +201,8 @@ const Map<String, String> enUS = {
   'emu_replace_yes': "Yes, save here",
   'emu_replace_no': "No, choose another",
   'emu_quit_save': "Save and exit",
+  'emu_controls_title': "Set up controls",
+  'emu_controls_message': "Set them up in the emulator's menu. When you come back, “Continue” returns you to this very moment.",
   'emu_quit_lose': "Exit without saving",
   'emu_start_continue': "Continue",
   'emu_disk_opacity': "Opacity of the disk button",
@@ -213,6 +215,9 @@ const Map<String, String> enUS = {
   'controls_press_for':
       'Press the button you want for @button…  (tap it again to cancel)',
   'controls_last_key_label': "Last button pressed",
+  'controls_layout': 'Gamepad layout',
+  'controls_layout_nintendo': 'Nintendo (each letter is its own)',
+  'controls_layout_xbox': 'Xbox (by position)',
   'controls_reset': 'Undo all changes',
   'controls_reset_confirm':
       'Go back to the default buttons? Your changes will be lost.',
@@ -312,6 +317,7 @@ const Map<String, String> enUS = {
   'emu_comfort_text': "Fast text, without holding A",
   'emu_comfort_items': "More than nine of each item (the rest goes to a reserve)",
   'emu_comfort_battle': "Automatic battle (stops when someone is below 25 % HP)",
+  'emu_comfort_run': "Always run with the gamepad (hold B to walk)",
   'emu_comfort_save': "Autosave on changing place",
   'emu_menu_savefile': "Save file",
   'emu_savefile_hint': "What you save inside the game, as a .srm file that other emulators read too. Each language has its own.",

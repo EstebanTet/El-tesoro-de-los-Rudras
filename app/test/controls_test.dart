@@ -13,10 +13,10 @@ void main() {
   group('ControlsMapping', () {
     test('in-app emulator keys: defaults match the native table', () {
       final m = ControlsMapping.defaults.androidKeyBits();
-      expect(m[96], 0); // BUTTON_A -> SNES B
-      expect(m[97], 8); // BUTTON_B -> SNES A
-      expect(m[99], 1); // BUTTON_X -> SNES Y
-      expect(m[100], 9); // BUTTON_Y -> SNES X
+      expect(m[96], 8); // BUTTON_A -> SNES A
+      expect(m[97], 0); // BUTTON_B -> SNES B
+      expect(m[99], 9); // BUTTON_X -> SNES X
+      expect(m[100], 1); // BUTTON_Y -> SNES Y
       expect(m[102], 10); // L1
       expect(m[103], 11); // R1
       expect(m[108], 3); // START
@@ -35,31 +35,33 @@ void main() {
 
     test('in-app emulator keys follow a reassignment', () {
       final m = ControlsMapping.defaults
-          .assign(SnesButton.a, LogicalKeyboardKey.gameButtonA.keyId)
+          .assign(SnesButton.a, LogicalKeyboardKey.gameButtonB.keyId)
           .androidKeyBits();
-      expect(m[96], 8); // BUTTON_A now SNES A
-      expect(m[97], 0); // swapped: BUTTON_B now SNES B
+      expect(m[97], 8); // BUTTON_B now SNES A
+      expect(m[96], 0); // swapped: BUTTON_A now SNES B
     });
 
     final m = ControlsMapping.defaults;
     final keyA = LogicalKeyboardKey.gameButtonA.keyId;
     final keyB = LogicalKeyboardKey.gameButtonB.keyId;
 
-    test('defaults follow position: bottom face button is SNES B', () {
-      expect(m.buttonFor(keyA), SnesButton.b);
-      expect(m.buttonFor(keyB), SnesButton.a);
+    test('by default each letter is its own; by position the bottom button is SNES B', () {
+      expect(m.buttonFor(keyA), SnesButton.a);
+      expect(m.buttonFor(keyB), SnesButton.b);
+      expect(ControlsMapping.byPosition.buttonFor(keyA), SnesButton.b);
+      expect(ControlsMapping.byPosition.buttonFor(LogicalKeyboardKey.gameButtonY.keyId), SnesButton.x);
       expect(m.buttonFor(LogicalKeyboardKey.arrowUp.keyId), SnesButton.up);
       expect(m.isDefault, isTrue);
       expect(m.keys.length, SnesButton.values.length);
     });
 
     test('assigning a used key swaps the two buttons', () {
-      final next = m.assign(SnesButton.a, keyA);
-      expect(next.keys[SnesButton.a], keyA);
-      expect(next.keys[SnesButton.b], keyB);
+      final next = m.assign(SnesButton.a, keyB);
+      expect(next.keys[SnesButton.a], keyB);
+      expect(next.keys[SnesButton.b], keyA);
       expect(next.isDefault, isFalse);
       // Original untouched.
-      expect(m.keys[SnesButton.a], keyB);
+      expect(m.keys[SnesButton.a], keyA);
     });
 
     test('assigning a new key frees nothing else', () {
@@ -82,14 +84,14 @@ void main() {
     });
 
     test('shortcuts follow the mapping', () {
-      final swapped = m.assign(SnesButton.a, keyA); // A now on the bottom button
+      final swapped = m.assign(SnesButton.a, keyB); // A now on the button of B
       final s = ControlsShortcuts.shortcutsFor(swapped);
       Intent? on(LogicalKeyboardKey k) => s.entries
           .firstWhere((e) => (e.key as SingleActivator).trigger == k)
           .value;
-      expect(on(LogicalKeyboardKey.gameButtonA), isA<ActivateIntent>());
-      expect(on(LogicalKeyboardKey.gameButtonB), isA<GoBackIntent>());
-      expect(on(LogicalKeyboardKey.gameButtonX), isA<ShowDetailsIntent>());
+      expect(on(LogicalKeyboardKey.gameButtonB), isA<ActivateIntent>());
+      expect(on(LogicalKeyboardKey.gameButtonA), isA<GoBackIntent>());
+      expect(on(LogicalKeyboardKey.gameButtonY), isA<ShowDetailsIntent>());
     });
   });
 
@@ -154,30 +156,54 @@ void main() {
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.gameButtonA);
       await tester.pump();
-      expect(c.isPressed(SnesButton.b), isTrue);
+      expect(c.isPressed(SnesButton.a), isTrue);
       expect(find.text('Last button pressed'), findsOneWidget);
       expect(find.text('A'), findsWidgets); // shown as the last key
       await tester.sendKeyUpEvent(LogicalKeyboardKey.gameButtonA);
       await tester.pump();
-      expect(c.isPressed(SnesButton.b), isFalse);
+      expect(c.isPressed(SnesButton.a), isFalse);
 
-      // Tap SNES A on the pad, then press the bottom button.
+      // Tap SNES A on the pad, then press the one of B.
       await tester.tap(find.bySemanticsLabel(RegExp(r'^A, assigned to')));
       await tester.pump();
       expect(c.capturing.value, SnesButton.a);
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.gameButtonA);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.gameButtonA);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.gameButtonB);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.gameButtonB);
       await tester.pump();
       expect(c.capturing.value, isNull);
-      expect(c.mapping.value.keys[SnesButton.a], LogicalKeyboardKey.gameButtonA.keyId);
-      expect(c.mapping.value.keys[SnesButton.b], LogicalKeyboardKey.gameButtonB.keyId);
-      expect(saved?['a'], LogicalKeyboardKey.gameButtonA.keyId);
+      expect(c.mapping.value.keys[SnesButton.a], LogicalKeyboardKey.gameButtonB.keyId);
+      expect(c.mapping.value.keys[SnesButton.b], LogicalKeyboardKey.gameButtonA.keyId);
+      expect(saved?['a'], LogicalKeyboardKey.gameButtonB.keyId);
 
       await tester.tap(find.text('Undo all changes'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Undo all changes').last);
       await tester.pumpAndSettle();
       expect(c.mapping.value.isDefault, isTrue);
+    });
+
+    testWidgets('the layout can be chosen', (tester) async {
+      final c = await pump(tester, const Locale('en', 'US'));
+      await tester.ensureVisible(find.text('Xbox (by position)'));
+      await tester.tap(find.text('Xbox (by position)'));
+      await tester.pumpAndSettle();
+      expect(c.mapping.value.same(ControlsMapping.byPosition), isTrue);
+      expect(saved?['layout'], isNotNull);
+    });
+
+    test('the old default becomes the new one, but not if it was chosen or changed', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      ControlsMapping read(Map<String, int> saved) {
+        final c = ControlsService(read: () => saved, write: (_) {}, channel: channel)..onInit();
+        c.onClose();
+        return c.mapping.value;
+      }
+
+      final old = ControlsMapping.byPosition.toJson();
+      expect(read(old).isDefault, isTrue);
+      expect(read({...old, 'layout': 1}).same(ControlsMapping.byPosition), isTrue);
+      final changed = ControlsMapping.byPosition.assign(SnesButton.l, LogicalKeyboardKey.gameButtonY.keyId);
+      expect(read(changed.toJson()).keys, changed.keys);
     });
 
     testWidgets('without a controller (touch controls only) nothing can be reassigned', (tester) async {

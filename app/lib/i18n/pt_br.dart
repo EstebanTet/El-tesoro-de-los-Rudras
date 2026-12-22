@@ -202,6 +202,8 @@ const Map<String, String> ptBR = {
   'emu_replace_yes': "Sim, salvar aqui",
   'emu_replace_no': "Não, escolher outro",
   'emu_quit_save': "Salvar e sair",
+  'emu_controls_title': "Configurar controles",
+  'emu_controls_message': "Configure-os no menu do emulador. Ao voltar, “Continuar” traz você de volta a este mesmo momento.",
   'emu_quit_lose': "Sair sem salvar",
   'emu_start_continue': "Continuar",
   'emu_disk_opacity': "Opacidade do disquete",
@@ -214,6 +216,9 @@ const Map<String, String> ptBR = {
   'controls_press_for':
       'Aperte o botão que você quer para @button…  (toque de novo para cancelar)',
   'controls_last_key_label': "Último botão pressionado",
+  'controls_layout': 'Disposição do controle',
+  'controls_layout_nintendo': 'Nintendo (cada letra é a sua)',
+  'controls_layout_xbox': 'Xbox (por posição)',
   'controls_reset': 'Desfazer todas as mudanças',
   'controls_reset_confirm':
       'Voltar aos botões padrão? Suas mudanças serão perdidas.',
@@ -313,6 +318,7 @@ const Map<String, String> ptBR = {
   'emu_comfort_text': "Texto rápido, sem segurar A",
   'emu_comfort_items': "Mais de nove de cada item (o resto vai para uma reserva)",
   'emu_comfort_battle': "Combate automático (para se alguém ficar abaixo de 25 % de PV)",
+  'emu_comfort_run': "Correr sempre com o controle (segure B para andar)",
   'emu_comfort_save': "Salvamento automático ao mudar de lugar",
   'emu_menu_savefile': "Arquivo de salvamento",
   'emu_savefile_hint': "O que você salva dentro do jogo, em um arquivo .srm que outros emuladores também leem. Cada idioma tem o seu.",

@@ -33,6 +33,7 @@ class ControlsService extends GetxService {
         _channel = channel ?? const MethodChannel('com.sebappz.dsnes/input');
 
   static const _storageKey = 'controls';
+  static const _layoutKey = 'layout';  // saved since there are two to choose from
 
   final Map<dynamic, dynamic>? Function() _read;
   final void Function(Map<String, int>) _write;
@@ -58,7 +59,10 @@ class ControlsService extends GetxService {
   @override
   void onInit() {
     super.onInit();
-    mapping.value = ControlsMapping.fromJson(_read());
+    final saved = _read();
+    final m = ControlsMapping.fromJson(saved);
+    // Before 1.5.1 the default was by position: whoever only had that gets the new one.
+    mapping.value = saved?[_layoutKey] == null && m.same(ControlsMapping.byPosition) ? ControlsMapping.defaults : m;
     HardwareKeyboard.instance.addHandler(_onKey);
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'gamepadsChanged') await refreshGamepads();
@@ -118,9 +122,11 @@ class ControlsService extends GetxService {
 
   void cancelCapture() => capturing.value = null;
 
-  void resetToDefaults() {
+  void resetToDefaults() => useLayout(ControlsMapping.defaults);
+
+  void useLayout(ControlsMapping m) {
     capturing.value = null;
-    _save(ControlsMapping.defaults);
+    _save(m);
   }
 
   bool isPressed(SnesButton b) {
@@ -130,7 +136,7 @@ class ControlsService extends GetxService {
 
   void _save(ControlsMapping m) {
     mapping.value = m;
-    _write(m.toJson());
+    _write({...m.toJson(), _layoutKey: 1});
   }
 
   @override

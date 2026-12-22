@@ -26,9 +26,18 @@ class ControlsMapping {
 
   final Map<SnesButton, int> keys;
 
-  /// Android standard gamepad, matched by position: the bottom face button (BUTTON_A) is SNES B, the right one
-  /// (BUTTON_B) is SNES A, left (BUTTON_X) is Y, top (BUTTON_Y) is X.
+  /// Each letter is itself, as on a pad with Nintendo's layout: the AYN Thor and most handhelds.
   static final defaults = ControlsMapping({
+    ...byPosition.keys,
+    SnesButton.a: LogicalKeyboardKey.gameButtonA.keyId,
+    SnesButton.b: LogicalKeyboardKey.gameButtonB.keyId,
+    SnesButton.x: LogicalKeyboardKey.gameButtonX.keyId,
+    SnesButton.y: LogicalKeyboardKey.gameButtonY.keyId,
+  });
+
+  /// For a pad with Xbox's layout, by the place of each button: the bottom one (BUTTON_A) is SNES B, the
+  /// right one (BUTTON_B) is SNES A, left (BUTTON_X) is Y, top (BUTTON_Y) is X. It was the default before 1.5.1.
+  static final byPosition = ControlsMapping({
     SnesButton.up: LogicalKeyboardKey.arrowUp.keyId,
     SnesButton.down: LogicalKeyboardKey.arrowDown.keyId,
     SnesButton.left: LogicalKeyboardKey.arrowLeft.keyId,
@@ -106,9 +115,10 @@ class ControlsMapping {
     return out;
   }
 
-  bool get isDefault =>
-      keys.length == defaults.keys.length &&
-      defaults.keys.entries.every((e) => keys[e.key] == e.value);
+  bool get isDefault => same(defaults);
+
+  bool same(ControlsMapping other) =>
+      keys.length == other.keys.length && other.keys.entries.every((e) => keys[e.key] == e.value);
 
   Map<String, int> toJson() => {for (final e in keys.entries) e.key.name: e.value};
 
