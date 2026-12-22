@@ -71,7 +71,7 @@ Si tenías la versión anterior, llamada Hihou, instala esta encima: conserva pa
 
 | Botón | Acción |
 |---|---|
-| L2 | Menú de pausa: guardar, cargar, velocidad, opciones (imagen, comodidades, trucos, archivo de guardado) e idioma |
+| L2 | Menú de pausa: guardar, cargar, velocidad, opciones (imagen, comodidades, trucos, archivo de guardado) y guía |
 | R2 (mantener) | Un paso más de velocidad |
 | L3 (mantener) | Rebobinar |
 

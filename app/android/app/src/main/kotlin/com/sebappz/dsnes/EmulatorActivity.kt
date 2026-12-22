@@ -525,20 +525,10 @@ class EmulatorActivity : Activity() {
         }
     }
 
-    private fun openLanguages() {
-        val current = File(intent.getStringExtra(EXTRA_ROM) ?: return)
-        val versions = RudraVersions(this).available(current).toList()
-        listPage().open(
-            text("emu_menu_language", "Language"),
-            text("emu_language_hint", "Changing it restarts the game. Each language keeps its own saves."),
-            { versions.map { (language, file) -> MenuListPage.Item(language.label, file == current) } },
-        ) { i -> versions[i].let { (language, file) -> playIn(language, file) } }
-    }
-
     private fun playIn(language: RudraRom.Language, file: File) {
         if (file.path == intent.getStringExtra(EXTRA_ROM) || stateBusy) return
         RudraVersions(this).remember(language)
-        if (start != null) startAgain(file) else keepPlace { startAgain(file) }  // what was being played is not lost
+        startAgain(file)
     }
 
     /** English, Español and 日本語, those that are ready: the first screen's own choice. */
@@ -786,7 +776,6 @@ class EmulatorActivity : Activity() {
             texts,
             hidden = buildSet {
                 if (GUIDE_URL.isEmpty()) add(EmulatorMenu.Action.GUIDE)
-                if (languages < 2) add(EmulatorMenu.Action.LANGUAGE)
             },
             speedLabel = { "X$fixedSpeed" },
             onAction = ::onMenuAction,
@@ -1005,6 +994,11 @@ class EmulatorActivity : Activity() {
     /** The player goes to another app: the game stays in sight, and goes on. */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
+        float()
+    }
+
+    private fun float() {
+        if (isInPictureInPictureMode) return
         if (!PictureMode(this).floats || leaving || isFinishing || start != null || stopped || dealing || raised) return
         if (!packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)) return
         val seen = android.graphics.Rect().also { picture.surface.getGlobalVisibleRect(it) }
@@ -1035,9 +1029,10 @@ class EmulatorActivity : Activity() {
     }
 
     private fun openGuide() {
-        goOn()  // it stays in the small window
+        goOn()
+        float()
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(GUIDE_URL)))
+            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(GUIDE_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: android.content.ActivityNotFoundException) {
             tell(text("emu_guide_failed", "There is no browser to open it"))
         }
@@ -1305,7 +1300,6 @@ class EmulatorActivity : Activity() {
             }
             EmulatorMenu.Action.OPTIONS -> openOptions()
             EmulatorMenu.Action.GUIDE -> openGuide()
-            EmulatorMenu.Action.LANGUAGE -> openLanguages()
             EmulatorMenu.Action.RESET -> {
                 if (stateBusy) return
                 stateBusy = true

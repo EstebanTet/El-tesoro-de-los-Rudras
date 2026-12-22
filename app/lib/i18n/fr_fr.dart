@@ -330,8 +330,6 @@ const Map<String, String> frFR = {
   'emu_menu_speed': "Vitesse",
   'emu_menu_cheats': "Triches",
   'emu_cheats_hint': "Elles modifient la partie en cours : sauvegardez d'abord un état.",
-  'emu_menu_language': "Langue du jeu",
-  'emu_language_hint': "Le changer redémarre le jeu. Chaque langue a ses propres sauvegardes.",
   'emu_lang': "fr",
   'emu_menu_picture': "Image",
   'emu_picture_hint': "L'effet est immédiat. Les plus lourds peuvent ralentir le jeu.",

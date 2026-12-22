@@ -329,8 +329,6 @@ const Map<String, String> enUS = {
   'emu_menu_speed': "Speed",
   'emu_menu_cheats': "Cheats",
   'emu_cheats_hint': "They change the running game: save a state first.",
-  'emu_menu_language': "Game language",
-  'emu_language_hint': "Changing it restarts the game. Each language keeps its own saves.",
   'emu_lang': "en",
   'emu_menu_picture': "Picture",
   'emu_picture_hint': "Changes show at once. The heavier ones may slow the game down.",

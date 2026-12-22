@@ -330,8 +330,6 @@ const Map<String, String> ptBR = {
   'emu_menu_speed': "Velocidade",
   'emu_menu_cheats': "Trapaças",
   'emu_cheats_hint': "Elas mudam o jogo em andamento: salve um estado antes.",
-  'emu_menu_language': "Idioma do jogo",
-  'emu_language_hint': "Ao mudar, o jogo reinicia. Cada idioma tem seus próprios saves.",
   'emu_lang': "pt",
   'emu_menu_picture': "Imagem",
   'emu_picture_hint': "O efeito aparece na hora. Os mais pesados podem deixar o jogo lento.",

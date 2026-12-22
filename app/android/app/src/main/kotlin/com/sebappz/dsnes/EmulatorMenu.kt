@@ -4,6 +4,9 @@ import android.content.Context
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
@@ -14,7 +17,7 @@ import android.widget.TextView
 
 /**
  * Pause menu of the in-app emulator, opened with L2: continue, save and load states, speed,
- * the port's options, language, restart, back to the first page and close the game. Whatever
+ * the port's options, the guide, restart, back to the first page and close the game. Whatever
  * needs a list or a question opens it in [page].
  *
  * [move] / [activate] are called by [EmulatorActivity] for gamepads. Texts come translated
@@ -28,7 +31,7 @@ class EmulatorMenu(
     private val onAction: (Action) -> Unit,
 ) : FrameLayout(context) {
 
-    enum class Action { RESUME, SAVE, LOAD, SPEED, OPTIONS, GUIDE, LANGUAGE, RESET, EXIT, QUIT }
+    enum class Action { RESUME, SAVE, LOAD, SPEED, OPTIONS, GUIDE, RESET, EXIT, QUIT }
 
     companion object {
         private const val TEXT = GameStyle.TEXT
@@ -85,7 +88,6 @@ class EmulatorMenu(
             Action.SPEED to "",  // written by refresh
             Action.OPTIONS to t("emu_menu_options", "Options"),
             Action.GUIDE to t("emu_menu_guide", "See the guide\n(in English, opens in the browser)"),
-            Action.LANGUAGE to t("emu_menu_language", "Language"),
             Action.RESET to t("emu_menu_reset", "Restart game"),
             Action.EXIT to t("emu_menu_exit", "Back to start"),
             Action.QUIT to t("emu_menu_quit", "Close the game"),
@@ -93,7 +95,8 @@ class EmulatorMenu(
         actions.forEach { a ->
             val row = TextView(context).apply {
                 typeface = GameStyle.headingFont(context)
-                text = labels[a]
+                text = labels[a]?.let(::withNote)
+                setLineSpacing(0f, 1.3f)
                 textSize = 12f
                 val h = dp(18f).toInt()
                 val v = dp(8f).toInt()
@@ -132,6 +135,13 @@ class EmulatorMenu(
         }, LayoutParams(minOf(dp(420f).toInt(), resources.displayMetrics.widthPixels), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
 
         addView(page, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    /** What comes after the first line, smaller. */
+    private fun withNote(label: String): CharSequence {
+        val end = label.indexOf('\n')
+        if (end < 0) return label
+        return SpannableString(label).apply { setSpan(RelativeSizeSpan(.7f), end, label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
     }
 
     val isOpen get() = visibility == VISIBLE

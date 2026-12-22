@@ -330,8 +330,6 @@ const Map<String, String> esES = {
   'emu_menu_speed': "Velocidad",
   'emu_menu_cheats': "Trucos",
   'emu_cheats_hint': "Cambian la partida en curso: guarda antes un estado.",
-  'emu_menu_language': "Idioma del juego",
-  'emu_language_hint': "Al cambiarlo se reinicia el juego. Cada idioma tiene su propia partida.",
   'emu_lang': "es",
   'emu_menu_picture': "Imagen",
   'emu_picture_hint': "Se ve al instante. Los más pesados pueden ralentizar el juego.",
