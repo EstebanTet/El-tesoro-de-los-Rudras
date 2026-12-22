@@ -160,6 +160,7 @@ class LibraryController extends GetxController {
   /// This app is for one game: once its ROM is in the folder, opening the app
   /// opens the game's title screen. "Library and settings" there comes back here.
   Future<void> _openRudra() async {
+    if (await bridge.stayInLibrary()) return;
     if (opening.value || launching.value != null || config.emulator != Emulator.dsnes) return;
     final rudra = games.where((g) => g.profileId == 'rudra').toList()
       ..sort((a, b) => a.fileName.compareTo(b.fileName));

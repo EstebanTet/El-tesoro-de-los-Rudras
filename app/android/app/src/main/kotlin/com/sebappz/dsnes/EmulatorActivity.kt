@@ -539,7 +539,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 if (languages > 1) add(text("emu_menu_language", "Language") to ::openLanguages)
                 add(text("emu_menu_picture", "Picture") to ::openPictures)
                 add(text("emu_menu_cheats", "Cheats") to { openCheats() })
-                add(text("emu_start_library", "Library and settings") to { finish() })
+                add(text("emu_start_library", "Library and settings") to { exitToLibrary() })
             }, text("emu_start_heading", "Rudra no Hihou"), portrait).also {
                 root.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             }
@@ -742,7 +742,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         }
         val now = android.os.SystemClock.uptimeMillis()
         if (now - lastBack < BACK_EXIT_WINDOW_MS) {
-            finish()
+            exitToLibrary()
             return
         }
         lastBack = now
@@ -786,6 +786,26 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     }
 
     /**
+     * Closes the game and shows the library. After a change of language the game is in a task
+     * of its own: when that ends Android goes to the home screen, as if the app had closed,
+     * so the library is brought to the front.
+     */
+    private fun exitToLibrary() {
+        if (isFinishing) return
+        MainActivity.stayInLibrary = true
+        if (isTaskRoot) {
+            val library = getSystemService(android.app.ActivityManager::class.java).appTasks
+                .firstOrNull { it.taskInfo?.baseIntent?.component?.className == MainActivity::class.java.name }
+            if (library != null) {
+                library.moveToFront()
+            } else {
+                startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+        finish()
+    }
+
+    /**
      * Closes the game, the bottom screen and the library, which can be in
      * another task than the game (see LibraryBridge.playInternal).
      */
@@ -800,7 +820,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         when (action) {
             EmulatorMenu.Action.RESUME -> closeMenu()
             // Not while a state is being saved: closing would cut it short.
-            EmulatorMenu.Action.EXIT -> if (!stateBusy) finish()
+            EmulatorMenu.Action.EXIT -> if (!stateBusy) exitToLibrary()
             EmulatorMenu.Action.QUIT -> if (!stateBusy) quitApp()
             EmulatorMenu.Action.SPEED -> {
                 fixedSpeed = fixedSpeed % MAX_SPEED + 1
@@ -902,7 +922,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         }
         pushButtons()
         val exit = (1 shl SELECT) or (1 shl START)
-        if (keyBits and exit == exit) finish()
+        if (keyBits and exit == exit) exitToLibrary()
         return true
     }
 

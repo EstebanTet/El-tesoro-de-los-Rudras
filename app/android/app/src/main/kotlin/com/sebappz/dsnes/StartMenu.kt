@@ -3,7 +3,6 @@ package com.sebappz.dsnes
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
@@ -124,18 +123,13 @@ class StartMenu(
     }
 
     private fun refresh() = buttons.forEachIndexed { i, b ->
-        b.setTextColor(if (i == index) Color.WHITE else MUTED)
-        b.background = GradientDrawable().apply {
-            cornerRadius = dp(100f).toFloat()
-            setColor(if (i == index) RED else SHADE)
-        }
+        b.setTextColor(if (i == index) GameStyle.GOLD else GameStyle.TEXT)
+        b.background = GameStyle.box(context, selected = i == index)
     }
 
     private companion object {
         /** Options on the first row when upright. */
         const val FIRST_ROW = 3
-        const val RED = 0xFFB3122E.toInt()
-        const val SHADE = 0xB3101014.toInt()
-        const val MUTED = 0xFFC9C6D1.toInt()
+        const val MUTED = GameStyle.MUTED
     }
 }

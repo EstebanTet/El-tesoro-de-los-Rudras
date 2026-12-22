@@ -17,6 +17,12 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     companion object {
         private const val REQUEST_NOTIFICATIONS = 4202
+
+        /**
+         * The player left the game for the library. Android may have closed this window
+         * meanwhile: the new one must show the library, not open the game again.
+         */
+        @Volatile var stayInLibrary = false
     }
 
     private lateinit var library: LibraryBridge
@@ -33,6 +39,12 @@ class MainActivity : FlutterActivity() {
             android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         }
         super.onCreate(savedInstanceState)
+    }
+
+    /** The window was still there under the game, with its library. */
+    override fun onRestart() {
+        super.onRestart()
+        stayInLibrary = false
     }
 
     /** Full screen: the library needs every pixel of the landscape top screen.

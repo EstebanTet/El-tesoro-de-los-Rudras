@@ -7,13 +7,11 @@ import 'package:url_launcher/url_launcher.dart';
 /// the released app, so they say which one is open.
 const appName = kDebugMode ? 'Hihou (Dev)' : 'Hihou';
 
-/// DSnes look: a clean, modern dark theme in the colors of the 16-bit console
-/// it companions: charcoal and light gray from the shell, purple and lavender
-/// from the US buttons, and red / yellow / green / blue from the four face
-/// buttons of the Japanese and European models.
+/// Hihou look: the deep blue windows of Rudra no Hihou's own menus, with their
+/// pale frame and olive stone (see [GameWindow]). The Android menus use the
+/// same colours (GameStyle.kt).
 ///
-/// Dark backgrounds (the default) suit the AMOLED panels of the target
-/// handhelds; [light] switches the neutral colours to a light variant.
+/// The blue is the default; [light] switches the neutral colours to a light variant.
 /// Width (logical px) under which a settings card is too narrow to keep a
 /// control beside its label: a phone held upright.
 const double narrowSettingsWidth = 360;
@@ -24,17 +22,17 @@ abstract final class Snes {
   static bool light = false;
 
   // Shell.
-  static Color get bg => light ? const Color(0xFFF3F2F7) : const Color(0xFF16151A);
-  static Color get surface => light ? const Color(0xFFFFFFFF) : const Color(0xFF221F27);
-  static Color get surfaceHigh => light ? const Color(0xFFE9E7F0) : const Color(0xFF2D2A34);
-  static Color get edge => light ? const Color(0xFFD3D0DC) : const Color(0xFF3F3B48);
+  static Color get bg => light ? const Color(0xFFF3F2F7) : const Color(0xFF05052E);
+  static Color get surface => light ? const Color(0xFFFFFFFF) : const Color(0xFF16104F);
+  static Color get surfaceHigh => light ? const Color(0xFFE9E7F0) : const Color(0xFF251B70);
+  static Color get edge => light ? const Color(0xFFD3D0DC) : const Color(0xFF6E6C8C);
   static const shell = Color(0xFFD5D3DC);
 
   // US buttons.
-  static const purple = Color(0xFF6C5FD3);
+  static const purple = Color(0xFF5A4FD6);
 
   /// Accent for text and outlines: lavender on dark, a deep purple on light.
-  static Color get lavender => light ? const Color(0xFF5346B8) : const Color(0xFFB2ABE8);
+  static Color get lavender => light ? const Color(0xFF5346B8) : const Color(0xFF8CCBFF);
 
   // Face buttons.
   static const red = Color(0xFFE5484D);
@@ -42,8 +40,8 @@ abstract final class Snes {
   static const green = Color(0xFF3DBA6A);
   static const blue = Color(0xFF4C7EE8);
 
-  static Color get text => light ? const Color(0xFF1C1A22) : const Color(0xFFF1F0F5);
-  static Color get muted => light ? const Color(0xFF666274) : const Color(0xFF9D99A8);
+  static Color get text => light ? const Color(0xFF1C1A22) : const Color(0xFFF4F4FA);
+  static Color get muted => light ? const Color(0xFF666274) : const Color(0xFFB4B6D6);
 
   static const radius = 14.0;
   static const kofiUrl = 'https://ko-fi.com/sebappz';
@@ -182,6 +180,77 @@ abstract final class Snes {
   static Future<void> openKofi() async {
     await launchUrl(Uri.parse(kofiUrl), mode: LaunchMode.externalApplication);
   }
+}
+
+/// A window of the game's menus: deep blue in a pale bevelled frame, on olive
+/// stone. Drawn here; nothing is taken from the game. Plain in the light theme.
+class GameWindow extends StatelessWidget {
+  const GameWindow({super.key, required this.child});
+  final Widget child;
+
+  static const frame = Color(0xFFC5C5B5);
+  static const frameDark = Color(0xFF4A4636);
+
+  @override
+  Widget build(BuildContext context) {
+    if (Snes.light) return child;
+    Widget ring(Color color, double width, Widget inside) => DecoratedBox(
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4)),
+          child: Padding(padding: EdgeInsets.all(width), child: inside),
+        );
+    return CustomPaint(
+      painter: const _Stone(),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: ring(
+          frameDark,
+          1,
+          ring(
+            frame,
+            2,
+            ring(
+              frameDark,
+              1,
+              DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF05052E), Color(0xFF21137A)],
+                  ),
+                ),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Stone with a slanted weave.
+class _Stone extends CustomPainter {
+  const _Stone();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.clipRect(Offset.zero & size);
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF6B6B42));
+    final dark = Paint()
+      ..color = const Color(0xFF5B532A)
+      ..strokeWidth = 2;
+    final pale = Paint()
+      ..color = const Color(0xFF85845A)
+      ..strokeWidth = 1;
+    for (var x = -size.height; x < size.width; x += 6) {
+      canvas.drawLine(Offset(x, 0), Offset(x + size.height, size.height), dark);
+      canvas.drawLine(Offset(x + 2, 0), Offset(x + 2 + size.height, size.height), pale);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Stone old) => false;
 }
 
 /// The four face-button colors as small dots, a quiet brand mark.

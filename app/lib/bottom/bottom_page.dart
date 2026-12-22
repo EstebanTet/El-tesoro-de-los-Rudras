@@ -18,8 +18,8 @@ class BottomPage extends GetView<ProfileEngine> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Obx(() {
+      body: GameWindow(
+        child: SafeArea(child: Obx(() {
           final p = controller.profile.value;
           final ra = Get.find<AchievementsController>();
           if (controller.config.value.devMode) return const DevPage();
@@ -70,7 +70,7 @@ class BottomPage extends GetView<ProfileEngine> {
               ),
             Expanded(child: body),
           ]);
-        }),
+        })),
       ),
     );
   }
@@ -85,7 +85,6 @@ class _StatusStrip extends GetView<ProfileEngine> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: Snes.surface,
           border: Border(bottom: BorderSide(color: Snes.edge)),
         ),
         child: Row(

@@ -24,8 +24,7 @@ import java.util.Date
  *
  * Gamepad only: [move] / [changeSlot] / [activate] are called by
  * [EmulatorActivity]. Texts come translated from Dart ([texts], keys
- * `emu_menu_*`), with English fallbacks. Colors follow the app theme
- * (lib/ui/app_theme.dart).
+ * `emu_menu_*`), with English fallbacks. Colors are in [GameStyle].
  */
 class EmulatorMenu(
     context: Context,
@@ -42,13 +41,8 @@ class EmulatorMenu(
         const val SLOTS = 4
         private const val CANCEL = 0
         private const val QUIT = 1
-        private const val BG = 0xCC000000.toInt()
-        private const val SURFACE = 0xFF221F27.toInt()
-        private const val EDGE = 0xFF3F3B48.toInt()
-        private const val PURPLE = 0xFF6C5FD3.toInt()
-        private const val LAVENDER = 0xFFB2ABE8.toInt()
-        private const val TEXT = 0xFFF1F0F5.toInt()
-        private const val MUTED = 0xFF9D99A8.toInt()
+        private const val TEXT = GameStyle.TEXT
+        private const val MUTED = GameStyle.MUTED
         private val DOTS = intArrayOf(0xFF4C7EE8.toInt(), 0xFFE5484D.toInt(), 0xFF3DBA6A.toInt(), 0xFFF5C02E.toInt())
     }
 
@@ -68,20 +62,15 @@ class EmulatorMenu(
 
     private fun t(key: String, fallback: String) = texts?.getString(key)?.takeIf { it.isNotBlank() } ?: fallback
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
-    private fun rounded(color: Int, radius: Float, stroke: Int? = null) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = dp(radius)
-        stroke?.let { setStroke(dp(1f).toInt(), it) }
-    }
 
     init {
-        setBackgroundColor(BG)
+        setBackgroundColor(GameStyle.BACKDROP)
         isClickable = true
         visibility = GONE
 
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(SURFACE, 20f, EDGE)
+            background = GameStyle.window(context)
             val p = dp(24f).toInt()
             setPadding(p, p, p, p)
         }
@@ -108,12 +97,12 @@ class EmulatorMenu(
         // Slot picker.
         val slotBox = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(0xFF2D2A34.toInt(), 14f)
+            background = GameStyle.box(context)
             val p = dp(14f).toInt()
             setPadding(p, p / 2, p, p / 2)
         }
         slotLabel = TextView(context).apply {
-            setTextColor(LAVENDER)
+            setTextColor(GameStyle.SKY)
             textSize = 18f
             typeface = Typeface.DEFAULT_BOLD
         }
@@ -180,13 +169,13 @@ class EmulatorMenu(
 
     private fun buildConfirm(): FrameLayout {
         val box = FrameLayout(context).apply {
-            setBackgroundColor(BG)
+            setBackgroundColor(GameStyle.BACKDROP)
             isClickable = true
             visibility = GONE
         }
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(SURFACE, 20f, EDGE)
+            background = GameStyle.window(context)
             val p = dp(24f).toInt()
             setPadding(p, p, p, p)
         }
@@ -243,7 +232,7 @@ class EmulatorMenu(
     private fun refreshConfirm() {
         confirmButtons.forEachIndexed { i, button ->
             val selected = i == confirmIndex
-            button.background = if (selected) rounded(PURPLE, 100f) else null
+            button.background = if (selected) GameStyle.row(context) else null
             button.setTextColor(if (selected) Color.WHITE else TEXT)
         }
     }
@@ -323,10 +312,10 @@ class EmulatorMenu(
             if (actions[i] == Action.SPEED) row.text = "${t("emu_menu_speed", "Speed")}: ${speedLabel()}"
             val selected = i == index
             val disabled = actions[i] == Action.LOAD && !f.exists()
-            row.background = if (selected) rounded(PURPLE, 100f) else null
+            row.background = if (selected) GameStyle.row(context) else null
             row.setTextColor(
                 when {
-                    disabled -> if (selected) 0x99FFFFFF.toInt() else 0x669D99A8
+                    disabled -> if (selected) 0x99FFFFFF.toInt() else 0x80B4B6D6.toInt()
                     selected -> Color.WHITE
                     else -> TEXT
                 }

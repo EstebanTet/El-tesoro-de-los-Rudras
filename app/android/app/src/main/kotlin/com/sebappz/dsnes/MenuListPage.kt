@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
@@ -28,12 +27,12 @@ class MenuListPage(context: Context) : FrameLayout(context) {
     val isOpen get() = visibility == VISIBLE
 
     init {
-        setBackgroundColor(BACKDROP)
+        setBackgroundColor(GameStyle.BACKDROP)
         isClickable = true
         visibility = GONE
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(SURFACE, 20f)
+            background = GameStyle.window(context)
             val p = dp(24f)
             setPadding(p, p, p, p)
             addView(title)
@@ -47,10 +46,6 @@ class MenuListPage(context: Context) : FrameLayout(context) {
     }
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
-    private fun rounded(color: Int, radius: Float) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = dp(radius).toFloat()
-    }
     private fun text(size: Float, color: Int, bold: Boolean = false) = TextView(context).apply {
         textSize = size
         setTextColor(color)
@@ -100,16 +95,12 @@ class MenuListPage(context: Context) : FrameLayout(context) {
     private fun refresh() = items().forEachIndexed { i, item ->
         val row = rows.getOrNull(i) ?: return@forEachIndexed
         row.text = "${if (item.checked) "●" else "○"}  ${item.label}"
-        row.background = if (i == index) rounded(PURPLE, 100f) else null
-        row.setTextColor(if (i == index) Color.WHITE else if (item.checked) LAVENDER else TEXT)
+        row.background = if (i == index) GameStyle.row(context) else null
+        row.setTextColor(if (i == index) Color.WHITE else if (item.checked) GameStyle.GOLD else TEXT)
     }
 
     private companion object {
-        const val BACKDROP = 0xE6000000.toInt()
-        const val SURFACE = 0xFF221F27.toInt()
-        const val PURPLE = 0xFF6C5FD3.toInt()
-        const val LAVENDER = 0xFFB2ABE8.toInt()
-        const val TEXT = 0xFFF1F0F5.toInt()
-        const val MUTED = 0xFF9D99A8.toInt()
+        const val TEXT = GameStyle.TEXT
+        const val MUTED = GameStyle.MUTED
     }
 }

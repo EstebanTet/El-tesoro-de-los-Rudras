@@ -42,6 +42,15 @@ class LibraryBridge {
   Future<bool> hasOpenedRom() async =>
       await _channel.invokeMethod<bool>('hasOpenedRom') ?? false;
 
+  /// Whether the player has just left the game for the library, once.
+  Future<bool> stayInLibrary() async {
+    try {
+      return await _channel.invokeMethod<bool>('stayInLibrary') ?? false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   /// ROM another app opened with VIEW, once; null when there is none.
   /// [error] is a translation key when the file is not a SNES ROM.
   Future<({GameEntry? game, String? error})> takeOpenedRom() async {
