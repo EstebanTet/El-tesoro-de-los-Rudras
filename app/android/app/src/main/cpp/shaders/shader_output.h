@@ -34,6 +34,9 @@ void setPreset(const std::string& path);
    the filter chain by itself (the picture keeps showing). */
 bool presetSet();
 
+/// True if the preset wants the layer of each point in its alpha (assets/shaders/rudra/).
+bool wantsLayers();
+
 /* Top screen. Gives the module the window to draw on (nullptr releases it). With a preset
    set and librashader available, the module takes the window over and returns true; the
    caller must then stop drawing on it. Otherwise it returns false and the caller keeps its

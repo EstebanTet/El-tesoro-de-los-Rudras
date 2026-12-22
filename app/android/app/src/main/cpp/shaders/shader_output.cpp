@@ -592,6 +592,11 @@ bool presetSet() {
   return !g_preset.empty();
 }
 
+bool wantsLayers() {
+  std::lock_guard<std::mutex> lock(g_presetMutex);
+  return g_preset.find("/rudra/luz.slangp") != std::string::npos;
+}
+
 bool setWindow(ANativeWindow* window) { return startOutput(g_top, window); }
 
 bool ownsWindow() { return g_top.owns(); }

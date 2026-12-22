@@ -618,6 +618,17 @@ void convertRow(const uint8_t* row, uint32_t* dst, unsigned width) {
   }
 }
 
+// Alpha for the light (assets/shaders/rudra/): windows as they are, characters, scenery.
+constexpr uint32_t kUntouched = 0xff000000u, kCharacter = 0x80000000u, kScenery = 0;
+
+void tagLayers(const uint8_t* row, uint32_t* dst, unsigned width) {
+  auto* src = reinterpret_cast<const uint32_t*>(row);
+  for (unsigned x = 0; x < width; ++x) {
+    const uint32_t layer = src[x] >> 24;
+    dst[x] = (dst[x] & 0xffffff) | (layer == 7 ? kUntouched : layer == 4 || layer == 5 ? kCharacter : kScenery);
+  }
+}
+
 // Draws the top screen on its own thread. ANativeWindow_lock waits for the
 // display when its buffers are full, and a 60 Hz display is slightly slower
 // than the console (60.1 fps): on the emulation thread that wait held the
@@ -738,11 +749,13 @@ inline uint32_t toPicture(uint32_t p) {
 
 // Puts `picture` (width x height) in the middle of one that is `side` base pixels wider at
 // each side. With `map`, the game's map goes on there; without one, a frame as lit as `light`.
-unsigned widen(std::vector<uint32_t>& picture, unsigned width, unsigned height, int side, bool map, int light) {
+unsigned widen(std::vector<uint32_t>& picture, unsigned width, unsigned height, int side, bool map, int light,
+               bool layers = false) {
   constexpr int kEdge = 8;  // dsnes_wide_map also gives the pixels the game covers
   static std::vector<uint32_t> middle, left, right;
   const unsigned scale = width / 256, pad = side * scale, total = width + 2 * pad;
   const unsigned strip = side + kEdge;
+  const uint32_t keep = layers ? 0xffffffu : 0xffffffffu;  // the map outside is scenery
   if (map) {
     left.resize((size_t)strip * height);
     right.resize((size_t)strip * height);
@@ -762,8 +775,8 @@ unsigned widen(std::vector<uint32_t>& picture, unsigned width, unsigned height, 
       continue;
     }
     for (unsigned x = 0; x < strip * scale; ++x) {
-      row[x] = toPicture(left[(size_t)y * strip + x / scale]);
-      row[total - strip * scale + x] = toPicture(right[(size_t)y * strip + x / scale]);
+      row[x] = toPicture(left[(size_t)y * strip + x / scale]) & keep;
+      row[total - strip * scale + x] = toPicture(right[(size_t)y * strip + x / scale]) & keep;
     }
   }
   return total;
@@ -794,9 +807,18 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
     convertRow(static_cast<const uint8_t*>(data) + y * pitch,
                picture.data() + (size_t)y * width, width);
   }
+  const bool playing = dsnes_rudra_party(), layered = g_pixelFormat == RETRO_PIXEL_FORMAT_XRGB8888;
+  if (!playing) rudra::spanishTitle(picture, width, height, height > 216 ? (height - 216) / 2 : 0);
+#ifdef DSNES_SHADERS
+  const bool layers = playing && layered && dsnes_shader::wantsLayers();
+#else
+  const bool layers = false;
+#endif
+  for (unsigned y = 0; layers && y < height; ++y) {
+    tagLayers(static_cast<const uint8_t*>(data) + y * pitch, picture.data() + (size_t)y * width, width);
+  }
   if (side) {
-    width = widen(picture, width, height, side, g_pixelFormat == RETRO_PIXEL_FORMAT_XRGB8888,
-                  dsnes_rudra_party() ? dsnes_screen_light() : 0);
+    width = widen(picture, width, height, side, layered, playing ? dsnes_screen_light() : 0, layers);
   }
 #ifdef DSNES_SHADERS
   {

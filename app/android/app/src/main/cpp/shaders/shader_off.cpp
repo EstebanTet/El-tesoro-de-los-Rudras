@@ -7,6 +7,7 @@ namespace dsnes_shader {
 bool available() { return false; }
 void setPreset(const std::string&) {}
 bool presetSet() { return false; }
+bool wantsLayers() { return false; }
 bool setWindow(ANativeWindow*) { return false; }
 bool ownsWindow() { return false; }
 void submit(const uint32_t*, unsigned, unsigned, size_t) {}

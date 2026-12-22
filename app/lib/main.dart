@@ -27,6 +27,7 @@ Future<void> main() async {
   await settings.loadSecrets();
   await Get.find<DisplayBridge>().setPanelDisplay(settings.config.value.panelDisplayId);
   Snes.light = settings.config.value.lightTheme;
+  Snes.pixelFont = true;
   Get.put(ControlsService(), permanent: true);
 
   runApp(GetMaterialApp(

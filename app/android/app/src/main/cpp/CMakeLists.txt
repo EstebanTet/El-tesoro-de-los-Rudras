@@ -51,10 +51,36 @@ set(BSNES_SOURCES
   ${BSNES}/bsnes/processor/wdc65816/wdc65816.cpp
 )
 
+#[[ The light of the port must leave the text windows alone, so each point of the picture says
+    where it comes from: its layer goes in the byte the core leaves free (7 = a line of fine
+    text). The core is a submodule: the change is made on a copy, in the build folder. ]]
+if(DSNES_CORE STREQUAL "bsnes-hd")
+  set(PPU ${BSNES}/bsnes/sfc/ppu-fast)
+  file(READ ${PPU}/line.cpp LINE_CPP)
+  string(REPLACE "pixel(x, above[x], below[x], 0, 0, 0, bgFixedColors[0])"
+    "((pixel(x, above[x], below[x], 0, 0, 0, bgFixedColors[0]) & 0xffffff) | (uint)(hires ? 7 : above[x].source) << 24)"
+    LINE_CPP "${LINE_CPP}")
+  string(REPLACE "pixel(x, below[x], above[x], 0, 0, 0, bgFixedColors[0])"
+    "((pixel(x, below[x], above[x], 0, 0, 0, bgFixedColors[0]) & 0xffffff) | 7u << 24)"
+    LINE_CPP "${LINE_CPP}")
+  string(REPLACE "(prev + curr - ((prev ^ curr) & 0x00010101)) >> 1"
+    "((prev & 0xffffff) + (curr & 0xffffff) - ((prev ^ curr) & 0x00010101)) >> 1 | 7u << 24"
+    LINE_CPP "${LINE_CPP}")
+  if(NOT LINE_CPP MATCHES "hires . 7 : above" OR NOT LINE_CPP MATCHES ">> 1 . 7u << 24")
+    message(FATAL_ERROR "bsnes-hd has changed: the layers cannot be marked in line.cpp")
+  endif()
+  file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/ppu/line.cpp.new "${LINE_CPP}")
+  configure_file(${CMAKE_CURRENT_BINARY_DIR}/ppu/line.cpp.new ${CMAKE_CURRENT_BINARY_DIR}/ppu/line.cpp COPYONLY)
+  configure_file(${PPU}/ppu.cpp ${CMAKE_CURRENT_BINARY_DIR}/ppu/ppu.cpp COPYONLY)
+  list(REMOVE_ITEM BSNES_SOURCES ${PPU}/ppu.cpp)
+  list(APPEND BSNES_SOURCES ${CMAKE_CURRENT_BINARY_DIR}/ppu/ppu.cpp)
+endif()
+
 # Ours: the game's memory for the frontend, the maps in 16:9 and what the
 # panel shows.
 add_library(bsnes STATIC ${BSNES_SOURCES} wram.cpp wide_map.cpp rudra_battle.cpp)
 target_include_directories(bsnes PUBLIC ${BSNES} ${BSNES}/bsnes)
+target_include_directories(bsnes PRIVATE ${BSNES}/bsnes/sfc/ppu-fast)
 target_compile_definitions(bsnes PUBLIC
   __LIBRETRO__ GB_INTERNAL DISABLE_DEBUGGER PLATFORM_ANDROID
   $<$<STREQUAL:${DSNES_CORE},bsnes-hd>:DSNES_BSNES_HD>)

@@ -133,7 +133,7 @@ class LibraryController extends GetxController {
     'emu_menu_language', 'emu_language_hint',
     'emu_start_play', 'emu_start_settings', 'emu_start_heading', 'emu_start_waiting',
     'emu_music_note',
-    'emu_menu_picture', 'emu_picture_hint', 'emu_picture_none', 'emu_picture_wide', 'emu_picture_pixel',
+    'emu_menu_picture', 'emu_picture_hint', 'emu_picture_none', 'emu_picture_wide', 'emu_picture_square', 'emu_picture_light', 'emu_picture_pixel',
     'emu_picture_crt', 'emu_picture_smooth', 'emu_picture_lcd', 'emu_picture_own',
     'ra_warn_offline', 'ra_warn_rom', 'ra_warn_server',
   ];

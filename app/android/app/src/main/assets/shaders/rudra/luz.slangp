@@ -1,0 +1,38 @@
+# Light and redrawn outlines, made for this port. Needs the layers in the alpha of the picture
+# (see tagLayers in cpp/dsnes_emu.cpp): 0 scenery, 0.5 characters, 1 windows and frames.
+shaders = 6
+
+shader0 = contornos.slang
+alias0 = Doble
+filter_linear0 = false
+scale_type0 = source
+scale0 = 2.0
+
+shader1 = contornos.slang
+alias1 = Dibujo
+filter_linear1 = false
+scale_type1 = source
+scale1 = 2.0
+
+shader2 = brillos.slang
+alias2 = Brillos
+filter_linear2 = true
+scale_type2 = source
+scale2 = 0.0625
+
+shader3 = difumina.slang
+alias3 = Halo
+filter_linear3 = true
+scale_type3 = source
+scale3 = 1.0
+
+shader4 = escena.slang
+alias4 = Escena
+filter_linear4 = true
+scale_type4 = absolute
+scale_x4 = 2
+scale_y4 = 1
+
+shader5 = luz.slang
+filter_linear5 = true
+scale_type5 = viewport

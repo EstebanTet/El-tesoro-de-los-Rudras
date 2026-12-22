@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../ui/app_theme.dart';
+import 'game_logo.dart';
 import 'library_controller.dart';
 
 /// First page: asks for the folder with the player's ROM, then opens the game.
@@ -46,8 +47,7 @@ class HomePage extends GetView<LibraryController> {
                     _ => 'home_welcome',
                   };
                   return Column(mainAxisSize: MainAxisSize.min, spacing: 14, children: [
-                    Image.asset('assets/branding/logo.png', height: 112, filterQuality: FilterQuality.none),
-                    Text(appName, textAlign: TextAlign.center, style: t.headlineMedium?.copyWith(color: Snes.light ? Snes.text : Snes.gold)),
+                    const GameLogo(),
                     if (text != null) Text(text.tr, textAlign: TextAlign.center, style: t.bodyLarge),
                     if (busy)
                       const CircularProgressIndicator()

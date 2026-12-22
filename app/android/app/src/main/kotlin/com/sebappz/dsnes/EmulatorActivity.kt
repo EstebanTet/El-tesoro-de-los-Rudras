@@ -255,15 +255,19 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     private fun openPictures() {
         val modes = if (ShaderNative.nativeAvailable()) ShaderStore.modes(this) else emptyList()
         // Upright, the picture already fills the width: 16:9 would only make it smaller.
-        val wide = if (isRudra && !portrait) 1 else 0
+        val wide = if (isRudra && !portrait) 2 else 0
         listPage().open(
             text("emu_menu_picture", "Picture"),
             text("emu_picture_hint", "The heavier ones may slow the game down."),
             {
-                List(wide) { MenuListPage.Item(text("emu_picture_wide", "Maps in 16:9"), PictureMode(this).wideMaps) } +
+                // The screen's shape first, then the version of the picture: the original is always there.
+                (if (wide == 0) emptyList() else listOf(
+                    MenuListPage.Item(text("emu_picture_square", "Screen: original 4:3"), !PictureMode(this).wideMaps),
+                    MenuListPage.Item(text("emu_picture_wide", "Screen: maps in 16:9"), PictureMode(this).wideMaps),
+                )) +
                     modes.map { MenuListPage.Item(pictureLabel(it), it.id == pictureId) }
             },
-        ) { i -> if (i < wide) setWideMaps(!PictureMode(this).wideMaps) else setPicture(modes[i - wide].id) }
+        ) { i -> if (i < wide) setWideMaps(i == 1) else setPicture(modes[i - wide].id) }
     }
 
     private fun setWideMaps(on: Boolean) {
@@ -280,6 +284,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
     private fun pictureLabel(mode: ShaderStore.Companion.Mode): String {
         val group = when (mode.group) {
+            "light" -> return text("emu_picture_light", "Retouched version: light and outlines")
             "pixel" -> text("emu_picture_pixel", "HD pixel")
             "crt" -> text("emu_picture_crt", "CRT TV")
             "smooth" -> text("emu_picture_smooth", "HD smoothing")

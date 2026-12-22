@@ -127,6 +127,17 @@ leída). MD5 de nuestra ROM española: `b4af6c70b31b64723ac5971253ded204`. Falta
 - La portada es el fotograma 8700 de la introducción. Prepararla cuesta 32 s en un PC; luego se guarda.
 - Al salir de la sala se recupera la partida: 120 fotogramas después la imagen es idéntica.
 
+El logo en español (`cpp/title_logo.h`) deja «Rudras» y compone «El Tesoro de los» con las letras rojas de «Treasure
+of the»; la E, la d y la l salen de trozos de la T, la o y la h. Solo actúa si reconoce esas letras en la imagen. El
+archivo `.logo` es para la primera página de la app.
+
+### Luz y contornos
+
+Filtro propio en `assets/shaders/rudra/`. El núcleo marca de qué capa sale cada punto (byte libre del píxel, cambio
+hecho por CMake en una copia de `ppu-fast/line.cpp`): 4 y 5 son personajes y las líneas en alta resolución son ventanas
+de texto, comprobado en combate, diálogo y menús. `tagLayers` lo pasa al alfa. Pasos: contornos ×2 dos veces (regla
+Scale2x), brillos, difuminado, escena (color del cielo y luz media, con cambio lento) y luz final.
+
 ### Mapas en 16:9
 El juego no se modifica. Tras cada fotograma, `cpp/wide_map.cpp` dibuja dos franjas de 44 píxeles leyendo el
 mapa completo que el juego deja en RAM. Solo lo hace si las casillas en pantalla coinciden con ese

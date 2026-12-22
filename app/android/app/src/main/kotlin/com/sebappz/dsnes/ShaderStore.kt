@@ -47,6 +47,7 @@ class ShaderStore(private val activity: Activity) {
             Triple("authentic-gbc", "Authentic GBC", "handheld/authentic_gbc_fast.slangp"),
             Triple("crt-beans", "CRT beans", "crt/crt-beans-fast.slangp"),
             Triple("crt-nobody", "CRT nobody", "crt/crt-nobody.slangp"),
+            Triple("rudra-light", "Luz y contornos", "rudra/luz.slangp"),
         )
 
         /** A picture mode for the pause menu: preset id (null = no shader), group and name. */
@@ -55,6 +56,7 @@ class ShaderStore(private val activity: Activity) {
         /** The bundled presets by kind, plus the one the user imported, if any. */
         fun modes(context: Context): List<Mode> {
             val groups = listOf(
+                "light" to listOf("rudra-light"),
                 "pixel" to listOf("sharp-bilinear", "pixel-aa"),
                 "crt" to listOf("zfast-crt", "crt-easymode", "crt-beans", "crt-nobody"),
                 "smooth" to listOf("scalefx", "4xbrz", "smaa-bicubic"),

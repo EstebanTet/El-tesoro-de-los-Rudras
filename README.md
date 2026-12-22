@@ -20,7 +20,10 @@ japonesa. La portada y los temas se generan en tu consola a partir de ella.
 - **Mapa del mundo** en el panel, que el juego no trae. Se descubre por zonas y marca dónde estás y los sitios en los que has entrado.
 - **Reproductor** con los temas del juego. La partida espera mientras escuchas.
 - **Idiomas**: español, con el parche de Lukas, o el japonés original. Cada uno guarda sus partidas.
-- **Imagen**: original, píxel HD, televisor CRT, suavizado HD y pantalla LCD.
+- **Imagen**: la versión original siempre está disponible. También hay una versión retocada, con luz según
+  la escena, sombras bajo los personajes y contornos redibujados, y píxel HD, televisor CRT, suavizado HD y LCD.
+- **Formato**: mapas en 16:9 o el 4:3 original.
+- **Logo en español**, hecho en tu dispositivo con las letras del propio logo del juego.
 - **Velocidad** X1, X2 y X3, **rebobinado** y 4 ranuras de guardado rápido.
 - **33 trucos** que se activan uno a uno, entre ellos doble experiencia y recibir la mitad de daño.
 - **RetroAchievements** con tu cuenta, en modo *softcore*.
@@ -104,7 +107,7 @@ Proyecto de aficionados sin relación con Square Enix. *Rudra no Hihou* pertenec
 
 Maps are shown in 16:9 with more scenery at the sides, never stretched; battles and menus stay in 4:3 with the introduction's moon and tower at the sides. It has a
 spoiler-free party and mantra panel, what the game's menu holds (party, gear, items, mantras), enemies' hit points and weaknesses, a world map revealed as you travel, a soundtrack player, a Spanish/Japanese selector, picture
-filters (HD pixel, CRT, LCD and more), X2/X3 speed, rewind, save states, 33 cheats (double experience and half damage among them) and
+a retouched picture with light, shadows and redrawn outlines (the original is always a choice), filters (HD pixel, CRT, LCD and more), X2/X3 speed, rewind, save states, 33 cheats (double experience and half damage among them) and
 RetroAchievements (softcore).
 
 1. Install the APK from *Releases* (Android 8 or later, 64-bit ARM).

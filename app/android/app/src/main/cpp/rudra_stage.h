@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "side_frame.h"
+#include "title_logo.h"
 
 namespace rudra {
 
@@ -51,7 +52,8 @@ class Stage {
 
   explicit Stage(Host host) : host_(std::move(host)) {}
 
-  // Files kept between runs: <prefix>.room, <prefix>.title and <prefix>.side. Empty = nothing is kept.
+  // Files kept between runs: <prefix>.room, <prefix>.title and <prefix>.side, and
+  // <prefix>.logo for the app's first page. Empty = nothing is kept.
   void setCache(std::string prefix) { prefix_ = std::move(prefix); }
 
   bool active() const { return song_ >= 0; }
@@ -101,7 +103,7 @@ class Stage {
       if (!host_.save(game_)) return false;
       wram_.assign(host_.wram(), host_.wram() + 0x20000);
     }
-    const bool ready = (!title || preparePicture(progress)) && prepareRoom(progress);
+    const bool ready = (!title || (preparePicture(progress) && translate())) && prepareRoom(progress);
     if (ready && host_.load(room_)) {
       song_ = -2;
       play(kTitleSong);
@@ -181,6 +183,17 @@ class Stage {
     const auto* p = reinterpret_cast<const uint8_t*>(picture_.rgba.data());
     file.insert(file.end(), p, p + picture_.rgba.size() * 4);
     write(prefix_ + ".title", file);
+    return true;
+  }
+
+  // The title in Spanish, when it is the translation's, and the logo alone for the first page.
+  bool translate() {
+    if (!spanishTitle(picture_.rgba, picture_.width, picture_.height)) return true;
+    constexpr int kFrom = 40, kUntil = 156;
+    Bytes file{(uint8_t)picture_.width, (uint8_t)(picture_.width >> 8), kUntil - kFrom, 0};
+    const auto* p = reinterpret_cast<const uint8_t*>(picture_.rgba.data());
+    file.insert(file.end(), p + (size_t)kFrom * picture_.width * 4, p + (size_t)kUntil * picture_.width * 4);
+    write(prefix_ + ".logo", file);
     return true;
   }
 
