@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../ui/app_theme.dart';
@@ -54,7 +55,7 @@ class _GameLogoState extends State<GameLogo> {
     final logo = _logo;
     if (logo != null && !Snes.light) {
       return Semantics(
-        label: appName,
+        label: 'emu_start_heading'.tr,
         image: true,
         child: RawImage(image: logo, height: 200, fit: BoxFit.contain, filterQuality: FilterQuality.none),
       );
@@ -62,7 +63,7 @@ class _GameLogoState extends State<GameLogo> {
     return Column(mainAxisSize: MainAxisSize.min, spacing: 14, children: [
       Image.asset('assets/branding/logo.png', height: 112, filterQuality: FilterQuality.none),
       Text(
-        appName,
+        'emu_start_heading'.tr,
         textAlign: TextAlign.center,
         style: TextStyle(
             fontFamily: 'TitulosPixel', fontSize: 18, height: 1.5, color: Snes.light ? Snes.text : Snes.gold),

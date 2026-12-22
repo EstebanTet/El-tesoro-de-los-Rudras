@@ -2,6 +2,8 @@
 
 <h1 align="center">El Tesoro de los Rudras</h1>
 
+<p align="center"><img src="app/android/app/src/main/res/drawable-nodpi/cover_drawn.png" width="640" alt="Cuatro viajeros miran una torre ante la luna"></p>
+
 <p align="center"><i>Rudra no Hihou</i> (SNES, 1996) en Android: totalmente táctil, para móviles y consolas de una o dos pantallas.<br>
 (basado en <a href="https://github.com/zhelon/DSnes">DSnes</a>)<br>
 <a href="#english">English below</a></p>
@@ -12,8 +14,8 @@ Una aplicación para un solo juego: la abres y aparece su portada.
 totalmente táctil y una buena experiencia en teléfonos móviles: caminas, hablas, eliges, combates y escribes
 tocando el propio juego, sin botones dibujados encima. Si tienes un mando, también funciona.
 
-**No incluye el juego, ni traducciones, ni su música, ni su logo.** Necesitas tu propia ROM
-japonesa. La portada y los temas se generan en tu consola a partir de ella.
+**No incluye el juego, ni su música, ni su logo.** Necesitas tu propia ROM japonesa. Los parches de traducción al
+español y al inglés van dentro del APK, gracias a [sus autores](#créditos-y-licencia). La portada y los temas se generan en tu consola a partir de ella.
 
 ## Qué hace
 
@@ -50,12 +52,10 @@ japonesa. La portada y los temas se generan en tu consola a partir de ella.
 1. Descarga el APK desde *Releases* e instálalo. Hace falta Android 8 o posterior y un
    procesador ARM de 64 bits.
 2. Pon en una carpeta la ROM japonesa sin modificar (CRC32 `5D8CB7AC`).
-3. Para jugar traducido, añade a esa carpeta el parche: el [español de Lukas](https://www.romhacking.net/translations/2207/)
-   o el [inglés de Aeon Genesis](https://aeongenesis.net/projects/rnh) (2.10 o 2.00), o los dos. Vale el `.zip` tal como
-   se descarga, o el `.ips` o `.bps` con `rudra` en el nombre. No hace falta aplicarlo.
-   Si quieres ver la carátula al abrir, añade también su imagen (`.jpg`, `.png` o `.webp`), con el nombre
+   No hace falta aplicarle ningún parche.
+   Al abrir se ve una ilustración hecha para esta aplicación. Si prefieres la carátula del juego, añade también su imagen (`.jpg`, `.png` o `.webp`), con el nombre
    `caratula` si hay más imágenes en la carpeta. La aplicación no la incluye.
-4. Abre la aplicación y elige esa carpeta. Encuentra el juego aunque el archivo tenga otro nombre.
+3. Abre la aplicación y elige esa carpeta. Encuentra el juego aunque el archivo tenga otro nombre.
    La primera vez, la portada tarda un poco en prepararse.
 
 Si tenías la versión anterior, llamada Hihou, instala esta encima: conserva partidas, estados y ajustes.
@@ -121,7 +121,11 @@ flutter build apk --release --target-platform android-arm64 --android-project-ar
 
 - Port de **EstebanTet**, con Claude.
 - Traducción al español: [**Lukas**](https://www.romhacking.net/translations/2207/) (versión 1.02), a partir de
-  la inglesa de Gideon Zhi ([Aeon Genesis](https://aeongenesis.net/projects/rnh)). No está incluida aquí.
+  la inglesa de Gideon Zhi ([Aeon Genesis](https://aeongenesis.net/projects/rnh)).
+- Traducción al inglés: [**Aeon Genesis**](https://aeongenesis.net/projects/rnh) (versión 2.10): Gideon Zhi, Ian Kelley,
+  NinjaC64, satsu, Klarth, MKendora y Moriyosi.
+- Los dos parches van en el APK sin modificar. Son de sus autores y no los cubre la licencia de este código. No están en
+  este repositorio: para compilar con ellos, ponlos en una carpeta `juego` y usa `-P ownGame=<carpeta que la contiene>`.
 - Basado en [DSnes](https://github.com/zhelon/DSnes) 0.15.1, de zhelon (Sebappz) y colaboradores. Puedes
   [apoyar su trabajo](https://ko-fi.com/sebappz).
 - Emulación: bsnes y bsnes-hd. Filtros: librashader y slang-shaders. Logros: rcheevos.
@@ -139,7 +143,7 @@ Proyecto de aficionados sin relación con Square Enix. *Rudra no Hihou* pertenec
 **It plays well on both dual-screen and single-screen devices.** It is made to be fully touch-driven and a good
 experience on phones: you walk, talk, choose, fight and type by touching the game itself, with no buttons drawn on top. Gamepads work too.
 
-**It contains no game data, translations, music or logo.** You need your own Japanese ROM
+**It contains no game data, music or logo.** The English and Spanish translation patches come inside the APK. You need your own Japanese ROM
 (CRC32 `5D8CB7AC`). The title screen and the music are made on your device from it.
 
 Maps are shown in 16:9 with more scenery at the sides, never stretched; battles and menus stay in 4:3 with the introduction's moon and tower at the sides. It has a
@@ -148,10 +152,7 @@ a retouched picture with light, shadows and redrawn outlines (the original is al
 RetroAchievements (softcore).
 
 1. Install the APK from *Releases* (Android 8 or later, 64-bit ARM).
-2. Put the unmodified ROM in a folder. To play in English, add there the
-   [Aeon Genesis patch](https://aeongenesis.net/projects/rnh) (2.10 or 2.00); in Spanish,
-   [Lukas's](https://www.romhacking.net/translations/2207/). The `.zip` works as downloaded, and so does an `.ips` or
-   `.bps` with `rudra` in its name. You don't need to apply it.
+2. Put the unmodified ROM in a folder. It needs no patching.
 3. Open the app and choose that folder.
 
 You play by touching the picture (where to go, whom to talk to, what to choose) or with a gamepad; there is no on-screen pad. Swiping up along the right side brings the panel to the game's screen. L2 opens the menu, holding R2 speeds up and holding L3 rewinds. It has run on a virtual
@@ -159,5 +160,5 @@ Android 13 device, not on real handhelds yet. 16:9 beyond the first areas and in
 battles is untested. License: GPLv3.
 
 Credits: port by **EstebanTet**, with Claude. Spanish translation by [**Lukas**](https://www.romhacking.net/translations/2207/) (1.02), made from the
-English one by Gideon Zhi ([Aeon Genesis](https://aeongenesis.net/projects/rnh)); neither is included. Based on [DSnes](https://github.com/zhelon/DSnes)
+English one by Gideon Zhi ([Aeon Genesis](https://aeongenesis.net/projects/rnh)). English translation by **Aeon Genesis** (2.10): Gideon Zhi, Ian Kelley, NinjaC64, satsu, Klarth, MKendora and Moriyosi. The patches are their authors' work, unmodified, and not under this code's license. Based on [DSnes](https://github.com/zhelon/DSnes)
 by zhelon (Sebappz) and contributors.

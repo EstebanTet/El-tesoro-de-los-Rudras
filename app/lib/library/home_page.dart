@@ -50,7 +50,11 @@ class HomePage extends GetView<LibraryController> {
                     Wrap(alignment: WrapAlignment.center, spacing: 10, children: [
                       for (final (code, name) in const [('en', 'English'), ('es', 'Español'), ('ja', '日本語')])
                         ChoiceChip(
-                          label: Text(name),
+                          label: Text(name,
+                              style: TextStyle(
+                                  fontSize: 14, color: controller.gameLanguage == code ? Snes.gold : Snes.text)),
+                          showCheckmark: false,
+                          selectedColor: Snes.surface,
                           selected: controller.gameLanguage == code,
                           onSelected: (_) => controller.chooseLanguage(code),
                         ),

@@ -605,9 +605,12 @@ class _About extends GetView<SettingsController> {
           icon: Icons.link_rounded,
           title: 'about_links'.tr,
           children: [
+            link(Icons.person_rounded, 'about_port'.tr, Snes.portUrl, 'github.com/EstebanTet'),
             link(Icons.translate_rounded, 'about_translation'.tr, Snes.translationUrl, 'about_translation_desc'.tr),
             link(Icons.translate_rounded, 'about_english'.tr, Snes.englishUrl, 'about_english_desc'.tr),
             link(Icons.code_rounded, 'DSnes', Snes.repoUrl, 'about_authors'.tr),
+            for (final (name, author, url) in Snes.credits)
+              link(Icons.code_rounded, name, url, '$author\n${url.replaceFirst('https://', '')}'),
           ],
         ),
       ],

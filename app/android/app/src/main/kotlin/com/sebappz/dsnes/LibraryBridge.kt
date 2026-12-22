@@ -48,7 +48,12 @@ class LibraryBridge(private val activity: Activity) {
             "gameLanguage" -> result.success(RudraVersions(activity).playing)
             "chooseLanguage" -> {
                 RudraRom.Language.entries.firstOrNull { it.code == call.argument<String>("code") }
-                    ?.let { RudraVersions(activity).remember(it) }
+                    ?.let { language ->
+                        RudraVersions(activity).apply {
+                            remember(language)
+                            playing = language.code
+                        }
+                    }
                 result.success(null)
             }
             "takeLeftFor" -> result.success(MainActivity.takeLeftFor())
@@ -142,7 +147,7 @@ class LibraryBridge(private val activity: Activity) {
     private fun keepCover(uri: Uri?) {
         val art = CoverArt(activity)
         try {
-            if (uri == null) art.forget() else activity.contentResolver.openInputStream(uri)?.use(art::keep)
+            if (uri == null) { if (!OwnGame.keepCover(activity)) art.forget() } else activity.contentResolver.openInputStream(uri)?.use(art::keep)
         } catch (e: Exception) {
             Log.w(TAG, "Could not read the cover", e)
         }

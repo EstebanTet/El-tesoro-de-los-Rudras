@@ -120,6 +120,7 @@ atrás, 5,9 MB por minuto en un mapa tranquilo.
   Los dos ingleses se diferencian en 106 bytes. Con los dos en la carpeta gana el más nuevo.
 - Nombres, objetos, clases, sitios y descripciones están en las mismas direcciones que en el español. `$35` es el
   apóstrofo y `$38` el guion.
+- `-P ownGame=<carpeta>` admite solo parches: así se compila el APK que se reparte, que los lleva dentro y pide solo la ROM.
 - Los menús van en el idioma del juego (`AppConfig.menuTag`), salvo que se fije otro en Ajustes.
 - Quién manda en el mapa: `$7E:1FE9` vale `$014A` cuando es el jugador (vuelta del bucle, en la pila) y otra cosa en las
   escenas, igual en los tres idiomas. De ahí sale cuándo se ve el botón ≡.

@@ -2,13 +2,13 @@ package com.sebappz.dsnes
 
 /**
  * The versions of Rudra no Hihou this app knows. The Japanese ROM is the base;
- * the translations are the player's own patch files, applied on the device.
+ * the translations are patch files (inside the APK or in the ROM's folder), applied on the device.
  */
 object RudraRom {
-    enum class Language(val code: String, val label: String, /** Where its authors give the patch. */ val page: String?) {
-        ES("es", "Español", "https://www.romhacking.net/translations/2207/"),
-        EN("en", "English", "https://aeongenesis.net/projects/rnh"),
-        JA("ja", "日本語", null),
+    enum class Language(val code: String, val label: String) {
+        ES("es", "Español"),
+        EN("en", "English"),
+        JA("ja", "日本語"),
     }
 
     /** Unheadered Japanese dump. */

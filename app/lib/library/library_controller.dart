@@ -41,6 +41,7 @@ class LibraryController extends GetxController {
   }
 
   Future<void> _load() async {
+    await _followGame();
     await scan();
     // Opening the app opens the game's title screen, unless the player has just left it.
     final place = await bridge.takeLeftFor();
@@ -159,7 +160,7 @@ class LibraryController extends GetxController {
     'emu_savefile_replace', 'emu_savefile_replace_hint', 'emu_savefile_yes',
     'emu_savefile_no',
     'emu_menu_speed', 'emu_menu_cheats', 'emu_cheats_hint',
-    'emu_lang', 'emu_menu_language', 'emu_language_hint', 'emu_get_patch', 'emu_patch_hint',
+    'emu_lang', 'emu_menu_language', 'emu_language_hint',
     'emu_start_play', 'emu_start_settings', 'emu_start_heading', 'emu_start_waiting',
     'emu_music_note', 'emu_touch_hint', 'emu_button_opacity', 'emu_plain_swap',
     'emu_menu_picture', 'emu_picture_hint', 'emu_picture_none', 'emu_picture_wide', 'emu_picture_square', 'emu_picture_light', 'emu_picture_pixel',

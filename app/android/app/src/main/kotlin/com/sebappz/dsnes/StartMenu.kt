@@ -27,9 +27,10 @@ class StartMenu(
     private val upright: Boolean = false,
     /** The player's box art, shown while the title picture is made. */
     cover: Bitmap? = null,
+    /** [cover] is the app's own drawing, which has no title on it. */
+    untitled: Boolean = false,
 ) : FrameLayout(context) {
-    /** [ready] false: its patch is missing, and [pick] tells how to get it. */
-    class Language(val label: String, val chosen: Boolean, val ready: Boolean, val pick: () -> Unit)
+    class Language(val label: String, val chosen: Boolean, val pick: () -> Unit)
 
     /** Rows (top, bottom) the title may use; null = the whole height. */
     var area: Pair<Int, Int>? = null
@@ -74,6 +75,17 @@ class StartMenu(
     init {
         if (art != null) {
             content.addView(art, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            if (untitled) {
+                name.textSize = if (upright) 18f else 26f
+                name.setTextColor(GameStyle.GOLD)
+                name.setShadowLayer(1f, dp(2f).toFloat(), dp(2f).toFloat(), Color.BLACK)
+                name.setLineSpacing(0f, 1.4f)
+                name.maxWidth = resources.displayMetrics.widthPixels / 2
+                content.addView(name, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
+                    marginStart = dp(24f)
+                    topMargin = dp(if (upright) 72f else 64f)
+                })
+            }
             waiting.background = GameStyle.box(context)
             waiting.setPadding(dp(14f), dp(7f), dp(14f), dp(7f))
         } else {
@@ -161,6 +173,7 @@ class StartMenu(
         // The title may be there at once: the box art is still seen for a moment.
         covered = message != null || (art != null && now - opened < ART_MS)
         art?.visibility = if (covered) VISIBLE else GONE
+        if (art != null) name.visibility = art.visibility
         if (!covered) art?.setImageDrawable(null)
     }
 
@@ -178,7 +191,7 @@ class StartMenu(
 
     private fun refresh() = buttons.forEachIndexed { i, b ->
         val language = languages.getOrNull(i - options.size)
-        b.setTextColor(if (i == index || language?.chosen == true) GameStyle.GOLD else if (language?.ready == false) MUTED else GameStyle.TEXT)
+        b.setTextColor(if (i == index || language?.chosen == true) GameStyle.GOLD else GameStyle.TEXT)
         b.background = GameStyle.box(context, selected = i == index)
     }
 

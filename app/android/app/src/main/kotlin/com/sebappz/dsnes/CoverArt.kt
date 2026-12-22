@@ -7,8 +7,8 @@ import java.io.File
 import java.io.InputStream
 
 /**
- * The box art, shown on opening the game, while the title screen is made. The app has none: it is an image
- * that the player keeps in the folder of the ROM.
+ * The box art, shown on opening the game, while the title screen is made. It is an image
+ * that the player keeps in the folder of the ROM; without it, the app's own drawing ([drawn]).
  */
 class CoverArt(context: Context) {
     private val file = File(context.filesDir, "cover")
@@ -34,6 +34,9 @@ class CoverArt(context: Context) {
     }
 
     companion object {
+        /** Drawn for this app (tools/dibujo_portada.py); nothing in it comes from the game. */
+        fun drawn(context: Context): Bitmap? = BitmapFactory.decodeResource(context.resources, R.drawable.cover_drawn)
+
         private const val SIDE = 2400
         const val MAX_BYTES = 20L * 1024 * 1024
         private val IMAGES = setOf("jpg", "jpeg", "png", "webp")

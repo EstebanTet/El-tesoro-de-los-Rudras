@@ -56,6 +56,18 @@ abstract final class Snes {
   static const radius = 6.0;
   static const translationUrl = 'https://www.romhacking.net/translations/2207/';
   static const englishUrl = 'https://aeongenesis.net/projects/rnh';
+  /// Whose work this app uses, besides the translations and DSnes: name, author and page.
+  static const credits = [
+    ('bsnes', 'Near', 'https://github.com/bsnes-emu/bsnes'),
+    ('bsnes-hd', 'DerKoun', 'https://github.com/DerKoun/bsnes-hd'),
+    ('librashader', 'SnowflakePowered', 'https://github.com/SnowflakePowered/librashader'),
+    ('slang-shaders', 'libretro', 'https://github.com/libretro/slang-shaders'),
+    ('rcheevos', 'RetroAchievements', 'https://github.com/RetroAchievements/rcheevos'),
+    ('libretro-database', 'libretro', 'https://github.com/libretro/libretro-database'),
+    ('Press Start 2P', 'CodeMan38', 'https://fonts.google.com/specimen/Press+Start+2P'),
+    ('Pixelify Sans', 'Stefie Justprince', 'https://fonts.google.com/specimen/Pixelify+Sans'),
+  ];
+  static const portUrl = 'https://github.com/EstebanTet';
   static const repoUrl = 'https://github.com/zhelon/DSnes';
 
   /// Rounded card surface with a thin border.
