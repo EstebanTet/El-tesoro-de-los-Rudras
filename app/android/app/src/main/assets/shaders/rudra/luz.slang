@@ -40,8 +40,10 @@ void main() {
       return;
    }
    vec4 sky = texture(Source, vec2(0.25, 0.5));
-   vec3 place = texture(Source, vec2(0.75, 0.5)).rgb;
-   float shown = clamp(dot(place, vec3(0.33)) * 9.0, 0.0, 1.0);
+   vec4 place = texture(Source, vec2(0.75, 0.5));
+   float shown = clamp(dot(place.rgb, vec3(0.33)) * 9.0, 0.0, 1.0);
+   // Rooms, surrounded by black, get a lamp; in the open the light is even and the edges stay lit.
+   float room = smoothstep(0.12, 0.4, place.a);
 
    // Base points of the console, the same in 4:3 and 16:9.
    float wide = params.OriginalSize.x / (params.OriginalSize.x >= 512.0 ? 2.0 : 1.0);
@@ -53,7 +55,9 @@ void main() {
 
    vec3 skyTone = sky.rgb / max(max(sky.r, max(sky.g, sky.b)), 0.01);
    vec3 tone = mix(vec3(0.82, 0.62, 0.32), vec3(0.85, 0.72, 0.56) * mix(vec3(1.0), skyTone, 0.8), sky.a);
-   vec3 light = vec3(0.54, 0.53, 0.72) + tone * exp(-d * d * 3.2);
+   // On the whole as bright as the game: what the lamp adds is what the cold light takes.
+   vec3 light = mix(vec3(0.93, 0.92, 1.02) + tone * 0.28 * exp(-d * d * 1.6),
+                    vec3(0.72, 0.71, 0.88) + tone * 0.72 * exp(-d * d * 2.6), room);
 
    // Relief: edges that look to the light shine, the others darken.
    vec2 slope = vec2(lum(vTexCoord + vec2(one.x, 0.0)) - lum(vTexCoord - vec2(one.x, 0.0)),
@@ -70,9 +74,9 @@ void main() {
    }
 
    col += texture(Halo, vTexCoord).rgb * tone * 1.5;
-   col += tone * 0.13 * exp(-d * d * 6.8) * shown;
+   col += tone * mix(0.03, 0.09, room) * exp(-d * d * 6.8) * shown;
 
    vec2 off = (vTexCoord - 0.5) * vec2(1.1, 1.0);
-   col *= 1.0 - 0.45 * clamp(length(off) * 1.5 - 0.35, 0.0, 1.0);
+   col *= 1.0 - mix(0.08, 0.25, room) * clamp(length(off) * 1.5 - 0.35, 0.0, 1.0);
    FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }

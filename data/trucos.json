@@ -15,6 +15,12 @@
       "grupo": "Combate"
     },
     {
+      "nombre": "La mitad de combates aleatorios",
+      "codigo": "C13846:AD410A290F>2040FCEAEA+C1FC40:FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF>AD410A290FF00CAD230949808D23092980498060",
+      "estado_version_es": "probado",
+      "grupo": "Combate"
+    },
+    {
       "nombre": "Dinero infinito (999999 Ragu)",
       "codigo": "7E091B3F+7E091C42+7E091D0F+7E091E00",
       "estado_version_es": "probado",

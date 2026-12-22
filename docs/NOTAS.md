@@ -87,7 +87,7 @@ Letras de la ROM japonesa: hiragana desde `$2A`, `$7A` es `ー`, katakana desde 
 | Estados de guardado | Hechos: 4 ranuras en el menú de pausa (L2) |
 | Velocidad X1 / X2 / X3 | Hecha: fija en el menú; R2 sube un paso mientras se mantiene |
 | Rebobinado | Hecho: mantener L3. Un estado cada 6 fotogramas, 96 MB como máximo |
-| Trucos | Hechos: 33, en el menú de pausa |
+| Trucos | Hechos: 34, en el menú de pausa |
 | Idioma | Hecho: español, inglés o japonés desde la ROM japonesa |
 | Imagen | Hecha: Original, Píxel HD, CRT, Suavizado HD y LCD (12 filtros) desde el menú de pausa |
 | RetroAchievements | Hecho, modo softcore. Falta comprobar el hash |
@@ -136,7 +136,10 @@ archivo `.logo` es para la primera página de la app.
 Filtro propio en `assets/shaders/rudra/`. El núcleo marca de qué capa sale cada punto (byte libre del píxel, cambio
 hecho por CMake en una copia de `ppu-fast/line.cpp`): 4 y 5 son personajes y las líneas en alta resolución son ventanas
 de texto, comprobado en combate, diálogo y menús. `tagLayers` lo pasa al alfa. Pasos: contornos ×2 dos veces (regla
-Scale2x), brillos, difuminado, escena (color del cielo y luz media, con cambio lento) y luz final.
+Scale2x), brillos, difuminado, escena (color del cielo, luz media y parte negra, con cambio lento) y luz final. Al aire libre la luz es
+pareja y los bordes quedan como en el juego (55,3 → 56,4 de media en el castillo); solo las habitaciones rodeadas de
+negro llevan luz de lámpara. Dibujado con librashader en un PC con OpenGL ES 3.2; en el Android virtual (ES 3.0) sale en
+negro, como Pixel AA, y la app muestra la imagen sin filtro.
 
 ### Mapas en 16:9
 El juego no se modifica. Tras cada fotograma, `cpp/wide_map.cpp` dibuja dos franjas de 44 píxeles leyendo el
@@ -198,6 +201,8 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Resta de vida: `$C2:D38A`, con el daño en `$A5` y quién lo recibe en `$5F` (menos de `$200`, un personaje).
 - Victoria: `$C2:EB3F`, con la experiencia en `$B0`. Hueco libre para código en `$C2:A033`, 461 bytes. Todo igual en las
   dos versiones. De ahí salen los trucos de doble experiencia (163 → 326 en el mensaje) y mitad de daño (32 → 16).
+- Combates aleatorios: `$C1:3846` descuenta un paso de `$7E0923` y al llegar a 0 empieza el combate. Se sortea en
+  `$C2:F0F0`, que usa los bits 5 y 6. El truco de la mitad de combates usa el bit 7 para descontar un paso de cada dos.
 - Tabla en la ROM: `$E3:0000`, 50 bytes por enemigo; nombres en `$C3:0808`, 8 letras. Igual en japonés y español.
 - Mantras escritos: `$7E:E200`, 32 bytes. `+$06` elemento (solo los de daño), `+$10` potencia, `+$16` coste, `+$18` efecto.
 - Frase del efecto: `$DC:BE97` + efecto da un número, y la tabla `$C0:72F4` su sitio en el banco `$F0`.

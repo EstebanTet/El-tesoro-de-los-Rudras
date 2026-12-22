@@ -1,6 +1,6 @@
 {
  "source": "https://github.com/libretro/libretro-database (cht, Rudra no Hihou (Japan) (Action Replay))",
- "note": "checked = tried on the Spanish version; double_exp and half_damage are this project's own",
+ "note": "checked = tried on the Spanish version; double_exp, half_damage and half_battles are this project's own",
  "cheats": [
   {
    "id": "double_exp",
@@ -14,6 +14,13 @@
    "es": "Recibir la mitad de daño",
    "en": "Take half damage",
    "code": "C2D38A:A65FE220>2000A1EA+C2A100:FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF>A65FE00002B00CC220A5A5F0064A69000085A5E22060",
+   "checked": true
+  },
+  {
+   "id": "half_battles",
+   "es": "La mitad de combates aleatorios",
+   "en": "Half the random battles",
+   "code": "C13846:AD410A290F>2040FCEAEA+C1FC40:FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF>AD410A290FF00CAD230949808D23092980498060",
    "checked": true
   },
   {

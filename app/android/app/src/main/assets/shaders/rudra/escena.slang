@@ -1,6 +1,6 @@
 #version 450
 // What kind of place it is, in two points: the colour of the sky with how much there is of it,
-// and how lit the whole picture is. It follows the scene slowly, so that the light never jumps.
+// and how lit the whole picture is with how much of it is black, as around the rooms. It follows the scene slowly, so that the light never jumps.
 
 layout(push_constant) uniform Push {
    vec4 SourceSize;
@@ -32,8 +32,8 @@ layout(set = 0, binding = 4) uniform sampler2D EscenaFeedback;
 
 void main() {
    vec4 now = vec4(0.0);
+   float all = 0.0;
    if (vTexCoord.x < 0.5) {
-      float all = 0.0;
       for (int y = 0; y < 3; ++y) for (int x = 0; x < 24; ++x) {
          vec4 c = texture(Dibujo, vec2((float(x) + 0.5) / 24.0, 0.03 + float(y) * 0.045));
          float light = max(c.r, max(c.g, c.b));
@@ -46,9 +46,11 @@ void main() {
    } else {
       for (int y = 0; y < 12; ++y) for (int x = 0; x < 16; ++x) {
          vec4 c = texture(Dibujo, (vec2(x, y) + 0.5) / vec2(16.0, 12.0));
-         now += c.a > 0.9 ? vec4(0.0) : vec4(c.rgb, 1.0);
+         if (c.a > 0.9) continue;
+         now += vec4(c.rgb, max(c.r, max(c.g, c.b)) < 0.09 ? 1.0 : 0.0);
+         all += 1.0;
       }
-      now = vec4(now.rgb / max(now.a, 1.0), 1.0);
+      now /= max(all, 1.0);
    }
    vec4 before = texture(EscenaFeedback, vec2(vTexCoord.x < 0.5 ? 0.25 : 0.75, 0.5));
    FragColor = params.FrameCount < 2u ? now : mix(before, now, 0.12);
