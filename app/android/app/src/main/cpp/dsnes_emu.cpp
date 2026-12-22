@@ -507,7 +507,7 @@ void followGame() {
     g_mapInfo[4] = g_worldAt[1];
     g_mapInfo[5] = 1;
     lock.unlock();
-    if (number < kWorldMaps) return;  // a map that is neither
+    if (number < kWorldMaps) return publishJournal(number);  // a map that is neither
     g_journal.at(number, g_worldAt[0], g_worldAt[1], dsnes_place_shown());
     g_journal.settle();
     followRoom(number, at);

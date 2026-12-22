@@ -127,6 +127,8 @@ class ControlsPage extends GetView<ControlsController> {
                   ])
                     ChoiceChip(
                       label: Text(name.tr),
+                      labelStyle: TextStyle(color: c.mapping.value.same(layout) ? Snes.yellow : null),
+                      checkmarkColor: Snes.yellow,
                       selected: c.mapping.value.same(layout),
                       onSelected: (_) => c.useLayout(layout),
                     ),

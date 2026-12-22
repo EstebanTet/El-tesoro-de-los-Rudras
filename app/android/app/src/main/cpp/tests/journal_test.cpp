@@ -48,6 +48,14 @@ static void journal() {
   assert(j.place().name == 33 && j.place().part == -1);
   j.say("Di IGNA, no Ig ni PV ni ÁBC");
   j.say("Di IGNA, no Ig ni PV ni ÁBC");
+  {  // said again: the last one, not twice
+    Journal again;
+    for (const char* text : {"uno", "dos", "tres", "uno"}) again.say(text);
+    assert(again.said().size() == 3 && again.said().back().text == "uno" && again.said().front().text == "dos");
+    const int version = again.version();
+    again.say("uno");
+    assert(again.version() == version);
+  }
   j.wrote("LEF\t0\t1\t2\t0\tCura");
   assert(j.said().size() == 1 && j.heard().size() == 1 && j.heard().count("IGNA"));
   j.at(1, 9, 9, 105);

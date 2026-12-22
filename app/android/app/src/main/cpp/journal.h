@@ -84,8 +84,14 @@ class Journal {
 
   void say(const std::string& text) {
     if (text.empty()) return;
+    if (!said_.empty() && said_.back().text == text) return;
+    // Said again a moment later: it is the last one now, instead of being there twice.
     size_t i = said_.size();
-    for (int back = 0; i && back < 3; ++back) if (said_[--i].text == text) return;
+    for (int back = 0; i && back < 3; ++back) {
+      if (said_[--i].text != text) continue;
+      said_.erase(said_.begin() + i);
+      break;
+    }
     said_.push_back({place_, text});
     if (said_.size() > kMost) said_.pop_front();
     listen(text);

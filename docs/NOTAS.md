@@ -230,6 +230,8 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - `$7E0B98`: último nombre de sitio enseñado; tabla en `$C3:6000` (24 bytes) o `$C3:1008` en japonés (12 bytes). Desde el
   96 son partes de un sitio («Planta 2»).
 - En japonés los diálogos llevan kanji y no se leen.
+- Una frase que ya está entre las tres últimas se mueve al final, no se repite. Si se habla otra vez con la misma persona la
+  memoria no cambia, pero ya era la última.
 - Los mantras nombrados son palabras enteras en mayúsculas de 2 a 6 letras: puede colarse alguna que no lo sea.
 
 ### Retratos (`faces.h`)
