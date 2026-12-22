@@ -189,7 +189,7 @@ const Map<String, String> enUS = {
   'controls_help':
       'Press the buttons on your console: they light up on the pad. Tap a button on the pad to change which physical button does it.',
   'touch_play': "Playing with a finger",
-  'touch_play_desc': "• Map: touch a place to walk there, or someone (chests and signs too) to go up to them and talk. Keep the finger down and you are followed.\n• Menus, shops, battle and keyboards: touch what you want to choose. Hold it for the Y button (copying a mantra). Swipe to turn the page or change a value.\n• Dialogues: touch to go on.\n• Floating button: opens the game's menu, or goes back inside it. Hold it for the pause menu (save, speed…).\n• Right side: swipe up to bring the panel to the game's screen, and down to send it back.\n\nThe gamepad works as always; while you use it the floating button hides.",
+  'touch_play_desc': "• Map: touch a place to walk there, or someone (chests and signs too) to go up to them and talk. Keep the finger down and you are followed.\n• Menus, shops, battle and keyboards: touch what you want to choose. To copy a mantra, hold it and then touch the line where you want it; while writing, touch the word to move the cursor. Swipe to turn the page or change a value.\n• Dialogues: touch to go on.\n• Floating button: opens the game's menu, or goes back inside it. Hold it for the pause menu (save, speed…).\n• Right side: swipe up to bring the panel to the game's screen, and down to send it back.\n\nThe gamepad works as always; while you use it the floating button hides.",
   'emu_button_opacity': 'Opacity of the ≡ button',
   'emu_menu_options': "Options",
   'emu_menu_last': "On leaving",

@@ -270,6 +270,11 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   de sprites: la otra es de la ventana de debajo.
 - Teclado (nombres y mantras, igual en los dos idiomas): `$0BBD` es la tecla y `$0BBE` vale 1 en las opciones de la derecha.
   El cursor se deja junto a la tecla y se empuja una vez, para que el juego lo dibuje, y luego A. Los toques hacen cola.
+- «Escribir»: `$0BC8` vale 2 en esa lista. A coge una palabra (`$0BDA` = 1) y otra A la abre; Y la coge para copiarla
+  (`$0BDA` = 2). La mano de lo cogido va justo detrás de la que se mueve, 4 píxeles fuera de la cuadrícula. `$0BCD` es el
+  sitio del cursor en la palabra; L, desde el principio, lo lleva al final. En los nombres solo se escribe al final.
+- `touch_text.h` cambia en la ROM en memoria la frase «Copia con el Botón Y.»: la carga `$C0:706A` (LDX) del banco `$F0`, y la
+  nueva va en `$F0:7000`, libre en las dos traducciones. En japonés se queda la original.
 - Kotlin: `GamePicture` (imagen, toques y botón flotante), `EdgeSwipe` (deslizar por el lateral) y `CardDeal` (la baraja).
   Con dos pantallas, `BottomScreenController.raise` lleva el panel a la ventana del juego y pone el juego en la de abajo.
 

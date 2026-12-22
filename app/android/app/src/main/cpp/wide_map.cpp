@@ -303,7 +303,10 @@ extern "C" void dsnes_touch_view(rudra::TouchView* v) {
     }
     if (o.character == 176 && i < 127 && ppufast.objects[i + 1].character == 192) {
       // Those of the windows below stay; the one that moves comes after them. Pressed, it
-      // is drawn twice, a little apart.
+      // is drawn twice, a little apart. What was picked up in a list keeps one, right after the
+      // one that moves and four pixels off the grid of the menus.
+      const auto& first = ppufast.objects[0];
+      if (i == 2 && v->cursor == 1 && !(first.x & 7) && (first.y & 7) == 1 && (o.x & 7) == 4 && (o.y & 7) == 5) continue;
       if (v->cursor == 3 || (v->cursor == 1 && abs(o.x + 16 - v->x) < 9 && abs(o.y + 5 - v->y) < 9)) continue;
       v->cursor = 1;
       v->x = o.x + 16;

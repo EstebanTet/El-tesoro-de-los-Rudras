@@ -48,6 +48,7 @@
 #include "use_item.h"
 #include "side_frame.h"
 #include "touch_play.h"
+#include "touch_text.h"
 #include "target-libretro/libretro.h"
 #ifdef DSNES_SHADERS
 #include "shaders/shader_output.h"
@@ -1331,6 +1332,7 @@ void emuThread(std::string romPath) {
   g_history.clear();
   g_historyWait = 0;
   g_romPatches.forget();
+  rudra::tellCopy(dsnes_rom_mut(), dsnes_rom_size());
   if (!g_stagePrefix.empty()) makeStage();
   int titleWait = 0;
   g_maps.open(g_mapPath);

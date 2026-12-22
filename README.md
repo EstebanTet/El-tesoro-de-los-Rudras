@@ -81,7 +81,8 @@ Si tenías la versión anterior, llamada Hihou, instala esta encima: conserva pa
 | Tocar a alguien, un cofre o un cartel | Acercarse y hablar o abrir |
 | Dejar el dedo en el mapa | El personaje lo sigue |
 | Tocar una opción, un enemigo o una letra | Elegirla |
-| Dejar el dedo sobre una opción | Botón Y (copiar un mantra) |
+| Dejar el dedo sobre un mantra en «Escribir» | Lo coge para copiarlo (botón Y); toca después el hueco donde lo quieras |
+| Tocar la palabra que se está escribiendo | El cursor va a ese hueco |
 | Deslizar dentro de un menú | Pasar de página o cambiar un valor |
 | Tocar durante un diálogo | Seguir |
 | Disquete, arriba a la izquierda | Guardar o cargar, en cualquier momento |

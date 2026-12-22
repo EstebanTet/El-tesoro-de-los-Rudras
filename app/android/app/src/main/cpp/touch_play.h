@@ -7,7 +7,11 @@
 //                  and presses A, or Y with a long touch. Nobody sees it go (hurry, in dsnes_emu.cpp). A swipe is a push of the pad that way.
 //   Its keyboard   (names and mantras) types each key at once, however fast they come: the
 //                  cursor jumps there. $7E0BBD is the key, or the option at the right with
-//                  $7E0BBE at 1.
+//                  $7E0BBE at 1. $7E0BCD is the place in the word: a touch on the word takes it
+//                  there, and it begins after the last letter.
+//   List of mantras to write ($7E0BC8 at 2): there A only picks a word up, to swap it with
+//                  another, and a second A opens it. A touch gives both. Y picks it up to copy it
+//                  ($7E0BDA at 2; 1 with A) and a touch on another line leaves it there.
 //   Anything else  A: goes on with what is being said.
 //
 // Blocks, 16 bits each: $7F8400 + tiles of the layer + block * 2.
@@ -51,7 +55,7 @@ struct TouchView {
 
 class TouchPlay {
  public:
-  static constexpr uint32_t kB = 1 << 0, kY = 1 << 1, kUp = 1 << 4, kDown = 1 << 5, kLeft = 1 << 6, kRight = 1 << 7, kA = 1 << 8, kX = 1 << 9;
+  static constexpr uint32_t kB = 1 << 0, kY = 1 << 1, kUp = 1 << 4, kDown = 1 << 5, kLeft = 1 << 6, kRight = 1 << 7, kA = 1 << 8, kX = 1 << 9, kL = 1 << 10;
 
   void down(int x, int y) { now_ = {x, y}; from_ = now_; finger_ = true; fresh_ = true; held_ = 0; }
   void move(int x, int y) { now_ = {x, y}; }
@@ -87,14 +91,22 @@ class TouchPlay {
     }
     if (lifted_) {
       lifted_ = false;
-      if (touched_ == What::kCursor && v.cursor && !type(v)) point(v);
+      if (touched_ == What::kCursor && v.cursor && !type(v)) point(v, wram);
       if (touched_ == What::kMap && held_ > kHeld && mode_ == Mode::kWalk) stop();  // it was being followed
+      touched_ = What::kNothing;
+    } else if (finger_ && touched_ == What::kCursor && held_ > kLong && v.cursor && !keys_ && !moved()) {
+      point(v, wram);  // a long touch is seen to work without lifting the finger
       touched_ = What::kNothing;
     } else if (finger_ && touched_ == What::kMap && held_ > kHeld && held_ % 8 == 0 && v.map) {
       plan(v, wram, now_, true);
     }
     if (hold_ > 0) return --hold_, button_;
     if (rest_ > 0) return --rest_, 0;
+    if (again_ > 0) {
+      --again_;
+      if (v.cursor != 1 || v.x != x_ || v.y != y_ || !writing(wram)) again_ = 0;
+      else if (wram[kPicked] == 1) return again_ = 0, press(kA);
+    }
     switch (mode_) {
       case Mode::kWalk: return walk(v, wram);
       case Mode::kPoint: return follow(v, wram, fighting);
@@ -121,7 +133,7 @@ class TouchPlay {
     rest_ = rest;
     return button;
   }
-  void stop() { mode_ = Mode::kNothing; hold_ = rest_ = 0; walls_.clear(); }
+  void stop() { mode_ = Mode::kNothing; hold_ = rest_ = again_ = 0; walls_.clear(); }
 
   // ---- the map ----
 
@@ -274,6 +286,7 @@ class TouchPlay {
 
   // ---- the keyboard ----
 
+  static constexpr int kPlace = 0xbcd, kEnd = 0x200;  // in the word: $200 + place, the end at most
   static constexpr int kKey = 0xbbd, kAside = 0xbbe, kRows = 9, kColumns = 10, kSide = 200;
 
   // Number of each key; 0 where there is none. The same in both languages.
@@ -303,7 +316,13 @@ class TouchPlay {
         for (int c = 0; c < kColumns; ++c) {
           if (keyAt(r, c) != wram[kKey] || columnX(c) != v.x) continue;
           const int first = v.y - 16 * r;
-          if (first == kNames || first == kMantras) keys_ = first;
+          if (first != kNames && first != kMantras) continue;
+          if (!keys_ && first == kMantras && !wram[kPlace]) {  // just opened, before the first letter
+            typed_.assign(1, kEnd + 0xff);
+            mode_ = Mode::kType;
+            struck_ = 0;
+          }
+          keys_ = first;
         }
       }
     } else if (keys_ && !(v.cursor == 1 && wram[kAside] == 1 && v.x == kSide && v.y == keys_ + 16 * wram[kKey])) {
@@ -327,7 +346,12 @@ class TouchPlay {
     if (std::max(std::abs(now_.first - from_.first), std::abs(now_.second - from_.second)) >= kSwipe) return mode_ == Mode::kType;
     const int row = (now_.second - keys_ + 8) >> 4;
     int key = -1;
-    if (now_.first >= kSide - 8) {
+    // The word being written: eight pixels a letter.
+    // A name is only written at its end.
+    constexpr int left = 105, line = 26;
+    if (keys_ == kMantras && std::abs(now_.second - line) <= 11 && now_.first >= left - 8 && now_.first < left + 12 * 8 + 4) {
+      key = kEnd + std::max(0, now_.first - left) / 8;
+    } else if (now_.first >= kSide - 8) {
       if (row >= 0 && row < (keys_ == kNames ? 2 : 6)) key = 0x100 + row;
     } else if (row >= 0 && row < kRows) {
       int near = 13;
@@ -350,6 +374,14 @@ class TouchPlay {
       return 0;
     }
     const int key = typed_.front();
+    if (key >= kEnd) {  // the game itself finds the end: L, before the first letter
+      if (struck_ == 0) return struck_ = 1, wram[kPlace] = 0, press(kL, 3, 6);
+      wram[kPlace] = (uint8_t)std::min<int>(wram[kPlace], key - kEnd);
+      typed_.erase(typed_.begin());
+      struck_ = 0;
+      if (typed_.empty()) mode_ = Mode::kNothing;
+      return 0;
+    }
     const bool aside = key >= 0x100;
     const int row = aside ? key - 0x100 : key / kColumns, column = key % kColumns;
     const int number = aside ? row : keyAt(row, column);
@@ -378,7 +410,11 @@ class TouchPlay {
 
   // ---- the cursor ----
 
-  void point(const TouchView& v) {
+  static constexpr int kPicked = 0xbda;
+  static bool writing(const uint8_t* wram) { return wram[0xbc8] == 2; }
+  bool moved() const { return std::max(std::abs(now_.first - from_.first), std::abs(now_.second - from_.second)) >= kSwipe; }
+
+  void point(const TouchView& v, const uint8_t* wram) {
     const int x = now_.first - from_.first, y = now_.second - from_.second;
     if (std::max(std::abs(x), std::abs(y)) >= kSwipe) {
       press(std::abs(x) > std::abs(y) ? (x < 0 ? kRight : kLeft) : (y < 0 ? kDown : kUp));
@@ -389,6 +425,7 @@ class TouchPlay {
       press(i ? kRight : kLeft);
       return;
     }
+    if (writing(wram) && v.cursor == 1 && wram[kPicked] == 1) press(kB);  // picked up with the buttons
     mode_ = Mode::kPoint;
     accept_ = held_ > kLong ? kY : kA;
     tried_ = 0;
@@ -463,6 +500,11 @@ class TouchPlay {
     mode_ = Mode::kNothing;
     const bool near = v.cursor == 2 ? std::abs(x) <= 12 && std::abs(y) <= 12
                                     : x >= -24 && x <= 140 && std::abs(y) <= (fighting ? 44 : 20);
+    if (near && accept_ == kA && v.cursor == 1 && !fighting && writing(wram) && !wram[kPicked]) {
+      again_ = 40;
+      x_ = v.x;
+      y_ = v.y;
+    }
     return near ? press(accept_) : 0;
   }
 
@@ -479,6 +521,7 @@ class TouchPlay {
   float cost_ = 0;
   static constexpr int kNames = 46, kMantras = 54;
   int keys_ = 0, elsewhere_ = 0, struck_ = 0;
+  int again_ = 0;  // frames in which the second A may still be needed
   std::vector<int> typed_;  // row * 10 + column, or $100 + option
   TouchView cursor_;
   int blink_ = 0;
