@@ -62,7 +62,7 @@ class _Waiting extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Image.asset('assets/branding/logo.png', width: 144, height: 144, filterQuality: FilterQuality.none),
+          Image.asset('assets/branding/logo.webp', width: 144, height: 144, filterQuality: FilterQuality.none),
           const SizedBox(height: 20),
           Text('waiting_game'.tr,
               textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),

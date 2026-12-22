@@ -1,4 +1,4 @@
-<p align="center"><img src="app/assets/branding/logo.png" width="120" alt="Icono de El Tesoro de los Rudras"></p>
+<p align="center"><img src="app/assets/branding/logo.webp" width="120" alt="Icono de El Tesoro de los Rudras"></p>
 
 <h1 align="center">El Tesoro de los Rudras</h1>
 

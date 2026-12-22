@@ -8,7 +8,7 @@ import 'library_controller.dart';
 class HomePage extends GetView<LibraryController> {
   const HomePage({super.key});
 
-  static const cover = AssetImage('assets/branding/cover.png');
+  static const cover = AssetImage('assets/branding/cover.webp');
   static const night = Color(0xFF120A2E);
   static const _blue = Color(0xE6120C4A);
 
@@ -75,15 +75,18 @@ class HomePage extends GetView<LibraryController> {
                         alignment: Alignment.topCenter,
                         child: SingleChildScrollView(
                           child: Column(mainAxisSize: MainAxisSize.min, spacing: 14, children: [
-                            Text(
-                              'emu_start_heading'.tr,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontFamily: 'TitulosPixel',
-                                fontSize: 22,
-                                height: 1.5,
-                                color: Snes.gold,
-                                shadows: [Shadow(offset: Offset(2, 2))],
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 440),
+                              child: Text(
+                                'emu_start_heading'.tr,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontFamily: 'TitulosPixel',
+                                  fontSize: 24,
+                                  height: 1.5,
+                                  color: Snes.gold,
+                                  shadows: [Shadow(offset: Offset(2, 2))],
+                                ),
                               ),
                             ),
                             if (text != null)

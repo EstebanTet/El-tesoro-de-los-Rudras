@@ -293,7 +293,7 @@ class AppTitle extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Image.asset('assets/branding/logo.png', height: 36),
+        Image.asset('assets/branding/logo.webp', height: 36),
         const SizedBox(width: 12),
         Flexible(
           child: Text(
