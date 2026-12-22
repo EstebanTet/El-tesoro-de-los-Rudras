@@ -17,8 +17,8 @@ import android.widget.TextView
 
 /**
  * Pause menu of the in-app emulator, opened with L2: continue, speed, the port's options,
- * the guide, restart, back to the first page and close the game. Whatever
- * needs a list or a question opens it in [page].
+ * the guide, restart, back to the first page and close the game. Saving and loading are on the
+ * disk button. Whatever needs a list or a question opens it in [page].
  *
  * [move] / [activate] are called by [EmulatorActivity] for gamepads. Texts come translated
  * from Dart ([texts], keys `emu_menu_*`), with English fallbacks. Colors are in [GameStyle].
@@ -27,18 +27,15 @@ class EmulatorMenu(
     context: Context,
     private val texts: Bundle?,
     private val hidden: Set<Action> = emptySet(),
-    /** Saving and loading are on the disk button: here only when the player has taken it away. */
-    private val disk: () -> Boolean = { true },
     private val speedLabel: () -> String = { "X1" },
     private val onAction: (Action) -> Unit,
 ) : FrameLayout(context) {
 
-    enum class Action { RESUME, SAVE, LOAD, SPEED, OPTIONS, GUIDE, RESET, EXIT, QUIT }
+    enum class Action { RESUME, SPEED, OPTIONS, GUIDE, RESET, EXIT, QUIT }
 
     companion object {
         private const val TEXT = GameStyle.TEXT
         private const val MUTED = GameStyle.MUTED
-        private val ON_DISK = setOf(Action.SAVE, Action.LOAD)
         private val DOTS = intArrayOf(0xFF4C7EE8.toInt(), 0xFFE5484D.toInt(), 0xFF3DBA6A.toInt(), 0xFFF5C02E.toInt())
     }
 
@@ -86,8 +83,6 @@ class EmulatorMenu(
 
         val labels = mapOf(
             Action.RESUME to t("emu_menu_resume", "Continue"),
-            Action.SAVE to t("emu_menu_save", "Save state"),
-            Action.LOAD to t("emu_menu_load", "Load state"),
             Action.SPEED to "",  // written by refresh
             Action.OPTIONS to t("emu_menu_options", "Options"),
             Action.GUIDE to t("emu_menu_guide", "See the guide\n(in English, opens in the browser)"),
@@ -151,7 +146,6 @@ class EmulatorMenu(
 
     fun open() {
         page.closeAll()
-        rows.forEachIndexed { i, row -> row.visibility = if (disk() && actions[i] in ON_DISK) GONE else VISIBLE }
         index = 0
         refresh()
         visibility = VISIBLE
@@ -164,7 +158,7 @@ class EmulatorMenu(
 
     fun move(delta: Int) {
         if (page.isOpen) return page.move(delta)
-        do index = (index + delta + actions.size) % actions.size while (rows[index].visibility == GONE)
+        index = (index + delta + actions.size) % actions.size
         refresh()
         showSelected()
     }

@@ -784,7 +784,6 @@ class EmulatorActivity : Activity() {
             hidden = buildSet {
                 if (GUIDE_URL.isEmpty()) add(EmulatorMenu.Action.GUIDE)
             },
-            disk = { PictureMode(this).diskOpacity > 0 },
             speedLabel = { "X$fixedSpeed" },
             onAction = ::onMenuAction,
         )
@@ -1353,8 +1352,6 @@ class EmulatorActivity : Activity() {
                     }
                 }.start()
             }
-            EmulatorMenu.Action.SAVE -> openSlots(save = true)
-            EmulatorMenu.Action.LOAD -> openSlots(save = false)
         }
     }
 
