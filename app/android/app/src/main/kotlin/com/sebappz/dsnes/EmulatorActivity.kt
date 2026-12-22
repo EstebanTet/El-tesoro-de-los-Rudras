@@ -153,6 +153,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         @JvmStatic private external fun nativeSetRewind(on: Boolean)
         /** Offset from $7E0000 and value, in pairs. */
         @JvmStatic private external fun nativeSetCheats(codes: IntArray)
+        @JvmStatic private external fun nativeSetMapFile(path: String)
         @JvmStatic private external fun nativeSetWideMaps(on: Boolean)
 
         /** Width of the picture with the maps in 16:9 (cpp/dsnes_emu.cpp). */
@@ -599,6 +600,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             RaNative.nativeLoginWithToken(raUser, raToken)
         }
         applyWideMaps()
+        nativeSetMapFile(if (isRudra) mapFile(rom) else "")
         val stage = if (isRudra) stageFiles(rom) else ""
         nativeSetStage(stage, isRudra)
         if (!nativeStart(rom, saves.absolutePath, system.absolutePath, widescreen)) {
@@ -615,6 +617,12 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
      * Where the title picture and the music room of this ROM are kept. The room is a state
      * of the core, which another version of the app may not read: old files are dropped.
      */
+    /** Beside the saves of the same language. */
+    private fun mapFile(rom: String): String {
+        val dir = File(filesDir, "emu/maps").apply { mkdirs() }
+        return File(dir, "${File(rom).nameWithoutExtension}.map").absolutePath
+    }
+
     private fun stageFiles(rom: String): String {
         val version = packageManager.getPackageInfo(packageName, 0).longVersionCode
         val dir = File(cacheDir, "rudra-$version")

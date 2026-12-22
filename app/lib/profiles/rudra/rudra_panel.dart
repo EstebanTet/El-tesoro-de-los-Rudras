@@ -6,10 +6,11 @@ import 'package:get/get.dart';
 import '../../ui/app_theme.dart';
 import '../game_profile.dart';
 import 'rudra_mantras.dart';
+import 'rudra_map.dart';
 import 'rudra_music.dart';
 
-/// Bottom-screen panel for Rudra no Hihou: the party, and a mantra guide to
-/// have at hand while writing spells.
+/// Bottom-screen panel for Rudra no Hihou: the party, the map seen so far, a
+/// mantra guide to have at hand while writing spells, and the soundtrack.
 class RudraPanel extends StatelessWidget {
   const RudraPanel({super.key, required this.profile, required this.values});
 
@@ -26,14 +27,14 @@ class RudraPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
         child: Column(children: [
-          TabBar(tabs: [Tab(text: 'rudra_party'.tr), Tab(text: 'rudra_mantras'.tr), Tab(text: 'rudra_music'.tr)]),
+          TabBar(tabs: [Tab(text: 'rudra_party'.tr), Tab(text: 'rudra_map'.tr), Tab(text: 'rudra_mantras'.tr), Tab(text: 'rudra_music'.tr)]),
           const SizedBox(height: 10),
           Expanded(
-            child: TabBarView(children: [_Party(values: values), const _Mantras(), const RudraMusic()]),
+            child: TabBarView(children: [_Party(values: values), const RudraMap(), const _Mantras(), const RudraMusic()]),
           ),
         ]),
       ),

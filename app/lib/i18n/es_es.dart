@@ -650,6 +650,10 @@ const Map<String, String> esES = {
 
   // Rudra no Hihou
   'game_desc_rudra': "Dos páginas: el grupo (PV, PM, nivel, experiencia y atributos) con el dinero, y los elementos de los mantras con sus opuestos, sin destripar nada.",
+  'rudra_map': "Mapa",
+  'rudra_map_none': "El mapa aparecerá aquí según avances.",
+  'rudra_map_all': "Toca para ver todo lo explorado",
+  'rudra_map_near': "Toca para ver los alrededores",
   'rudra_party': "Grupo",
   'rudra_mantras': "Mantras",
   'rudra_character': "Personaje @n",

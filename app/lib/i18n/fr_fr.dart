@@ -652,6 +652,10 @@ const Map<String, String> frFR = {
 
   // Rudra no Hihou
   'game_desc_rudra': "Deux pages : l'équipe (PV, PM, niveau, expérience et stats) avec l'argent, et les éléments des mantras avec leurs opposés, sans rien dévoiler.",
+  'rudra_map': "Carte",
+  'rudra_map_none': "La carte apparaîtra ici au fil du jeu.",
+  'rudra_map_all': "Touchez pour voir tout ce qui est exploré",
+  'rudra_map_near': "Touchez pour voir les alentours",
   'rudra_party': "Équipe",
   'rudra_mantras': "Mantras",
   'rudra_character': "Personnage @n",

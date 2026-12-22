@@ -15,6 +15,7 @@
 //   +$19 u16    tiles of the blocks, at $7F6C00 + this: four tables of 256 words
 //   +$23, +$24  column and row of the grid at the top left of the screen
 //   +$93, +$95  camera, in 1/16 pixels
+// $7E0E3E, $7E0E3F: column and row of the player's character in the grid.
 //
 // Compiled into the bsnes static library like top_clean.cpp.
 #include <cstring>
@@ -101,6 +102,14 @@ Layer readLayer(int n, PPUfast::IO::Background& bg) {
   return l;
 }
 
+PPUfast::Line* mapLine() {
+  for (int y : {112, 60, 170, 30, 200}) {
+    auto& line = ppufast.lines[y];
+    if (line.y == (uint)y && !line.io.displayDisable && line.io.bgMode == 1) return &line;
+  }
+  return nullptr;
+}
+
 // Draws `side` pixels at each side of the last frame, plus the 8 the game covers: `left` and
 // `right` get rows of side + 8 pixels, in the format of the core's picture. False when the
 // frame is not a map (nothing is written then).
@@ -108,11 +117,7 @@ bool draw(int side, int edge, uint32_t* left, uint32_t* right) {
   auto fail = [] { g_wasMap = false; return false; };
   if (ppufast.latch.hd || ppufast.latch.ss || ppufast.latch.interlace || ppufast.latch.overscan ||
       side < 8 || side + edge > 128) return fail();
-  PPUfast::Line* ref = nullptr;
-  for (int y : {112, 60, 170, 30, 200}) {
-    auto& line = ppufast.lines[y];
-    if (line.y == (uint)y && !line.io.displayDisable && line.io.bgMode == 1) { ref = &line; break; }
-  }
+  PPUfast::Line* ref = mapLine();
   if (!ref) return fail();
 
   Layer layers[3];
@@ -208,7 +213,103 @@ bool draw(int side, int edge, uint32_t* left, uint32_t* right) {
   return true;
 }
 
+// One pixel for every 2x2 of the tile a tilemap word stands for (4x4 in all), over what is
+// in `out` already.
+void smallTile(uint16 word, int bpp, const uint32* colors, uint32_t* out, int stride, int chars) {
+  const int pal = (word >> 10 & 7) << (bpp == 4 ? 4 : 2);
+  const uint16* t = ppufast.vram + ((chars + (word & 0x3ff) * (bpp == 4 ? 16 : 8)) & 0x7fff);
+  auto colorAt = [&](int x, int y) {
+    if (word & 0x4000) x = 7 - x;
+    if (word & 0x8000) y = 7 - y;
+    const int bit = 7 - x;
+    int c = (t[y] >> bit & 1) | (t[y] >> (bit + 8) & 1) << 1;
+    if (bpp == 4) c |= (t[y + 8] >> bit & 1) << 2 | (t[y + 8] >> (bit + 8) & 1) << 3;
+    return c;
+  };
+  for (int y = 0; y < 4; ++y) {
+    for (int x = 0; x < 4; ++x) {
+      int r = 0, g = 0, b = 0, n = 0;
+      for (int i = 0; i < 4; ++i) {
+        const int c = colorAt(x * 2 + (i & 1), y * 2 + (i >> 1));
+        if (!c) continue;
+        const uint32 v = colors[pal + c];
+        r += v & 31;
+        g += v >> 5 & 31;
+        b += v >> 10 & 31;
+        ++n;
+      }
+      if (n < 2) continue;
+      auto wide = [n](int v) { v /= n; return (uint32_t)(v << 3 | v >> 2); };
+      out[y * stride + x] = 0xff000000u | wide(b) << 16 | wide(g) << 8 | wide(r);
+    }
+  }
+}
+
 }  // namespace
+
+// Where the player is, when the last frame shows a map. `where`: width and height of the map
+// in blocks, column and row of the character, and the blocks on screen (first column, first
+// row, last column, last row). `grid` is only good until the next frame.
+extern "C" bool dsnes_map_where(int where[8], const uint8_t** grid) {
+  if (ppufast.latch.hd || ppufast.latch.ss || ppufast.latch.interlace) return false;
+  PPUfast::Line* ref = mapLine();
+  if (!ref || !ref->io.displayBrightness) return false;
+  int n = 0;
+  Layer l = readLayer(0, bgOf(*ref, 0));
+  if (!l.match) l = readLayer(n = 1, bgOf(*ref, 1));
+  if (!l.match) return false;
+  const int x = near(l.camX, bgOf(*ref, n).hoffset), y = near(l.camY, bgOf(*ref, n).voffset);
+  where[0] = l.w;
+  where[1] = l.h;
+  where[2] = cpu.wram[0xe3e];
+  where[3] = cpu.wram[0xe3f];
+  // Whole blocks, without the 8 pixels covered at each side.
+  where[4] = l.colOf + ((x + kEdge + 15) >> 4);
+  where[5] = l.rowOf + ((y + 15) >> 4);
+  where[6] = l.colOf + ((x + 256 - kEdge) >> 4) - 1;
+  where[7] = l.rowOf + ((y + kLines) >> 4) - 1;
+  *grid = l.grid;
+  return true;
+}
+
+// Draws the blocks of the map marked in `seen` (one byte each), 8x8 pixels a block, as RGBA.
+// The rest is left as it is in `out`.
+extern "C" void dsnes_map_draw(const uint8_t* seen, uint32_t* out) {
+  PPUfast::Line* ref = mapLine();
+  if (!ref) return;
+  Layer layers[2] = {readLayer(0, bgOf(*ref, 0)), readLayer(1, bgOf(*ref, 1))};
+  const Layer& main = layers[0].match ? layers[0] : layers[1];
+  if (!main.match) return;
+  uint32 colors[256];
+  for (int i = 0; i < 256; ++i) colors[i] = ref->cgram[i];
+  const uint32 back = colors[0];
+  auto wide = [](uint32 v) { return (uint32_t)((v & 31) << 3 | (v & 31) >> 2); };
+  const uint32_t ground = 0xff000000u | wide(back >> 10) << 16 | wide(back >> 5) << 8 | wide(back);
+  const int stride = main.w * 8;
+  for (int row = 0; row < main.h; ++row) {
+    for (int col = 0; col < main.w; ++col) {
+      if (!seen[row * main.w + col]) continue;
+      uint32_t* at = out + row * 8 * stride + col * 8;
+      for (int y = 0; y < 8; ++y) for (int x = 0; x < 8; ++x) at[y * stride + x] = ground;
+      // From back to front: second background, first one, and the tiles raised over them.
+      for (int pass = 0; pass < 4; ++pass) {
+        const Layer& l = layers[pass & 1 ? 0 : 1];
+        if (!l.match || l.w != main.w || l.h != main.h) continue;
+        const int block = l.grid[row * l.w + col];
+        for (int i = 0; i < 4; ++i) {
+          const uint16 word = u16(l.tiles + block * 2 + (i & 1) * 0x200 + (i >> 1) * 0x400);
+          if ((word >> 13 & 1) != pass >> 1) continue;
+          smallTile(word, 4, colors, at + (i >> 1) * 4 * stride + (i & 1) * 4, stride,
+                    bgOf(*ref, pass & 1 ? 0 : 1).tiledataAddress);
+        }
+      }
+      // One colour alone is the emptiness around rooms, not a place.
+      bool empty = true;
+      for (int i = 0; i < 64 && empty; ++i) empty = at[(i >> 3) * stride + (i & 7)] == at[0];
+      if (empty) for (int y = 0; y < 8; ++y) for (int x = 0; x < 8; ++x) at[y * stride + x] = 0;
+    }
+  }
+}
 
 extern "C" bool dsnes_wide_map(int side, uint32_t* left, uint32_t* right) {
   return draw(side, kEdge, left, right);

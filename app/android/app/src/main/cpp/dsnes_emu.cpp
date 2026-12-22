@@ -35,6 +35,7 @@
 
 #include "achievements/ra_session.h"
 #include "play_tools.h"
+#include "map_store.h"
 #include "rudra_stage.h"
 #include "target-libretro/libretro.h"
 #ifdef DSNES_SHADERS
@@ -169,6 +170,36 @@ std::mutex g_stageWramMutex;
 std::vector<uint8_t> g_stageWram;  // what the bottom screen reads while the stage is on
 
 void showPicture(const rudra::Picture& picture);
+// ---- the map of the bottom screen (map_store.h, wide_map.cpp) ----
+
+extern "C" bool dsnes_map_where(int where[8], const uint8_t** grid);
+extern "C" void dsnes_map_draw(const uint8_t* seen, uint32_t* out);
+
+std::string g_mapPath;       // empty: no map
+rudra::MapStore g_maps;      // emulation thread only
+int g_mapWait = 0;           // emulation thread only
+std::atomic<bool> g_mapAsked{false};  // the bottom screen shows it: draw it
+std::mutex g_mapMutex;
+std::vector<uint32_t> g_mapPicture;   // RGBA, 8x8 pixels a block, transparent where not seen
+int g_mapInfo[4] = {0, 0, 0, 0};      // width, height, character's column and row
+
+// After a frame of the game: notes what it shows of the map, a few times a second.
+void followMap() {
+  if (g_mapPath.empty() || --g_mapWait > 0) return;
+  g_mapWait = 10;
+  int at[8];
+  const uint8_t* grid = nullptr;
+  if (!dsnes_map_where(at, &grid)) return;  // the last map stays: a battle, a menu
+  const auto& map = g_maps.look(at[0], at[1], grid, at[4], at[5], at[6], at[7]);
+  if (!g_mapAsked.exchange(false)) return;
+  static std::vector<uint32_t> picture;
+  picture.assign((size_t)at[0] * at[1] * 64, 0);
+  dsnes_map_draw(rudra::MapStore::shown(map).data(), picture.data());
+  std::lock_guard<std::mutex> lock(g_mapMutex);
+  g_mapPicture.swap(picture);
+  std::copy(at, at + 4, g_mapInfo);
+}
+
 void dropQueuedSound();
 
 void makeStage() {
@@ -919,6 +950,8 @@ void emuThread(std::string romPath) {
   g_historyWait = 0;
   if (!g_stagePrefix.empty()) makeStage();
   int titleWait = 0;
+  g_maps.open(g_mapPath);
+  g_mapWait = 0;
 
   using clock = std::chrono::steady_clock;
   const auto frameTime = std::chrono::duration_cast<clock::duration>(
@@ -983,6 +1016,7 @@ void emuThread(std::string romPath) {
       }
       applyCheats();
       retro_run();
+      followMap();
       dsnes_ra::RaSession::afterFrame();
       recordHistory();
     }
@@ -1011,6 +1045,7 @@ void emuThread(std::string romPath) {
     }
   }
 
+  g_maps.save();
   if (g_stage) leaveStage();  // battery saves are written from the game, not from the room
   g_stage.reset();
   g_stageInput = false;
@@ -1070,6 +1105,16 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeStart(JNIEnv* env, jclass, jstring
 }
 
 // Before nativeStart. [prefix]: where the title and music files go; empty for other games.
+// File with what has been seen of each map; empty for none. Before nativeStart.
+JNIEXPORT void JNICALL
+Java_com_sebappz_dsnes_EmulatorActivity_nativeSetMapFile(JNIEnv* env, jclass, jstring path) {
+  const char* c = env->GetStringUTFChars(path, nullptr);
+  g_mapPath = c;
+  env->ReleaseStringUTFChars(path, c);
+  std::lock_guard<std::mutex> lock(g_mapMutex);
+  g_mapPicture.clear();
+}
+
 // Maps in 16:9 (Rudra no Hihou). Any time.
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeSetWideMaps(JNIEnv*, jclass, jboolean on) {
@@ -1270,6 +1315,22 @@ Java_com_sebappz_dsnes_EmuNative_nativeStage(JNIEnv* env, jclass) {
   const jint v[3] = {g_stageSong, g_stageProgress, g_wantTitle ? 1 : 0};
   jintArray out = env->NewIntArray(3);
   env->SetIntArrayRegion(out, 0, 3, v);
+  return out;
+}
+
+// The map seen so far: width, height, column and row of the character (32-bit), then RGBA
+// pixels, 8x8 a block. Null before the first map. Asking has it drawn again.
+JNIEXPORT jbyteArray JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeMap(JNIEnv* env, jclass) {
+  if (g_state.load() != 1) return nullptr;
+  g_mapAsked = true;
+  std::lock_guard<std::mutex> lock(g_mapMutex);
+  if (g_mapPicture.empty()) return nullptr;
+  const jsize pixels = (jsize)(g_mapPicture.size() * sizeof(uint32_t));
+  jbyteArray out = env->NewByteArray(pixels + (jsize)sizeof(g_mapInfo));
+  if (!out) return nullptr;
+  env->SetByteArrayRegion(out, 0, sizeof(g_mapInfo), reinterpret_cast<const jbyte*>(g_mapInfo));
+  env->SetByteArrayRegion(out, sizeof(g_mapInfo), pixels, reinterpret_cast<const jbyte*>(g_mapPicture.data()));
   return out;
 }
 

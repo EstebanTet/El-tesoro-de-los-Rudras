@@ -28,6 +28,9 @@ object EmuNative {
     /** Song playing or -1, preparation 0..100 or -1, 1 at the title. */
     @JvmStatic external fun nativeStage(): IntArray
 
+    /** What has been seen of the map: see dsnes_emu.cpp. Null when there is none. */
+    @JvmStatic external fun nativeMap(): ByteArray?
+
     @JvmStatic external fun nativeSetCrop(
         y: Int, h: Int, clean: Boolean, hideBg: Int, bgModes: Int, cleanLines: Int,
         objPalette: Int, objNameselect: Int, objTiles: IntArray, mathOffModes: Int,
@@ -84,6 +87,7 @@ object EmuNative {
                 result.success(ok)
             }
             "playSong" -> result.success(nativePlaySong(call.argument<Int>("song") ?: -1))
+            "map" -> result.success(nativeMap())
             "stage" -> result.success(nativeStage().toList())
             "setCrop" -> {
                 val y = call.argument<Int>("y") ?: 0

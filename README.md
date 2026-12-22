@@ -15,6 +15,7 @@ japonesa. La portada y los temas se generan en tu consola a partir de ella.
 - **Mapas en 16:9**: se ve más escenario a los lados, sin estirar la imagen. Los menús se quedan
   en 4:3, centrados. Se puede quitar en *Imagen*.
 - **Panel sin spoilers**: vida, magia, atributos y dinero del grupo, y una guía de mantras.
+- **Mapa** en el panel que se descubre por zonas según exploras. Tócalo para ver los alrededores o todo lo visto.
 - **Reproductor** con los temas del juego. La partida espera mientras escuchas.
 - **Idiomas**: español, inglés o japonés, según los parches que tengas. Cada uno guarda sus partidas.
 - **Imagen**: original, píxel HD, televisor CRT, suavizado HD y pantalla LCD.
@@ -94,7 +95,7 @@ Hihou is a version of [DSnes](https://github.com/zhelon/DSnes) made for one game
 (CRC32 `5D8CB7AC`). The title screen and the music are made on your device from it.
 
 Maps are shown in 16:9 with more scenery at the sides, never stretched; menus stay in 4:3. It has a
-spoiler-free party and mantra panel, a soundtrack player, a language selector, picture
+spoiler-free party and mantra panel, a map revealed as you explore, a soundtrack player, a language selector, picture
 filters (HD pixel, CRT, LCD and more), X2/X3 speed, rewind, save states, 31 cheats and
 RetroAchievements (softcore).
 

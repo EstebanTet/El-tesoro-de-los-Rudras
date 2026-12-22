@@ -83,6 +83,7 @@ Pendiente: mantras, equipo, enemigos, día, posición Y y mapa actual.
 | RetroAchievements | De DSnes, modo softcore. Falta comprobar el hash |
 | Portada y reproductor | Hechos: logo y música salen de la ROM (`cpp/rudra_stage.h`) |
 | Mapas en 16:9 | Hechos (`cpp/wide_map.cpp`). Falta probar combates y zonas posteriores |
+| Mapa explorado | Hecho (`cpp/map_store.h`, `rudra_map.dart`): pestaña del panel |
 | Una pantalla | De DSnes, con la portada adaptada |
 
 Hecho significa programado y con pruebas. En un Android 13 virtual (x86_64, sin aceleración) se ha
@@ -138,3 +139,15 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Coste en ese PC: 3 a 4 ms por fotograma. Sin medir en una consola.
 - Los sprites que el juego pone en pantalla también se dibujan en las franjas, pero el juego quita a los
   personajes poco después de salir de la zona 4:3 (visto con el guardia de la biblioteca).
+
+### Mapa del panel
+- Usa los mismos datos que el 16:9. Se dibujan a 8x8 píxeles los bloques que han estado enteros en pantalla,
+  y la zona completa (16x16 bloques) cuando se ha visto una cuarta parte. Las casillas de un solo color (el vacío alrededor de los interiores) no se dibujan.
+- `$7E0E3E`, `$7E0E3F`: columna y fila del personaje en la rejilla. Comprobado al andar.
+- Lo visto se guarda por idioma en `files/emu/maps/`. No depende de la partida: al empezar otra sigue explorado.
+- Los mapas se reconocen por tamaño y contenido (hasta un 2 % de bloques distintos), no por su número.
+- El panel no enseña esos píxeles: hace con ellos un plano (`RudraMapData.plan`), un tono por bloque y líneas de tinta.
+- Coste en un PC: 1 ms cada diez fotogramas, y hasta 1,7 ms más al dibujarlo.
+
+### Aspecto
+Los menús imitan las ventanas del juego con código propio (`GameStyle.kt`, `GameWindow` en `app_theme.dart`).
