@@ -15,7 +15,6 @@ import 'library/library_controller.dart';
 import 'settings/settings_binding.dart';
 import 'settings/settings_page.dart';
 import 'ui/app_theme.dart';
-import 'ui/single_screen_notice.dart';
 
 /// Top screen (main activity): opens the game; settings.
 Future<void> main() async {
@@ -60,9 +59,6 @@ Future<void> main() async {
           name: '/controls', page: () => const ControlsPage(), binding: ControlsBinding()),
     ],
   ));
-
-  // One screen (a phone): say once what works there.
-  maybeShowSingleScreenNotice();
 }
 
 /// Bottom screen entry point, run by the second FlutterEngine that

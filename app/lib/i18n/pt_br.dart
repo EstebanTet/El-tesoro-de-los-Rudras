@@ -21,8 +21,6 @@ const Map<String, String> ptBR = {
   'bottom_phone_panel': "Mostrar o painel do jogo",
   'bottom_phone_panel_desc': "Embaixo do jogo.",
   'bottom_phone_panel_sideways': "Deslize para cima pela lateral direita para vê-lo; para baixo, o jogo volta.",
-  'single_screen_title': 'Uma só tela',
-  'single_screen_body': "Foi feito para portáteis com duas telas, mas também funciona em um celular. Como você quer jogar?\n\nVertical: o jogo em cima e o painel dele (mapa, itens…) embaixo, como um portátil de duas telas.\nHorizontal: o jogo ocupa a tela; deslize para cima pela lateral direita para ver o painel e para baixo para voltar.\n\nJoga-se tocando na imagem ou com um controle. Você pode mudar isso depois em Configurações → Geral.",
   'phone_layout': "Modo no celular",
   'phone_layout_portrait': "Vertical",
   'phone_layout_landscape': "Horizontal",

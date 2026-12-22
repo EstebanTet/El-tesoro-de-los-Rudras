@@ -105,10 +105,12 @@ class LibraryBridge(private val activity: Activity) {
     private fun scan(tree: Uri): List<Map<String, Any?>> {
         val roms = mutableListOf<Map<String, Any?>>()
         var cover: Pair<Int, Uri>? = null
+        val images = mutableListOf<Uri>()
         walk(tree, DocumentsContract.getTreeDocumentId(tree), 0) { docId, name, size ->
             val uri = DocumentsContract.buildDocumentUriUsingTree(tree, docId)
             if (RudraVersions.isPatchName(name) && size in 1..RudraVersions.MAX_PATCH_BYTES) keepRudraPatch(name, uri)
             CoverArt.rank(name)?.takeIf { size in 1..CoverArt.MAX_BYTES && it < (cover?.first ?: 99) }?.let { cover = it to uri }
+            if (CoverArt.isImage(name) && size in 1..CoverArt.MAX_BYTES) images += uri
             if (!RomFile.isSupportedName(name)) return@walk
             val zip = RomFile.extension(name) == "zip"
             val rom = look(uri, zip)
@@ -121,7 +123,8 @@ class LibraryBridge(private val activity: Activity) {
                 "isGame" to (RudraRom.isRudraName(name) && (!zip || rom != null) || rom?.isRudra == true),
             )
         }
-        keepCover(cover?.second)
+        // Whatever its name, when it is the only image there.
+        keepCover(cover?.second ?: images.singleOrNull())
         return roms
     }
 

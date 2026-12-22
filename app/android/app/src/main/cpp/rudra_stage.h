@@ -6,6 +6,7 @@
 // the game's introduction, taken once and kept in a file on the device.
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <functional>
@@ -41,9 +42,9 @@ class Stage {
  public:
   static constexpr int kTitleSong = 0x24;
   static constexpr int kSongs = 0x5D;
-  // Frames from power-on. The introduction ends in the still title, which stays for about
-  // 45 seconds from frame 8300 before the demo starts.
-  static constexpr int kTitleFrame = 8700;
+  // Frames from power-on. The introduction ends in the still title, complete from frame 8100
+  // and there for about 45 seconds before the demo starts.
+  static constexpr int kTitleFrame = 8200;
   // The moon comes up between these frames, later in the translation; from there, when it has
   // the tower's shadow and when the great stone tower is alone.
   static constexpr int kMoonFrom = 600, kMoonUntil = 2000, kMoonShadow = 660, kTowerAlone = 1800;
@@ -52,9 +53,12 @@ class Stage {
 
   explicit Stage(Host host) : host_(std::move(host)) {}
 
-  // Files kept between runs: <prefix>.room, <prefix>.title and <prefix>.side, and
-  // <prefix>.logo for the app's first page. Empty = nothing is kept.
-  void setCache(std::string prefix) { prefix_ = std::move(prefix); }
+  // Files kept between runs: <prefix>.room, and <pictures>.title, <pictures>.side and
+  // <pictures>.logo, for the app's first page. Empty = nothing is kept.
+  void setCache(std::string prefix, std::string pictures) {
+    prefix_ = std::move(prefix);
+    pictures_ = std::move(pictures);
+  }
 
   bool active() const { return song_ >= 0; }
   bool atTitle() const { return title_; }
@@ -103,6 +107,8 @@ class Stage {
       if (!host_.save(game_)) return false;
       wram_.assign(host_.wram(), host_.wram() + 0x20000);
     }
+    before_ = 0;
+    all_ = kRoomFrame + (title && !known(pictures_ + ".title") ? kTitleFrame : 0);
     const bool ready = (!title || (preparePicture(progress) && translate())) && prepareRoom(progress);
     if (ready && host_.load(room_)) {
       song_ = -2;
@@ -146,7 +152,7 @@ class Stage {
     powerOn();
     for (int f = 0; f < kRoomFrame; ++f) {
       if (!host_.keepGoing()) return false;
-      if (f % 50 == 0) progress(f * 100 / kRoomFrame);
+      if (f % 20 == 0) progress(done(f));
       host_.run(f > kStartFrame && f <= kStartFrame + 5 ? 1u << 3 : 0);
     }
     progress(100);
@@ -159,7 +165,7 @@ class Stage {
     if (!picture_.rgba.empty()) return true;
     readSide();
     Bytes file;
-    if (read(prefix_ + ".title", file) && file.size() > 4) {
+    if (read(pictures_ + ".title", file) && file.size() > 4) {
       const unsigned w = file[0] | file[1] << 8, h = file[2] | file[3] << 8;
       if (w && h && file.size() == 4 + (size_t)w * h * 4) {
         picture_.width = w;
@@ -182,18 +188,18 @@ class Stage {
                  (uint8_t)picture_.height, (uint8_t)(picture_.height >> 8)});
     const auto* p = reinterpret_cast<const uint8_t*>(picture_.rgba.data());
     file.insert(file.end(), p, p + picture_.rgba.size() * 4);
-    write(prefix_ + ".title", file);
+    write(pictures_ + ".title", file);
     return true;
   }
 
   // The title in Spanish, when it is the translation's, and the logo alone for the first page.
   bool translate() {
     if (!spanishTitle(picture_.rgba, picture_.width, picture_.height)) return true;
-    constexpr int kFrom = 40, kUntil = 156;
-    Bytes file{(uint8_t)picture_.width, (uint8_t)(picture_.width >> 8), kUntil - kFrom, 0};
+    const unsigned kFrom = 40 + logoTop(picture_.height), kUntil = kFrom + 116;
+    Bytes file{(uint8_t)picture_.width, (uint8_t)(picture_.width >> 8), 116, 0};
     const auto* p = reinterpret_cast<const uint8_t*>(picture_.rgba.data());
     file.insert(file.end(), p + (size_t)kFrom * picture_.width * 4, p + (size_t)kUntil * picture_.width * 4);
-    write(prefix_ + ".logo", file);
+    write(pictures_ + ".logo", file);
     return true;
   }
 
@@ -204,7 +210,7 @@ class Stage {
     powerOn();
     for (int f = 0; f < frames; ++f) {
       if (!host_.keepGoing()) return false;
-      if (f % 50 == 0) progress(f * 100 / frames);
+      if (f % 20 == 0) progress(done(f));
       if (!side_.empty()) {
         host_.run(0);
       } else if (up < 0 && f >= kMoonFrom && f < kMoonUntil && f % 10 == 0) {
@@ -218,13 +224,22 @@ class Stage {
         }
         if (!side_.empty()) {
           const auto* p = reinterpret_cast<const uint8_t*>(side_.data());
-          write(prefix_ + ".side", Bytes(p, p + side_.size() * 4));
+          write(pictures_ + ".side", Bytes(p, p + side_.size() * 4));
         }
       } else {
         host_.run(0);
       }
     }
+    before_ += frames;
     return true;
+  }
+
+  int done(int frame) const { return std::min(99, (before_ + frame) * 100 / all_); }
+
+  bool known(const std::string& path) const {
+    FILE* f = pictures_.empty() ? nullptr : std::fopen(path.c_str(), "rb");
+    if (f) std::fclose(f);
+    return f != nullptr;
   }
 
   // Whether the middle of the moon is yellow already.
@@ -237,7 +252,7 @@ class Stage {
 
   void readSide() {
     Bytes file;
-    if (!side_.empty() || !read(prefix_ + ".side", file) || file.size() != (size_t)kSideW * kSideH * 4) return;
+    if (!side_.empty() || !read(pictures_ + ".side", file) || file.size() != (size_t)kSideW * kSideH * 4) return;
     side_.resize((size_t)kSideW * kSideH);
     std::copy(file.begin(), file.end(), reinterpret_cast<uint8_t*>(side_.data()));
   }
@@ -265,7 +280,8 @@ class Stage {
   }
 
   Host host_;
-  std::string prefix_;
+  std::string prefix_, pictures_;
+  int before_ = 0, all_ = 1;  // frames of the preparation, for its progress
   Bytes room_, game_, wram_, sram_;
   Picture picture_;
   std::vector<uint32_t> side_;

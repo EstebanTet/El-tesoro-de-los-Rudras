@@ -22,7 +22,7 @@ japonesa. La portada y los temas se generan en tu consola a partir de ella.
 - **El menú del juego, siempre a la vista** en el panel y sin spoilers: el grupo con su retrato (original o retocado: se cambia al tocarlo), nombre, clase, vida, atributos, ataque, defensa y equipo; el dinero y los días pasados; los objetos y los mantras, con lo que hace cada uno.
 - **Combate** en el panel: vida de cada enemigo, su punto débil y cuáles de tus mantras le hacen más daño. Se abre solo al empezar la pelea.
 - **Se juega con el dedo o con mando**, sin botones dibujados en pantalla: tocas un sitio y el personaje va hasta allí;
-  tocas a alguien y le habla; tocas una opción, un enemigo o una letra y la elige.
+  tocas a alguien y le habla; tocas una opción o un enemigo y lo elige. El teclado del juego se toca como el de un móvil.
 - **Las pantallas se cambian como cartas**: desliza hacia arriba por el lateral derecho para traer el panel a la pantalla del juego.
 - **Menú de combate táctil** en el panel: atacar, mantras, objetos, defender y a quién. Se puede mezclar con los botones.
 - **Usar objetos** desde el panel, sin abrir el menú del juego.
@@ -50,8 +50,8 @@ japonesa. La portada y los temas se generan en tu consola a partir de ella.
 2. Pon en una carpeta la ROM japonesa sin modificar (CRC32 `5D8CB7AC`).
 3. Para jugar traducido, añade a esa carpeta el parche `.ips` o `.bps`. Su nombre debe contener
    `rudra`. No hace falta aplicarlo.
-   Si quieres ver la carátula mientras se prepara la portada, añade también su imagen (`.jpg`, `.png` o `.webp`)
-   con el nombre `caratula`. La aplicación no la incluye.
+   Si quieres ver la carátula al abrir, añade también su imagen (`.jpg`, `.png` o `.webp`), con el nombre
+   `caratula` si hay más imágenes en la carpeta. La aplicación no la incluye.
 4. Abre la aplicación y elige esa carpeta. Encuentra el juego aunque el archivo tenga otro nombre.
    La primera vez, la portada tarda un poco en prepararse.
 
@@ -74,18 +74,19 @@ Si tenías la versión anterior, llamada Hihou, instala esta encima: conserva pa
 | Dejar el dedo sobre una opción | Botón Y (copiar un mantra) |
 | Deslizar dentro de un menú | Pasar de página o cambiar un valor |
 | Tocar durante un diálogo | Seguir |
-| Botón flotante ≡ | Menú del juego; dentro de uno, atrás. Mantenido: menú de pausa |
+| Botón flotante ≡, en los mapas | Menú del juego. Mantenido: menú de pausa |
+| Casilla con la flecha, en los menús | Atrás. Mantenida: menú de pausa |
 | Deslizar por el lateral derecho | Arriba: el panel viene a la pantalla del juego. Abajo: vuelve |
 
 ## Una o dos pantallas
 
 - **Dos pantallas** (AYN Thor y similares): el juego arriba y el panel abajo. Al deslizar se intercambian, y el juego se sigue tocando abajo.
-- **Una pantalla en vertical**: el juego arriba; debajo, el panel.
-- **Una pantalla en horizontal**: el juego a pantalla completa; el panel ocupa su lugar al deslizar por el lateral derecho.
+- **Una pantalla**: se abre en horizontal, con el juego a pantalla completa; el panel ocupa su lugar al deslizar por el lateral derecho. En
+  *Ajustes → General* se puede cambiar a vertical, con el juego arriba y el panel debajo.
 
 Los mapas en 16:9 funcionan con la pantalla en horizontal, tengas una o dos.
 
-El botón flotante se esconde al usar un mando, y su opacidad se cambia en *Comodidades*. Allí también se puede desactivar la animación del cambio de pantallas.
+Los botones flotantes se esconden al usar un mando, y su opacidad se cambia en *Comodidades*. Allí también se puede desactivar la animación del cambio de pantallas.
 
 ## Qué se ha probado
 

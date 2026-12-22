@@ -7,7 +7,7 @@ import java.io.File
 import java.io.InputStream
 
 /**
- * The box art, for the wait while the title screen is made. The app has none: it is an image
+ * The box art, shown on opening the game, while the title screen is made. The app has none: it is an image
  * that the player keeps in the folder of the ROM.
  */
 class CoverArt(context: Context) {
@@ -39,9 +39,11 @@ class CoverArt(context: Context) {
         private val IMAGES = setOf("jpg", "jpeg", "png", "webp")
         private val NAMES = listOf("rudra", "caratula", "carátula", "portada", "cover")
 
+        fun isImage(name: String) = RomFile.extension(name) in IMAGES
+
         /** How much [name] looks like the box art of this game: 0 the most, null not at all. */
         fun rank(name: String): Int? {
-            if (RomFile.extension(name) !in IMAGES) return null
+            if (!isImage(name)) return null
             return NAMES.indexOfFirst { name.lowercase().contains(it) }.takeIf { it >= 0 }
         }
     }

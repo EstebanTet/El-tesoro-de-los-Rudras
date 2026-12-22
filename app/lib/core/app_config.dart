@@ -145,7 +145,7 @@ class AppConfig {
         'romFolderLabel': romFolderLabel,
         'autoShowBottom': autoShowBottom,
         'panelDisplayId': panelDisplayId,
-        'phoneLayout': phoneLayout.name,
+        'oneScreen': phoneLayout.name,
         'fastForwardSound': fastForwardSound.name,
         'raUser': raUser,
         'raApiKey': raApiKey,
@@ -171,8 +171,9 @@ class AppConfig {
       // display.
       panelDisplayId: (j['panelDisplayId'] as num?)?.toInt() ??
           (j['swapScreens'] == true ? mainDisplay : d.panelDisplayId),
+      // Up to 1.3.0 this was 'phoneLayout', and upright unless changed.
       phoneLayout: PhoneLayout.values.firstWhere(
-          (m) => m.name == j['phoneLayout'],
+          (m) => m.name == j['oneScreen'],
           orElse: () => d.phoneLayout),
       fastForwardSound: FastForwardSound.values.firstWhere(
           (m) => m.name == j['fastForwardSound'],

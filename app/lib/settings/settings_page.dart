@@ -5,7 +5,7 @@ import '../core/app_config.dart';
 import '../core/display_bridge.dart';
 import '../i18n/app_translations.dart';
 import '../ui/app_theme.dart';
-import '../ui/single_screen_notice.dart';
+import '../ui/phone_layout_choice.dart';
 import 'ra_emulator_login_card.dart';
 import 'ra_login.dart';
 import 'backup_section.dart';

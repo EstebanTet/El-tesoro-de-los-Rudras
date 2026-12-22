@@ -21,8 +21,6 @@ const Map<String, String> enUS = {
   'bottom_phone_panel': "Show the game's panel",
   'bottom_phone_panel_desc': "Under the game.",
   'bottom_phone_panel_sideways': "Swipe up along the right side to see it; down brings the game back.",
-  'single_screen_title': 'One screen',
-  'single_screen_body': "It is made for handhelds with two screens, but it also works on a phone. How do you want to play?\n\nUpright: the game on top and its panel (map, items…) below, like a dual-screen handheld.\nSideways: the game fills the screen; swipe up along the right side to see the panel and down to go back.\n\nYou play by touching the picture or with a gamepad. You can change this later in Settings → General.",
   'phone_layout': "Phone layout",
   'phone_layout_portrait': "Upright",
   'phone_layout_landscape': "Sideways",

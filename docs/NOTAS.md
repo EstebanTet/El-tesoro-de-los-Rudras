@@ -126,7 +126,10 @@ leída). MD5 de nuestra ROM española: `b4af6c70b31b64723ac5971253ded204`. Falta
   nombres, que se usa como sala: `$9B` silencia y `$44, tema, $FF18` lo hace sonar.
 - Tema activo: `$7E0084`. Temas `$01` a `$40`, sin `$1D` ni `$2E`. No se sabe qué título de la banda
   sonora corresponde a cada número.
-- La portada es el fotograma 8700 de la introducción. Prepararla cuesta 32 s en un PC; luego se guarda.
+- La portada es el fotograma 8200 de la introducción (ya está completa en el 8100). Prepararla sin dibujar lo que no se ve
+  (`dsnes_blind`) cuesta 13 s en un PC en vez de 30, con la misma imagen; luego se guarda en `cache/rudra-titles`, para todas
+  las versiones de la app. La sala, que es un estado del núcleo, se rehace en cada versión.
+- La carátula se ve al menos 3 s al abrir, sin música.
 - Al salir de la sala se recupera la partida: 120 fotogramas después la imagen es idéntica.
 
 El logo en español (`cpp/title_logo.h`) deja «Rudras» y compone «El Tesoro de los» con las letras rojas de «Treasure
@@ -244,7 +247,7 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Guardado automático: tres archivos por turnos, al cambiar de mapa si pasó un minuto o cada cuatro.
 
 ### Jugar con el dedo (`touch_play.h`)
-- Convierte toques en botones, sin tocar la RAM. Las normas de paso están en `$7F8400` + los tiles de la capa (`+$19` de su
+- Convierte toques en botones, sin tocar la RAM salvo en el teclado. Las normas de paso están en `$7F8400` + los tiles de la capa (`+$19` de su
   ficha) + bloque × 2, 16 bits. En interiores, `$0200` se entra hacia la derecha, `$0100` hacia la izquierda, `$0400` hacia
   arriba, `$0800` hacia abajo, `$4000` puerta; los dos bits bajos son la altura: de 1 a 2 solo se pasa por una casilla con 0.
   En el mundo, `$0001` se pisa a pie (salvo con `$0020`) y `$8000` es una entrada.
@@ -254,7 +257,10 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   desde el bloque en el que se está entrando.
 - Los cursores se reconocen por sus sprites: la mano son los caracteres 176 y 192 (al revés cuando señala a un enemigo), el
   marco de los teclados el 184, y las flechas de página el 186 y el 202. La mano se lleva paso a paso hacia el dedo; si un
-  paso no acerca, se deshace. En combate parpadea: se recuerda 14 fotogramas.
+  paso no acerca, se deshace. En combate parpadea: se recuerda 14 fotogramas. Si hay dos manos, manda la última de la lista
+  de sprites: la otra es de la ventana de debajo.
+- Teclado (nombres y mantras, igual en los dos idiomas): `$0BBD` es la tecla y `$0BBE` vale 1 en las opciones de la derecha.
+  El cursor se deja junto a la tecla y se empuja una vez, para que el juego lo dibuje, y luego A. Los toques hacen cola.
 - Kotlin: `GamePicture` (imagen, toques y botón flotante), `EdgeSwipe` (deslizar por el lateral) y `CardDeal` (la baraja).
   Con dos pantallas, `BottomScreenController.raise` lleva el panel a la ventana del juego y pone el juego en la de abajo.
 

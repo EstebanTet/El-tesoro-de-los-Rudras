@@ -1,65 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:get_storage/get_storage.dart';
 
 import '../core/app_config.dart';
 import '../core/display_bridge.dart';
 import '../core/settings_service.dart';
 import 'app_theme.dart';
-
-/// get_storage key set once the notice has been answered.
-const singleScreenNoticeKey = 'singleScreenNoticeShown';
-
-/// True when the notice should show: one screen and not seen yet. An empty
-/// display list means the platform answered nothing (tests): no notice.
-bool shouldShowSingleScreenNotice(List<DisplayInfo> displays, bool seen) =>
-    !seen && displays.isNotEmpty && displays.every((d) => d.isDefault);
-
-/// On a phone with one screen, says once what works there and asks how to
-/// play: upright (game on top, panel and controller below) or sideways.
-Future<void> maybeShowSingleScreenNotice({GetStorage? box}) async {
-  final store = box ?? GetStorage();
-  final display = Get.find<DisplayBridge>();
-  await display.refresh();
-  final seen = store.read<bool>(singleScreenNoticeKey) ?? false;
-  if (!shouldShowSingleScreenNotice(display.displays, seen)) return;
-  final choice = await Get.dialog<PhoneLayout>(
-    const SingleScreenNotice(),
-    barrierDismissible: false,
-  );
-  await store.write(singleScreenNoticeKey, true);
-  if (choice != null) {
-    final settings = Get.find<SettingsService>();
-    await settings.update(settings.config.value.copyWith(phoneLayout: choice));
-  }
-}
-
-class SingleScreenNotice extends StatelessWidget {
-  const SingleScreenNotice({super.key});
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    icon: Icon(Icons.smartphone_rounded, color: Snes.lavender, size: 36),
-    title: Text('single_screen_title'.tr),
-    content: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 560),
-      child: SingleChildScrollView(child: Text('single_screen_body'.tr)),
-    ),
-    actionsOverflowButtonSpacing: 8,
-    actions: [
-      OutlinedButton.icon(
-        onPressed: () => Get.back(result: PhoneLayout.portrait),
-        icon: const Icon(Icons.stay_current_portrait_rounded),
-        label: Text('phone_layout_portrait'.tr),
-      ),
-      FilledButton.icon(
-        onPressed: () => Get.back(result: PhoneLayout.landscape),
-        icon: const Icon(Icons.stay_current_landscape_rounded),
-        label: Text('phone_layout_landscape'.tr),
-      ),
-    ],
-  );
-}
 
 /// Settings → General: how a phone with one screen shows a game. On a
 /// dual-screen handheld it stays visible but disabled, and says why.

@@ -301,13 +301,16 @@ extern "C" void dsnes_touch_view(rudra::TouchView* v) {
       arrow[0] = o.x + 4;
       arrow[1] = o.y + 4;
     }
-    if (v->cursor == 1 || v->cursor == 3) continue;
     if (o.character == 176 && i < 127 && ppufast.objects[i + 1].character == 192) {
+      // Those of the windows below stay; the one that moves comes after them. Pressed, it
+      // is drawn twice, a little apart.
+      if (v->cursor == 3 || (v->cursor == 1 && abs(o.x + 16 - v->x) < 9 && abs(o.y + 5 - v->y) < 9)) continue;
       v->cursor = 1;
       v->x = o.x + 16;
       v->y = o.y + 5;
       continue;
     }
+    if (v->cursor == 1 || v->cursor == 3) continue;
     if (o.character == 192 && i < 127 && ppufast.objects[i + 1].character == 176) {  // the other way
       v->cursor = 3;
       v->x = o.x;
@@ -320,6 +323,8 @@ extern "C" void dsnes_touch_view(rudra::TouchView* v) {
       v->y = o.y + 8;
     }
   }
+  v->wide = ppufast.latch.hires ? 2 : 1;
+  v->pixels = ppufast.output + 7 * 1024;
   if (v->cursor == 1) {
     // Letters are light and the windows, deep blue.
     const int wide = ppufast.latch.hires ? 2 : 1;
@@ -410,3 +415,6 @@ extern "C" bool dsnes_wide_map(int side, uint32_t* left, uint32_t* right) {
 extern "C" bool dsnes_wide_map_check(int side, int edge, uint32_t* left, uint32_t* right) {
   return draw(side, edge, left, right);
 }
+
+// Frames that nobody sees or hears: without drawing them they take much less.
+extern "C" void dsnes_blind(bool on) { SuperFamicom::system.runAhead = on; }

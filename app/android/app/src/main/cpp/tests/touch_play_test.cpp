@@ -107,5 +107,30 @@ int main() {
     }
     assert(a.view.y == 78 && pressed == (longer ? TouchPlay::kY : TouchPlay::kA));
   }
+  {  // the keyboard: L, O, A and the first option typed without waiting, each at one push
+    Room a;
+    a.view = {};
+    a.view.cursor = 2, a.view.x = 30, a.view.y = 62;
+    a.wram[0xbbd] = 0x80;
+    const int fingers[4][2] = {{44, 76}, {96, 80}, {30, 60}, {210, 46}};
+    std::vector<int> typed;
+    uint32_t last = 0;
+    int pushes = 0;
+    for (int i = 0; i < 120; ++i) {
+      if (i < 12 && i % 3 == 0) a.play.down(fingers[i / 3][0], fingers[i / 3][1]);
+      if (i < 12 && i % 3 == 1) a.play.up();
+      const uint32_t b = a.play.step(a.view, a.wram, false), fresh = b & ~last;
+      uint8_t& key = a.wram[0xbbd];
+      if (fresh & 0xf0) ++pushes;
+      if (fresh & TouchPlay::kRight) ++key;
+      if (fresh & TouchPlay::kLeft) --key;
+      if (fresh & TouchPlay::kUp) --key;
+      if (a.wram[0xbbe]) a.view.cursor = 1, a.view.x = 200, a.view.y = 46 + 16 * key;
+      else a.view.cursor = 2, a.view.x = 30 + 16 * ((key - 0x80) % 5), a.view.y = 62 + 16 * ((key - 0x80) / 5);
+      if (fresh & TouchPlay::kA) typed.push_back(a.wram[0xbbe] << 8 | key);
+      last = b;
+    }
+    assert((typed == std::vector<int>{0x86, 0x89, 0x80, 0x100}) && pushes <= 4);
+  }
   std::puts("ok");
 }

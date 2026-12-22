@@ -9,9 +9,13 @@ namespace rudra {
 
 inline int logoRed(uint32_t c) { return (c & 0xff) - ((c >> 8 & 0xff) + (c >> 16 & 0xff)) / 2; }
 
-// RGBA picture, `width` 256 (or a multiple) and rows as the game's. False if the red letters
+// Rows of the picture above the 216 that the places here count from.
+inline unsigned logoTop(unsigned height) { return height > 216 ? (height - 216) / 2 : 0; }
+
+// RGBA picture, `width` 256 (or a multiple) and 216 rows or more. False if the red letters
 // are not there. Works while they fade in: only what is on the picture is used.
-inline bool spanishTitle(std::vector<uint32_t>& p, unsigned width, unsigned height, unsigned top = 0) {
+inline bool spanishTitle(std::vector<uint32_t>& p, unsigned width, unsigned height) {
+  const unsigned top = logoTop(height);
   const unsigned s = width / 256;
   if (!s || width % 256 || height < top + 124 || p.size() < (size_t)width * height) return false;
   const auto at = [&](int x, int y) -> uint32_t& { return p[(size_t)(y + top) * width + x * s]; };

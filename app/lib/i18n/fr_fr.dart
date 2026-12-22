@@ -21,8 +21,6 @@ const Map<String, String> frFR = {
   'bottom_phone_panel': "Afficher le panneau du jeu",
   'bottom_phone_panel_desc': "Sous le jeu.",
   'bottom_phone_panel_sideways': "Glissez vers le haut sur le côté droit pour le voir ; vers le bas, le jeu revient.",
-  'single_screen_title': 'Un seul écran',
-  'single_screen_body': "Il est conçu pour les consoles à deux écrans, mais il fonctionne aussi sur un téléphone. Comment voulez-vous jouer ?\n\nVertical : le jeu en haut et son panneau (carte, objets…) en dessous, comme une console à deux écrans.\nHorizontal : le jeu occupe l'écran ; glissez vers le haut sur le côté droit pour voir le panneau et vers le bas pour revenir.\n\nOn joue en touchant l'image ou avec une manette. Vous pourrez changer cela dans Réglages → Général.",
   'phone_layout': "Disposition sur téléphone",
   'phone_layout_portrait': "Vertical",
   'phone_layout_landscape': "Horizontal",

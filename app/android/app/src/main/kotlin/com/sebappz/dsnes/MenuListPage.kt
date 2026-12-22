@@ -12,7 +12,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-/** A list over the pause menu (cheats, languages): up / down moves, A picks, B goes back. */
+/** A list over the pause menu (cheats, languages): up / down moves, A picks, B or the arrow goes back. */
 class MenuListPage(context: Context) : FrameLayout(context) {
     /** [checked] null: something to do, not a choice. */
     class Item(val label: String, val checked: Boolean?)
@@ -24,6 +24,7 @@ class MenuListPage(context: Context) : FrameLayout(context) {
     private var items: () -> List<Item> = { emptyList() }
     private var onPick: (Int) -> Unit = {}
     private var index = 0
+    private var before = 0
 
     val isOpen get() = visibility == VISIBLE
 
@@ -38,11 +39,22 @@ class MenuListPage(context: Context) : FrameLayout(context) {
             setPadding(p, p, p, p)
             addView(title)
             addView(note)
-            addView(ScrollView(context).apply { addView(list) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(12f) })
+            addView(ScrollView(context).apply {
+                // The last ones can be scrolled clear of the arrow.
+                clipToPadding = false
+                setPadding(0, 0, 0, dp(BackBox.HEIGHT))
+                addView(list)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(12f) })
         }
         addView(card, LayoutParams(dp(480f), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER).apply {
             topMargin = dp(16f)
             bottomMargin = dp(16f)
+        })
+        addView(FrameLayout(context).apply {
+            addView(BackBox(context) { close() }, LayoutParams(dp(BackBox.WIDTH), dp(BackBox.HEIGHT), Gravity.BOTTOM or Gravity.END))
+        }, LayoutParams(dp(480f - 40f), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER).apply {
+            topMargin = dp(16f)
+            bottomMargin = dp(16f + 20f)
         })
     }
 
@@ -65,6 +77,7 @@ class MenuListPage(context: Context) : FrameLayout(context) {
             val row = text(17f, TEXT).apply {
                 setPadding(dp(18f), dp(8f), dp(18f), dp(8f))
                 setOnClickListener { index = i; activate() }
+                lightAtOnce({ before = index; index = i; refresh() }) { index = before; refresh() }
             }
             rows += row
             list.addView(row)
@@ -101,7 +114,7 @@ class MenuListPage(context: Context) : FrameLayout(context) {
             false -> "○  ${item.label}"
         }
         row.background = if (i == index) GameStyle.row(context) else null
-        row.setTextColor(if (i == index) Color.WHITE else if (item.checked == true) GameStyle.GOLD else TEXT)
+        row.setTextColor(if (item.checked == true || (i == index && item.checked == null)) GameStyle.GOLD else if (i == index) Color.WHITE else TEXT)
     }
 
     private companion object {

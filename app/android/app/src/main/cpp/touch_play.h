@@ -5,6 +5,9 @@
 //                  is followed.
 //   With a cursor  (menus, shops, names, battle) takes the game's own cursor to what is touched
 //                  and presses A, or Y with a long touch. A swipe is a push of the pad that way.
+//   Its keyboard   (names and mantras) types each key at once, however fast they come: the
+//                  cursor jumps there. $7E0BBD is the key, or the option at the right with
+//                  $7E0BBE at 1.
 //   Anything else  A: goes on with what is being said.
 //
 // Blocks, 16 bits each: $7F8400 + tiles of the layer + block * 2.
@@ -41,6 +44,8 @@ struct TouchView {
   int x = 0, y = 0;    // what the cursor points at
   int arrows[2][2] = {{-99, -99}, {-99, -99}};  // those that turn the page: left and right
   uint8_t ink[256] = {};  // columns with something written, in the line of the cursor
+  const uint32_t* pixels = nullptr;  // the picture, 1024 a line; `wide` points for each pixel
+  int wide = 1;
 };
 
 class TouchPlay {
@@ -56,28 +61,30 @@ class TouchPlay {
   bool walking() const { return mode_ == Mode::kWalk; }
 
   // Buttons for this frame.
-  uint32_t step(const TouchView& now, const uint8_t* wram, bool fighting) {
+  uint32_t step(const TouchView& now, uint8_t* wram, bool fighting) {
     if (now.cursor) blink_ = kBlink, cursor_ = now;
     else if (blink_ > 0 && !now.map) --blink_;
     else blink_ = 0;
     const TouchView& v = blink_ > 0 ? cursor_ : now;  // in battle the hand comes and goes
     if (finger_) ++held_;
     watch(wram);
+    keyboard(v, wram);
     if (menu_) {
       menu_ = false;
+      typed_.clear();
       stop();
       return press(v.map ? kX : kB);
     }
     if (fresh_) {
       fresh_ = false;
-      stop();
+      if (mode_ != Mode::kType) stop();
       touched_ = v.cursor ? What::kCursor : v.map ? What::kMap : What::kRest;
       if (touched_ == What::kMap) plan(v, wram, now_);
       if (touched_ == What::kRest) press(kA);
     }
     if (lifted_) {
       lifted_ = false;
-      if (touched_ == What::kCursor && v.cursor) point(v);
+      if (touched_ == What::kCursor && v.cursor && !type(v)) point(v);
       if (touched_ == What::kMap && held_ > kHeld && mode_ == Mode::kWalk) stop();  // it was being followed
       touched_ = What::kNothing;
     } else if (finger_ && touched_ == What::kMap && held_ > kHeld && held_ % 8 == 0 && v.map) {
@@ -88,13 +95,14 @@ class TouchPlay {
     switch (mode_) {
       case Mode::kWalk: return walk(v, wram);
       case Mode::kPoint: return follow(v, wram, fighting);
+      case Mode::kType: return strike(v, wram);
       default: return 0;
     }
   }
 
  private:
   using Cell = std::pair<int, int>;
-  enum class Mode { kNothing, kWalk, kPoint };
+  enum class Mode { kNothing, kWalk, kPoint, kType };
   enum class What { kNothing, kMap, kCursor, kRest };
   static constexpr int kRun = 3;  // blocks from which it is worth running
   static constexpr int kHeld = 24, kSwipe = 24, kBlink = 14, kLong = 30, kWorldScenes = 10;
@@ -261,6 +269,110 @@ class TouchPlay {
     return pad(way_.back()) | (way_.size() >= kRun ? kB : 0);
   }
 
+  // ---- the keyboard ----
+
+  static constexpr int kKey = 0xbbd, kAside = 0xbbe, kRows = 9, kColumns = 10, kSide = 200;
+
+  // Number of each key; 0 where there is none. The same in both languages.
+  static int keyAt(int row, int column) {
+    static constexpr uint8_t keys[kRows][kColumns] = {
+        {0x7b, 0x7c, 0x7d, 0x7e, 0x7f, 0xa6, 0, 0xa7, 0, 0xa8},
+        {0x80, 0x81, 0x82, 0x83, 0x84, 0xa9, 0xaa, 0xab, 0xac, 0xad},
+        {0x85, 0x86, 0x87, 0x88, 0x89, 0xae, 0xaf, 0xb0, 0xb1, 0xb2},
+        {0x8a, 0x8b, 0x8c, 0x8d, 0x8e, 0xb3, 0xb4, 0xb5, 0xb6, 0xb7},
+        {0x8f, 0x90, 0x91, 0x92, 0x93, 0xb8, 0xb9, 0xba, 0xbb, 0xbc},
+        {0x94, 0x95, 0x96, 0x97, 0x98, 0xbd, 0xbe, 0xbf, 0xc0, 0xc1},
+        {0x99, 0x9a, 0x9b, 0x9c, 0x9d, 0xcb, 0, 0xc7, 0, 0x7a},
+        {0x9e, 0, 0x9f, 0, 0xa0, 0xc8, 0, 0xc9, 0, 0xca},
+        {0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6}};
+    return keys[row][column];
+  }
+  static int columnX(int column) { return column < 5 ? 30 + 16 * column : 38 + 16 * column; }
+
+  // Whether the keyboard is on screen, and at which height: its first line is `keys_`.
+  // It is known by the frame, that is where the number of its key says; it stays known with
+  // the hand in the options at the right.
+  void keyboard(const TouchView& v, const uint8_t* wram) {
+    if (v.map) keys_ = 0;
+    if (!v.cursor) return;
+    if (v.cursor == 2 && !wram[kAside]) {
+      for (int r = 0; r < kRows; ++r) {
+        for (int c = 0; c < kColumns; ++c) {
+          if (keyAt(r, c) != wram[kKey] || columnX(c) != v.x) continue;
+          const int first = v.y - 16 * r;
+          if (first == kNames || first == kMantras) keys_ = first;
+        }
+      }
+    } else if (keys_ && !(v.cursor == 1 && wram[kAside] == 1 && v.x == kSide && v.y == keys_ + 16 * wram[kKey])) {
+      if (mode_ != Mode::kType && ++elsewhere_ > 8) keys_ = 0;
+      return;
+    }
+    elsewhere_ = 0;
+  }
+
+  static bool written(const TouchView& v, int x, int y) {
+    if (!v.pixels) return true;
+    for (int j = std::max(0, y - 5); j <= std::min(223, y + 5); ++j) {
+      for (int i = x - 5; i <= x + 5; ++i) if ((v.pixels[j * 1024 + i * v.wide] >> 8 & 255) > 130) return true;
+    }
+    return false;
+  }
+
+  // The key under the finger goes to the queue. False: that is not for the keyboard.
+  bool type(const TouchView& v) {
+    if (!keys_ || elsewhere_) return false;
+    if (std::max(std::abs(now_.first - from_.first), std::abs(now_.second - from_.second)) >= kSwipe) return mode_ == Mode::kType;
+    const int row = (now_.second - keys_ + 8) >> 4;
+    int key = -1;
+    if (now_.first >= kSide - 8) {
+      if (row >= 0 && row < (keys_ == kNames ? 2 : 6)) key = 0x100 + row;
+    } else if (row >= 0 && row < kRows) {
+      int near = 13;
+      for (int c = 0; c < kColumns; ++c) {
+        const int far = std::abs(now_.first - columnX(c));
+        if (far >= near || !keyAt(row, c) || !written(v, columnX(c), keys_ + 16 * row)) continue;
+        near = far;
+        key = row * kColumns + c;
+      }
+    }
+    if (key >= 0 && typed_.size() < 16) typed_.push_back(key);
+    if (!typed_.empty() && mode_ != Mode::kType) stop(), mode_ = Mode::kType, struck_ = 0;
+    return true;
+  }
+
+  // Leaves the cursor beside the key and pushes it there, so that the game draws it; then A.
+  uint32_t strike(const TouchView& v, uint8_t* wram) {
+    if (typed_.empty() || !keys_ || elsewhere_ || !v.cursor) {
+      if (v.cursor || ++struck_ > 40) typed_.clear(), mode_ = Mode::kNothing;
+      return 0;
+    }
+    const int key = typed_.front();
+    const bool aside = key >= 0x100;
+    const int row = aside ? key - 0x100 : key / kColumns, column = key % kColumns;
+    const int number = aside ? row : keyAt(row, column);
+    const bool there = wram[kKey] == number && wram[kAside] == aside && v.x == (aside ? kSide : columnX(column)) && v.y == keys_ + 16 * row;
+    if (!there && struck_ == 0) {
+      struck_ = 1;
+      wram[kAside] = aside;
+      if (aside) {
+        wram[kKey] = row ? row - 1 : 1;
+        return press(row ? kDown : kUp, 3, 3);
+      }
+      int c = column - 1;
+      while (c >= 0 && !keyAt(row, c)) --c;
+      const bool right = c >= 0;
+      if (!right) for (c = 1; !keyAt(row, c);) ++c;
+      wram[kKey] = (uint8_t)keyAt(row, c);
+      return press(right ? kRight : kLeft, 3, 3);
+    }
+    wram[kAside] = aside;
+    wram[kKey] = (uint8_t)number;
+    typed_.erase(typed_.begin());
+    struck_ = 0;
+    if (typed_.empty()) mode_ = Mode::kNothing;
+    return press(kA, 3, 4);
+  }
+
   // ---- the cursor ----
 
   void point(const TouchView& v) {
@@ -313,8 +425,13 @@ class TouchPlay {
     const int page = wram[0xbbd] | wram[0xbbe] << 8;
     if (pushed_ >= 0) {
       const int d = pushed_;
-      pushed_ = -1;
       const bool same = v.x == x_ && v.y == y_;
+      if (same && page == page_ && !fighting) {  // some screens take longer, or miss it
+        if (++waited_ < 8) return 0;
+        if (waited_ == 8) return press(pad(d), 4, rest);
+        if (waited_ < 17) return 0;
+      }
+      pushed_ = -1;
       if (!same && cost(v) < cost_) {
         tried_ = 0;
       } else {
@@ -337,6 +454,7 @@ class TouchPlay {
       y_ = v.y;
       page_ = page;
       pushed_ = d;
+      waited_ = 0;
       return press(pad(d), 4, rest);
     }
     mode_ = Mode::kNothing;
@@ -354,8 +472,11 @@ class TouchPlay {
   uint32_t button_ = 0, turn_ = 0, accept_ = kA;
   std::vector<int> way_;                // directions, the first one last
   std::set<std::pair<int, int>> walls_;  // block and direction where one could not go on
-  int tried_ = 0, pushed_ = -1, pushes_ = 0, x_ = 0, y_ = 0, page_ = 0;
+  int tried_ = 0, pushed_ = -1, pushes_ = 0, waited_ = 0, x_ = 0, y_ = 0, page_ = 0;
   float cost_ = 0;
+  static constexpr int kNames = 46, kMantras = 54;
+  int keys_ = 0, elsewhere_ = 0, struck_ = 0;
+  std::vector<int> typed_;  // row * 10 + column, or $100 + option
   TouchView cursor_;
   int blink_ = 0;
 };

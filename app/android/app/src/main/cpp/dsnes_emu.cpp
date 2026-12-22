@@ -151,8 +151,10 @@ void rewindFrame() {
 
 std::atomic<bool> g_wantTitle{false};
 std::atomic<int> g_wantSong{-1};
+std::atomic<bool> g_hush{false};       // the box art is on screen: no music yet
 std::atomic<int> g_stageSong{-1};      // song playing now, -1 none
 std::atomic<int> g_stageProgress{-1};  // 0..100 while preparing, -1 otherwise
+std::string g_stagePictures;           // where its pictures are, for every version of the app
 std::string g_stagePrefix;             // empty: not Rudra, no stage
 std::unique_ptr<rudra::Stage> g_stage;  // emulation thread only
 bool g_holdPicture = false;             // emulation thread only
@@ -216,6 +218,15 @@ struct TouchEvent { int what; float x, y; };  // 0 down, 1 move, 2 up, 3 the men
 std::mutex g_touchMutex;
 std::vector<TouchEvent> g_touchEvents;    // by g_touchMutex
 rudra::TouchPlay g_touch;                 // emulation thread only
+std::atomic<int> g_place{0};              // what the floating buttons are for: 1 a map, 2 a cursor
+int g_placeSeen = 0, g_placeFor = 0;      // emulation thread only
+
+// The hand blinks in battle, and windows take a moment to open: only what stays counts.
+void watchPlace(const rudra::TouchView& v) {
+  const int now = v.cursor ? 2 : v.map ? 1 : 0;
+  if (now != g_placeSeen) g_placeSeen = now, g_placeFor = 0;
+  if (++g_placeFor >= (now ? 3 : 24)) g_place = now;
+}
 uint32_t g_touchButtons = 0;
 int g_touchFrames = 0;                    // frames it still has to be asked
 
@@ -230,6 +241,7 @@ void playTouch(bool fighting) {
   if (g_buttons.load(std::memory_order_relaxed)) {  // whoever holds a pad plays with it
     g_touch.drop();
     g_touchFrames = 0;
+    g_place = 0;
     return;
   }
   for (const auto& e : events) {
@@ -243,11 +255,17 @@ void playTouch(bool fighting) {
     if (e.what == 4) g_touch.drop();
     g_touchFrames = 60 * 60;
   }
-  if (g_touchFrames <= 0) return;
-  --g_touchFrames;
+  static int frame = 0;
   static rudra::TouchView view;
+  if (g_touchFrames <= 0) {
+    if (++frame % 4) return;
+    dsnes_touch_view(&view);
+    return watchPlace(view);
+  }
+  --g_touchFrames;
   dsnes_touch_view(&view);
-  g_touchButtons = g_touch.step(view, dsnes_wram(), fighting);
+  watchPlace(view);
+  g_touchButtons = g_touch.step(view, dsnes_wram_mut(), fighting);
 }
 
 void saveBattery();
@@ -490,6 +508,7 @@ void followGame() {
 }
 
 void dropQueuedSound();
+extern "C" void dsnes_blind(bool on);
 
 void makeStage() {
   rudra::Host host;
@@ -505,7 +524,9 @@ void makeStage() {
     g_stageInput = true;
     g_stageButtons = buttons;
     g_skipOutput = true;
+    dsnes_blind(true);
     retro_run();
+    dsnes_blind(false);
     g_skipOutput = false;
   };
   host.wram = [] { return dsnes_wram_mut(); };
@@ -530,7 +551,7 @@ void makeStage() {
   // "Play" while the title is being prepared goes straight to the game.
   host.keepGoing = [] { return g_running && (g_wantTitle || g_wantSong >= 0); };
   g_stage = std::make_unique<rudra::Stage>(std::move(host));
-  g_stage->setCache(g_stagePrefix);
+  g_stage->setCache(g_stagePrefix, g_stagePictures);
 }
 
 void publishStage() {
@@ -1153,7 +1174,7 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
                picture.data() + (size_t)y * width, width);
   }
   const bool playing = dsnes_rudra_party(), layered = g_pixelFormat == RETRO_PIXEL_FORMAT_XRGB8888;
-  if (!playing) rudra::spanishTitle(picture, width, height, height > 216 ? (height - 216) / 2 : 0);
+  if (!playing) rudra::spanishTitle(picture, width, height);
 #ifdef DSNES_SHADERS
   const bool layers = playing && layered && dsnes_shader::wantsLayers();
 #else
@@ -1201,13 +1222,13 @@ void showPicture(const rudra::Picture& p) {
 void audioSample(int16_t, int16_t) {}
 
 size_t audioSampleBatch(const int16_t* data, size_t frames) {
-  if (!g_audioOk || g_skipOutput || g_mute) return frames;
+  if (!g_audioOk || g_skipOutput || g_mute || g_captureTo) return frames;
   uint32_t w = g_ringWrite.load(std::memory_order_relaxed);
   uint32_t space = kRingFrames - ringFill();
   uint32_t n = std::min<uint32_t>(space, (uint32_t)frames);  // drop on overflow
   // Fast-forward: the game's sound speeds up with it, so it can be made
   // quieter or silent. Silence is still written, it paces the frames.
-  int vol = g_speed > 1 ? g_fastVolume.load(std::memory_order_relaxed) : 100;
+  int vol = g_hush ? 0 : g_speed > 1 ? g_fastVolume.load(std::memory_order_relaxed) : 100;
   for (uint32_t i = 0; i < n; ++i) {
     uint32_t idx = ((w + i) & (kRingFrames - 1)) * 2;
     if (vol >= 100) {
@@ -1481,11 +1502,14 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetWideMaps(JNIEnv*, jclass, jbool
 
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeSetStage(JNIEnv* env, jclass, jstring prefix,
-                                                       jboolean title) {
+                                                       jstring pictures, jboolean title) {
   if (g_running) return;
   const char* c = env->GetStringUTFChars(prefix, nullptr);
   g_stagePrefix = c;
   env->ReleaseStringUTFChars(prefix, c);
+  c = env->GetStringUTFChars(pictures, nullptr);
+  g_stagePictures = c;
+  env->ReleaseStringUTFChars(pictures, c);
   g_wantTitle = title == JNI_TRUE && !g_stagePrefix.empty();
   g_wantSong = -1;
   g_stageSong = -1;
@@ -1574,6 +1598,13 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetButtons(JNIEnv*, jclass, jint m
 }
 
 // A finger on the picture, from 0 to 1 across all of it: see TouchEvent.
+JNIEXPORT void JNICALL
+Java_com_sebappz_dsnes_EmulatorActivity_nativeHush(JNIEnv*, jclass, jboolean on) { g_hush = on == JNI_TRUE; }
+
+// What the floating buttons are for now: 0 nothing, 1 the game's menu, 2 going back.
+JNIEXPORT jint JNICALL
+Java_com_sebappz_dsnes_EmulatorActivity_nativePlace(JNIEnv*, jclass) { return g_place; }
+
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeTouch(JNIEnv*, jclass, jint what, jfloat x, jfloat y) {
   std::lock_guard<std::mutex> lock(g_touchMutex);

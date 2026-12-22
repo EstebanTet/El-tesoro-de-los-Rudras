@@ -69,6 +69,7 @@ class EmulatorActivity : Activity() {
 
         /** One screen (a phone): "portrait" or "landscape"; absent with two
          *  screens. */
+        private const val PICTURES = "rudra-titles"
         const val EXTRA_PHONE_LAYOUT = "phoneLayout"
 
         /** Volume in percent while fast-forwarding (Settings → Emulator):
@@ -129,6 +130,7 @@ class EmulatorActivity : Activity() {
         @JvmStatic private external fun nativeSetButtons(mask: Int)
         /** A finger on the picture: see [GamePicture]. */
         @JvmStatic private external fun nativeTouch(what: Int, x: Float, y: Float)
+        @JvmStatic private external fun nativePlace(): Int
         /** Frames per shown frame: 1 to 3. */
         @JvmStatic private external fun nativeSetSpeed(speed: Int)
         @JvmStatic private external fun nativeSetRewind(on: Boolean)
@@ -141,7 +143,8 @@ class EmulatorActivity : Activity() {
 
         /** Width of the picture with the maps in 16:9 (cpp/dsnes_emu.cpp). */
         private const val WIDE_WIDTH = 344
-        @JvmStatic private external fun nativeSetStage(prefix: String, title: Boolean)
+        @JvmStatic private external fun nativeSetStage(prefix: String, pictures: String, title: Boolean)
+        @JvmStatic private external fun nativeHush(on: Boolean)
         @JvmStatic private external fun nativePlayGame()
         private const val MAX_SPEED = 3
         private const val REQUEST_EXPORT_SAVE = 4301
@@ -601,6 +604,13 @@ class EmulatorActivity : Activity() {
     private fun text(key: String, fallback: String) =
         intent.getBundleExtra(EXTRA_TEXTS)?.getString(key)?.takeIf { it.isNotBlank() } ?: fallback
 
+    private val placeTick = object : Runnable {
+        override fun run() {
+            playing.place = nativePlace()
+            main.postDelayed(this, 100)
+        }
+    }
+
     private val statsTick = object : Runnable {
         override fun run() {
             val s = nativeStats()
@@ -788,32 +798,38 @@ class EmulatorActivity : Activity() {
         applyWideMaps()
         nativeSetMapFile(if (isRudra) mapFile(rom) else "")
         nativeSetAutosavePrefix(File(statesDir, "$stateName.auto").absolutePath)
-        val stage = if (isRudra) stageFiles(rom) else ""
-        nativeSetStage(stage, isRudra)
+        val stage = if (isRudra) stageFiles() else ""
+        val pictures = if (isRudra) File(cacheDir, "$PICTURES/${File(stage).name}").absolutePath else ""
+        nativeHush(isRudra)
+        nativeSetStage(stage, pictures, isRudra)
         if (!nativeStart(rom, saves.absolutePath, system.absolutePath)) {
             // A previous session is still shutting down.
             nativeStop()
-            nativeSetStage(stage, isRudra)
+            nativeSetStage(stage, pictures, isRudra)
             nativeStart(rom, saves.absolutePath, system.absolutePath)
         }
         applyComforts()
         main.post(statsTick)
+        main.post(placeTick)
     }
 
-    /**
-     * Where the title picture and the music room of this ROM are kept. The room is a state
-     * of the core, which another version of the app may not read: old files are dropped.
-     */
     /** Beside the saves of the same language. */
     private fun mapFile(rom: String): String {
         val dir = File(filesDir, "emu/maps").apply { mkdirs() }
         return File(dir, "${File(rom).nameWithoutExtension}.map").absolutePath
     }
 
-    private fun stageFiles(rom: String): String {
+    /**
+     * Where the music room of this ROM is kept. It is a state of the core, which another
+     * version of the app may not read: old ones are dropped. The pictures are for all of them.
+     */
+    private fun stageFiles(): String {
         val version = packageManager.getPackageInfo(packageName, 0).longVersionCode
         val dir = File(cacheDir, "rudra-$version")
-        cacheDir.listFiles { f -> f.name.startsWith("rudra-") && f != dir }?.forEach { it.deleteRecursively() }
+        val pictures = File(cacheDir, PICTURES).apply { mkdirs() }
+        cacheDir.listFiles { f -> f.name.startsWith("rudra-") && f != dir && f != pictures }?.forEach { old ->
+            old.deleteRecursively()
+        }
         dir.mkdirs()
         return File(dir, "%08x".format(EmuNative.crc32 ?: 0L)).absolutePath
     }
@@ -824,16 +840,19 @@ class EmulatorActivity : Activity() {
             val (song, progress, _) = EmuNative.nativeStage()
             start?.showWaiting(
                 if (progress < 0 && song >= 0) null
+                else if (progress < 0) ""
                 else "${text("emu_start_waiting", "Making the title screen from your ROM. Only the first time.")}  ${maxOf(progress, 0)} %",
             )
             musicNote.visibility = if (start == null && song >= 0) View.VISIBLE else View.GONE
-            main.postDelayed(this, 250)
+            nativeHush(start?.covered == true)
+            main.postDelayed(this, 80)
         }
     }
 
     private fun leaveTitle() {
         val view = start ?: return
         start = null
+        nativeHush(false)
         root?.removeView(view)
         nativePlayGame()
         picture.begin()
@@ -888,6 +907,7 @@ class EmulatorActivity : Activity() {
 
     override fun onDestroy() {
         main.removeCallbacks(statsTick)
+        main.removeCallbacks(placeTick)
         main.removeCallbacks(stageTick)
         RaNative.eventListener = null
         unlockBanner?.dispose()

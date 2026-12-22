@@ -21,8 +21,6 @@ const Map<String, String> esES = {
   'bottom_phone_panel': "Mostrar el panel del juego",
   'bottom_phone_panel_desc': "Debajo del juego.",
   'bottom_phone_panel_sideways': "Desliza hacia arriba por el lateral derecho para verlo; hacia abajo, vuelve el juego.",
-  'single_screen_title': 'Una sola pantalla',
-  'single_screen_body': "Está pensado para consolas con dos pantallas, pero también funciona en un teléfono. ¿Cómo quieres jugar?\n\nVertical: el juego arriba y su panel (mapa, objetos…) abajo, como una consola de dos pantallas.\nHorizontal: el juego ocupa la pantalla; desliza el dedo hacia arriba por el lateral derecho para ver el panel y hacia abajo para volver.\n\nSe juega tocando la imagen o con un mando. Puedes cambiarlo después en Ajustes → General.",
   'phone_layout': "Modo en teléfono",
   'phone_layout_portrait': "Vertical",
   'phone_layout_landscape': "Horizontal",

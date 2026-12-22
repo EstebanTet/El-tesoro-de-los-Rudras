@@ -1,7 +1,6 @@
 package com.sebappz.dsnes
 
 import android.content.Context
-import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -50,6 +49,7 @@ class EmulatorMenu(
 
     private val actions = Action.entries.filter { it !in hidden }
     private var index = 0
+    private var before = 0
     var slot = 0
         private set
 
@@ -153,6 +153,7 @@ class EmulatorMenu(
                 val v = dp(8f).toInt()
                 setPadding(h, v, h, v)
                 setOnClickListener { index = actions.indexOf(a); activate() }
+                lightAtOnce({ before = index; index = actions.indexOf(a); refresh() }) { index = before; refresh() }
             }
             rows += row
             card.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -166,7 +167,8 @@ class EmulatorMenu(
             setTextColor(MUTED)
             textSize = 13f
             gravity = Gravity.CENTER
-            setPadding(0, dp(14f).toInt(), 0, 0)
+            val side = dp(BackBox.WIDTH).toInt()  // clear of the arrow
+            setPadding(side, dp(14f).toInt(), side, 0)
         })
 
         // Scrolls on a screen too low for every row, such as a phone on its side.
@@ -174,7 +176,14 @@ class EmulatorMenu(
             isVerticalScrollBarEnabled = false
             addView(card)
         }
-        addView(scroll, LayoutParams(dp(420f).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        // The arrow stays in its corner while the rows scroll.
+        addView(FrameLayout(context).apply {
+            addView(scroll, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(BackBox(context) { onAction(Action.RESUME, slot) }, LayoutParams(dp(BackBox.WIDTH).toInt(), dp(BackBox.HEIGHT).toInt(), Gravity.BOTTOM or Gravity.END).apply {
+                marginEnd = dp(20f).toInt()
+                bottomMargin = dp(20f).toInt()
+            })
+        }, LayoutParams(dp(420f).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
 
         confirm = buildConfirm()
         addView(page, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -218,6 +227,7 @@ class EmulatorMenu(
                 val v = dp(12f).toInt()
                 setPadding(h, v, h, v)
                 setOnClickListener { confirmIndex = i; activate() }
+                lightAtOnce({ confirmIndex = i; refreshConfirm() }) { refreshConfirm() }
             }
             confirmButtons += button
             card.addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -248,7 +258,7 @@ class EmulatorMenu(
         confirmButtons.forEachIndexed { i, button ->
             val selected = i == confirmIndex
             button.background = if (selected) GameStyle.row(context) else null
-            button.setTextColor(if (selected) Color.WHITE else TEXT)
+            button.setTextColor(if (selected) GameStyle.GOLD else TEXT)
         }
     }
 
@@ -336,7 +346,7 @@ class EmulatorMenu(
             row.setTextColor(
                 when {
                     disabled -> if (selected) 0x99FFFFFF.toInt() else 0x80B4B6D6.toInt()
-                    selected -> Color.WHITE
+                    selected -> GameStyle.GOLD
                     else -> TEXT
                 }
             )

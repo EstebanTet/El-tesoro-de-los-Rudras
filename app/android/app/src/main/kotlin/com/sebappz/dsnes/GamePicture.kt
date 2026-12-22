@@ -12,9 +12,10 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 
 /**
- * The game's picture, played with a finger on it (cpp/touch_play.h), and its floating button:
- * a touch opens the game's own menu or goes back out of one; a long one, the pause menu.
- * The button goes away while a gamepad is being used and comes back with a touch.
+ * The game's picture, played with a finger on it (cpp/touch_play.h), and its floating buttons:
+ * on a map, the one that opens the game's own menu; where there is a cursor, an arrow at the
+ * lower right that goes back. Held, either opens the pause menu. They go away while a gamepad
+ * is being used and come back with a touch.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class GamePicture(
@@ -29,12 +30,32 @@ class GamePicture(
         setOnLongClickListener { onPause(); true }
         visibility = GONE
     }
+    private val back = BackBox(context) { onTouch(MENU, 0f, 0f) }.apply {
+        setOnLongClickListener { onPause(); true }
+        visibility = GONE
+    }
+    private var begun = false
+    private var fingers = false
+
+    /** What there is on screen, from nativePlace. */
+    var place = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            showButtons()
+        }
+
+    private fun showButtons() {
+        button.visibility = if (begun && fingers && place == ON_MAP) VISIBLE else GONE
+        back.visibility = if (begun && fingers && place == WITH_CURSOR) VISIBLE else GONE
+    }
 
     /** How much the button shows, in percent; it is always whole while it is touched. */
     var buttonOpacity = 100
         set(value) {
             field = value
             button.rest = value / 100f
+            back.rest = value / 100f
         }
 
     /** Width of the frames in the game's pixels: 256, more with the maps in 16:9. */
@@ -50,15 +71,19 @@ class GamePicture(
     init {
         addView(surface)
         addView(button)
+        addView(back)
     }
 
     /** The game has begun: before, there is nothing to open. */
     fun begin() {
-        button.visibility = if (gamepadConnected()) GONE else VISIBLE
+        begun = true
+        fingers = !gamepadConnected()
+        showButtons()
     }
 
     fun padUsed() {
-        button.visibility = GONE
+        fingers = false
+        showButtons()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -67,6 +92,7 @@ class GamePicture(
         surface.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
         val side = MeasureSpec.makeMeasureSpec(dp(BUTTON), MeasureSpec.EXACTLY)
         button.measure(side, side)
+        back.measure(MeasureSpec.makeMeasureSpec(dp(BackBox.WIDTH), MeasureSpec.EXACTLY), side)
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
@@ -80,6 +106,9 @@ class GamePicture(
         val margin = dp(10f)
         val left = if (x >= side + 2 * margin) (x - side) / 2 else margin
         button.layout(left, h - margin - side, left + side, h - margin)
+        val wide = back.measuredWidth
+        val right = if (x >= wide + 2 * margin) w - (x - wide) / 2 else w - margin
+        back.layout(right - wide, h - margin - side, right, h - margin)
     }
 
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
@@ -103,7 +132,8 @@ class GamePicture(
         val y = event.y
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                button.visibility = VISIBLE
+                fingers = true
+                showButtons()
                 if (x < surface.left || x >= surface.right || y < surface.top || y >= surface.bottom) return false
                 downX = x
                 downY = y
@@ -156,6 +186,8 @@ class GamePicture(
     }
 
     companion object {
+        private const val ON_MAP = 1
+        private const val WITH_CURSOR = 2
         const val DOWN = 0
         const val MOVE = 1
         const val UP = 2

@@ -151,6 +151,7 @@ class LibraryController extends GetxController {
     launching.value = true;
     // One screen (a phone): the layout chosen for it, with the game's panel
     // under the game (portrait) or in its place (landscape).
+    if (display.displays.isEmpty) await display.refresh().timeout(const Duration(seconds: 1), onTimeout: () {});
     final single = display.displays.isNotEmpty && !display.hasSecondaryDisplay;
     final layout = single ? config.phoneLayout : null;
     try {

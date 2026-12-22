@@ -3,6 +3,7 @@ package com.sebappz.dsnes
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
@@ -31,6 +32,12 @@ class StartMenu(
     val page = MenuListPage(context)
     private val buttons = mutableListOf<TextView>()
     private var index = 0
+    private var opened = 0L
+
+    /** The title is not to be seen yet, nor its music heard. */
+    var covered = true
+        private set
+    private var before = 0
 
     /** Shown until the title picture is ready, only the first time. */
     private val waiting = TextView(context).apply {
@@ -95,6 +102,7 @@ class StartMenu(
                 typeface = GameStyle.headingFont(context)
                 setPadding(dp(16f), dp(8f), dp(16f), dp(8f))
                 setOnClickListener { index = i; activate() }
+                lightAtOnce({ before = index; index = i; refresh() }) { index = before; refresh() }
             }
             buttons += button
             line[if (i < first) 0 else if (upright) 1 + (i - first) / 2 else 1].addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -127,12 +135,15 @@ class StartMenu(
 
     /** [message] while the title picture is made; null once it is on screen. */
     fun showWaiting(message: String?) {
-        val shown = if (message == null) GONE else VISIBLE
         waiting.text = message
-        waiting.visibility = shown
-        name.visibility = shown
-        art?.visibility = shown
-        if (message == null) art?.setImageDrawable(null)
+        waiting.visibility = if (message.isNullOrEmpty()) GONE else VISIBLE
+        name.visibility = if (message == null) GONE else VISIBLE
+        val now = SystemClock.uptimeMillis()
+        if (opened == 0L) opened = now
+        // The title may be there at once: the box art is still seen for a moment.
+        covered = message != null || (art != null && now - opened < ART_MS)
+        art?.visibility = if (covered) VISIBLE else GONE
+        if (!covered) art?.setImageDrawable(null)
     }
 
     fun move(delta: Int) {
@@ -154,5 +165,6 @@ class StartMenu(
 
     private companion object {
         const val MUTED = GameStyle.MUTED
+        const val ART_MS = 3000L
     }
 }
