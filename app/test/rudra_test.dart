@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dsnes/i18n/app_translations.dart';
 import 'package:dsnes/profiles/game_profile.dart';
+import 'package:dsnes/profiles/rudra/rudra_bag.dart';
 import 'package:dsnes/profiles/rudra/rudra_battle.dart';
 import 'package:dsnes/profiles/rudra/rudra_map.dart';
 import 'package:dsnes/profiles/rudra/rudra_music.dart';
@@ -42,7 +43,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('999999 Ragu'), findsOneWidget);
       expect(find.text('999 / 999'), findsWidgets);
-      await tester.tap(find.byType(Tab).at(3));
+      await tester.tap(find.byType(Tab).at(2));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('SERE'), findsOneWidget);
@@ -79,6 +80,43 @@ void main() {
     final b = RudraBattle.parse('e\tBrusty\t2\t9\t30\t2\nm\t1\tIG\t1\t10\t1\t0\nm\t2\tTOU\t4\t99\t1\t0\n'
         'm\t3\tIGNA\t1\t10\t2\t1\nm\t4\tIGREI\t1\t26\t4\t1\nm\t5\tIG\t1\t10\t1\t0\n')!;
     expect(b.against(b.enemies.single).map((m) => m.name), ['IGREI', 'IG', 'IGNA']);
+  });
+
+  test('bag: things, what is worn and mantras; a half line is nothing', () {
+    final bag = RudraBag.parse('o\t232\t5\tHierba Medic.\tCura.\nq\t0\t2\tArmad.Pilas\t\nq\t0\t9\tX\t\no\t3\n'
+        'm\t3\tLEF\t0\t20\t2\t0\n');
+    expect(bag.readable, isTrue);
+    expect(bag.items.single.count, 5);
+    expect(bag.items.single.used, isTrue);
+    expect(bag.worn.single.name, 'Armad.Pilas');
+    expect(bag.mantras.single.label, 'LEF');
+    expect(RudraBag.parse('x\n').readable, isFalse);
+    expect(RudraBag.parse(null).items, isEmpty);
+  });
+
+  testWidgets('things carried and worn, with what they do', (tester) async {
+    const channel = MethodChannel('test/bag');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel, (call) async => call.method == 'battle'
+            ? 'o\t1\t2\tAspirade\tUn sable.\no\t232\t5\tHierba Medic.\tRecupera 50 PV.\nq\t0\t0\tEphirade\t\n' : null);
+    final json = jsonDecode(File('assets/profiles/rudra.json').readAsStringSync()) as Map<String, dynamic>;
+    await tester.pumpWidget(GetMaterialApp(
+      translations: AppTranslations(),
+      locale: const Locale('es', 'ES'),
+      home: Scaffold(
+          body: RudraPanel(profile: GameProfile.fromJson(json), values: const {'slot_flags.0': 128}, channel: channel)),
+    ));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    expect(find.textContaining('Ephirade', findRichText: true), findsOneWidget);
+    await tester.tap(find.byType(Tab).at(1));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    expect(find.text('Recupera 50 PV.'), findsOneWidget);
+    expect(find.text('×5'), findsOneWidget);
+    expect(find.text('Equipo sin usar'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('the battle opens by itself and goes back when it ends', (tester) async {

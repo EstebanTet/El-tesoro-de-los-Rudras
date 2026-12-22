@@ -84,6 +84,7 @@ Pendiente: mantras, equipo, enemigos, día, posición Y y mapa actual.
 | Portada y reproductor | Hechos: logo y música salen de la ROM (`cpp/rudra_stage.h`) |
 | Mapas en 16:9 | Hechos (`cpp/wide_map.cpp`). Falta probar combates y zonas posteriores |
 | Mapa del mundo | Hecho (`cpp/map_store.h`, `rudra_map.dart`): pestaña del panel |
+| Objetos, equipo y mantras | Hecho (`cpp/rudra_battle.cpp`, `rudra_bag.dart`): lo que enseña el menú del juego |
 | Combate | Hecho (`cpp/rudra_battle.cpp`, `rudra_battle.dart`): vida, debilidad y mantras útiles |
 | Una pantalla | De DSnes, con la portada adaptada |
 
@@ -151,6 +152,15 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Se guarda por idioma en `files/emu/maps/`. No depende de la partida: al empezar otra sigue explorado.
 - Los mapas se reconocen por tamaño y contenido (hasta un 2 % distinto): las variantes de un mundo comparten lo visto.
 - Al cargar un estado dentro de un sitio, la posición no se sabe hasta salir al mundo.
+
+### Objetos y equipo del panel
+- `$7E0800`: cantidad de cada uno de los 256 objetos; 240 si no hay. Los de usar empiezan en el 232.
+- Equipo en la ficha del personaje: `+$16` arma, `+$17` escudo, `+$18` armadura, `+$19` yelmo, `+$1A` otro.
+  Comprobado cambiándolos y abriendo el menú Equipo.
+- Nombres en español: `$C3:4000`, 13 letras (`.` es espacio y `-` es punto). Descripciones: tabla de 16 bits en
+  `$C0:398B` hacia el banco `$F0`. En la ROM japonesa esa zona está vacía: el panel avisa de que no puede leerlos.
+- Sin localizar: los días pasados, el efecto escrito de cada mantra y qué personaje es cada nombre (`+$01` elige el dibujo).
+- La velocidad del menú sale 2 menos que `+$12` (9 → 7, 73 → 71). No se sabe por qué: el panel enseña la guardada.
 
 ### Combate del panel
 - Enemigos en `$7E0E00`, 128 bytes cada uno, con la misma ficha que los personajes (`$7E0C00`): `+$05` nivel,

@@ -21,8 +21,18 @@ class RudraMantra {
   /// Place in the player's list, from 1.
   final int number;
   final String name;
+  /// The element is 0 when it does no harm.
   final int element, power, cost;
   final bool all;
+
+  String get label => name.isEmpty ? 'rudra_mantra_n'.trParams({'n': '$number'}) : name;
+
+  static List<RudraMantra> parse(String? text) => [
+        for (final f in (text ?? '').split('\n').map((l) => l.split('\t')))
+          if (f[0] == 'm' && f.length == 7)
+            RudraMantra(int.tryParse(f[1]) ?? 0, f[2], int.tryParse(f[3]) ?? 0, int.tryParse(f[4]) ?? 0,
+                int.tryParse(f[5]) ?? 0, f[6] == '1')
+      ];
 }
 
 /// The game keeps an element as a bit, in the order of [rudraOpposites].
@@ -46,14 +56,12 @@ class RudraBattle {
   /// Null out of battle.
   static RudraBattle? parse(String? text) {
     final enemies = <RudraEnemy>[];
-    final mantras = <RudraMantra>[];
     for (final line in (text ?? '').split('\n')) {
       final f = line.split('\t');
       int n(int i) => int.tryParse(f[i]) ?? 0;
       if (f[0] == 'e' && f.length == 6) enemies.add(RudraEnemy(f[1], n(2), n(3), n(4), n(5)));
-      if (f[0] == 'm' && f.length == 7) mantras.add(RudraMantra(n(1), f[2], n(3), n(4), n(5), n(6) == 1));
     }
-    return enemies.isEmpty ? null : RudraBattle(enemies, mantras);
+    return enemies.isEmpty ? null : RudraBattle(enemies, RudraMantra.parse(text));
   }
 
   /// The player's mantras the enemy is weak to, strongest first, each once.
@@ -134,7 +142,7 @@ class _Enemy extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: Snes.panel(),
                     child: Text(
-                      '${m.name.isEmpty ? 'rudra_mantra_n'.trParams({'n': '${m.number}'}) : m.name}'
+                      '${m.label}'
                       '  ${m.cost} ${'rudra_mp'.tr}${m.all ? '  · ${'rudra_all'.tr}' : ''}',
                       style: t.titleSmall,
                     ),

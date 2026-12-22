@@ -1389,7 +1389,7 @@ Java_com_sebappz_dsnes_EmuNative_nativeMap(JNIEnv* env, jclass, jint version) {
   return out;
 }
 
-// The battle of a moment ago (see rudra_battle.cpp); empty out of one. Asking keeps it coming.
+// The bag and the battle of a moment ago (see rudra_battle.cpp); empty with no party. Asking keeps it coming.
 JNIEXPORT jstring JNICALL
 Java_com_sebappz_dsnes_EmuNative_nativeBattle(JNIEnv* env, jclass) {
   if (g_state.load() != 1) return env->NewStringUTF("");

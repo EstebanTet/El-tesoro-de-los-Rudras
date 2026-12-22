@@ -31,7 +31,7 @@ object EmuNative {
     /** The world seen so far: see dsnes_emu.cpp. Null when there is none. */
     @JvmStatic external fun nativeMap(version: Int): ByteArray?
 
-    /** Enemies and useful mantras: see rudra_battle.cpp. Empty out of battle. */
+    /** Things, mantras and enemies: see rudra_battle.cpp. Empty with no party. */
     @JvmStatic external fun nativeBattle(): String
 
     @JvmStatic external fun nativeSetCrop(
