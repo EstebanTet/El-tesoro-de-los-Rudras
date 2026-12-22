@@ -6,9 +6,8 @@ import 'package:get/get.dart';
 import '../profiles/profile_engine.dart';
 
 /// Decides when the panel has been left open with no game: once a game has
-/// run, [delay] in a row without one (the emulator closed, or RetroArch quit
-/// or went back to its menu) means the player is done. Until a game has run
-/// it never fires, so a panel opened by hand (DEV tools) stays up.
+/// run, [delay] in a row without one means the player is done. Until a game
+/// has run it never fires, so a panel opened by hand stays up.
 class PanelIdleRule {
   PanelIdleRule({this.delay = const Duration(seconds: 60)});
 
@@ -49,8 +48,7 @@ class PanelIdleWatch extends GetxService {
   }
 
   void _check() {
-    final hasGame = engine.connected && engine.status.value.hasContent;
-    if (rule.update(hasGame: hasGame, now: DateTime.now())) {
+    if (rule.update(hasGame: engine.hasGame, now: DateTime.now())) {
       channel.invokeMethod('hideSelf');
     }
   }

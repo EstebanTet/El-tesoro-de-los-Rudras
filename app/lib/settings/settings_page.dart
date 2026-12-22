@@ -3,14 +3,9 @@ import 'package:get/get.dart';
 
 import '../core/app_config.dart';
 import '../core/display_bridge.dart';
-import '../core/status_text.dart';
-import '../core/update_service.dart';
 import '../i18n/app_translations.dart';
-import '../library/library_controller.dart';
 import '../ui/app_theme.dart';
 import '../ui/single_screen_notice.dart';
-import '../ui/update_dialog.dart';
-import 'games_sections.dart';
 import 'ra_emulator_login_card.dart';
 import 'ra_login.dart';
 import 'backup_section.dart';
@@ -27,36 +22,13 @@ class _SectionDef {
 
 const _sections = <_SectionDef>[
   _SectionDef('general', Icons.tune_rounded, _SettingsForm()),
-  _SectionDef('emulator', Icons.sports_esports_rounded, _EmulatorSettings()),
-  _SectionDef('library', Icons.folder_rounded, _LibrarySettings()),
-  _SectionDef('supported_games', Icons.star_rounded, SupportedGamesSection()),
-  _SectionDef('request_game', Icons.add_circle_rounded, RequestGameSection()),
+  _SectionDef('game', Icons.folder_rounded, _GameSettings()),
   _SectionDef('controls', Icons.gamepad_rounded, _ControlsSettings()),
   _SectionDef('bottom_screen', Icons.splitscreen_rounded, _BottomScreenCard()),
   _SectionDef('retroachievements', Icons.emoji_events_rounded, _RetroAchievementsSettings()),
-  _SectionDef('retroarch', Icons.videogame_asset_rounded, _RetroArchSettings()),
-  _SectionDef('graphics', Icons.auto_awesome_rounded, _GraphicsGuide()),
-  _SectionDef('dev_viewer', Icons.code_rounded, _DevSettings()),
-  _SectionDef('credits', Icons.favorite_rounded, _Credits()),
+  _SectionDef('graphics', Icons.auto_awesome_rounded, ShaderSettings()),
   _SectionDef('about', Icons.info_rounded, _About()),
 ];
-
-/// Text fields with their Save button: the button goes under the fields
-/// when they would be too narrow to read beside it.
-Widget _fieldsAndSave(List<Widget> fields, Widget save) =>
-    LayoutBuilder(builder: (context, box) {
-      if (box.maxWidth >= 420) {
-        return Row(children: [...fields, const SizedBox(width: 12), save]);
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: fields),
-          const SizedBox(height: 10),
-          save,
-        ],
-      );
-    });
 
 /// Width (logical px) under which Settings works like a phone's: a list of
 /// sections, each opening full width.
@@ -91,31 +63,6 @@ class SettingsPage extends GetView<SettingsController> {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleLarge)
                 : AppTitle(subtitle: 'settings'.tr),
-            actions: phone
-                ? [
-                    if (_fromGame)
-                      IconButton(
-                        tooltip: 'library'.tr,
-                        onPressed: Get.find<LibraryController>().showLibrary,
-                        icon: const Icon(Icons.folder_rounded),
-                      ),
-                    IconButton(
-                      tooltip: 'kofi_tooltip'.tr,
-                      onPressed: Snes.openKofi,
-                      icon: const Icon(Icons.coffee_rounded),
-                    ),
-                    const SizedBox(width: 4),
-                  ]
-                : [
-                    if (_fromGame)
-                      TextButton.icon(
-                        onPressed: Get.find<LibraryController>().showLibrary,
-                        icon: const Icon(Icons.folder_rounded),
-                        label: Text('library'.tr),
-                      ),
-                    const KofiButton(),
-                    const SizedBox(width: 12),
-                  ],
           ),
           body: phone
               ? (open ? _sectionBody(context, def, phone: true) : _phoneList())
@@ -124,10 +71,6 @@ class SettingsPage extends GetView<SettingsController> {
       );
     });
   }
-
-  /// Opened from the title screen: Back returns there, so the library has its own button.
-  bool get _fromGame =>
-      Get.isRegistered<LibraryController>() && Get.find<LibraryController>().backToGame.value;
 
   /// Phone: every section as a full-width row.
   Widget _phoneList() => FocusTraversalGroup(
@@ -311,9 +254,9 @@ class _NavItemState extends State<_NavItem> {
   }
 }
 
-/// Which emulator a tap on a game uses.
-class _EmulatorSettings extends GetView<SettingsController> {
-  const _EmulatorSettings();
+/// The player's ROM, and how the game sounds while it is speeded up.
+class _GameSettings extends GetView<SettingsController> {
+  const _GameSettings();
 
   @override
   Widget build(BuildContext context) {
@@ -323,22 +266,14 @@ class _EmulatorSettings extends GetView<SettingsController> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          RadioGroup<Emulator>(
-            groupValue: config.emulator,
-            onChanged: (e) {
-              if (e != null) controller.setEmulator(e);
-            },
-            child: Column(
-              children: [
-                for (final e in Emulator.values)
-                  RadioListTile<Emulator>(
-                    contentPadding: EdgeInsets.zero,
-                    value: e,
-                    title: Text('emulator_${e.name}'.tr),
-                    subtitle: Text('emulator_${e.name}_desc'.tr),
-                  ),
-              ],
-            ),
+          Text(config.romTreeUri == null
+              ? 'no_folder'.tr
+              : 'rom_folder'.trParams({'path': config.romFolderLabel ?? config.romTreeUri!})),
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            onPressed: controller.pickRomFolder,
+            icon: const Icon(Icons.folder),
+            label: Text(config.romTreeUri == null ? 'choose_folder'.tr : 'change_folder'.tr),
           ),
           const SizedBox(height: 16),
           Container(
@@ -375,42 +310,6 @@ class _EmulatorSettings extends GetView<SettingsController> {
               ],
             ),
           ),
-        ],
-      );
-    });
-  }
-}
-
-class _ConnectionStatus extends GetView<SettingsController> {
-  const _ConnectionStatus();
-
-  @override
-  Widget build(BuildContext context) {
-    return Obx(() {
-      final v = controller.version.value;
-      final s = controller.status.value;
-      final ok = v != null;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Icon(ok ? Icons.link : Icons.link_off,
-                color: ok ? Colors.greenAccent : Colors.redAccent),
-            const SizedBox(width: 8),
-            Expanded(child: Text(connectionLabel(version: v, status: s))),
-          ]),
-          const SizedBox(height: 8),
-          if (ok) ...[
-            Text('retroarch_version'.trParams({'version': v})),
-            if (s.hasContent) ...[
-              Text('game_name'.trParams({'name': s.gameName ?? 'unknown'.tr})),
-              Text('system_name'.trParams({'name': s.system ?? 'unknown'.tr})),
-              Text('crc32_value'
-                  .trParams({'crc': s.crc32Hex ?? 'not_reported'.tr})),
-            ],
-          ] else
-            Text('connection_help'.tr,
-                style: Theme.of(context).textTheme.bodySmall),
         ],
       );
     });
@@ -511,6 +410,12 @@ class _BottomScreenCard extends GetView<SettingsController> {
               ]),
             ),
           ],
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: config.autoShowBottom,
+            onChanged: controller.setAutoShowBottom,
+            title: Text('auto_show_bottom'.tr),
+          ),
           const SizedBox(height: 12),
           Text('display_mode'.tr, style: Theme.of(context).textTheme.labelLarge),
           RadioGroup<DisplayMode>(
@@ -580,54 +485,6 @@ class _SettingsForm extends GetView<SettingsController> {
           const PhoneLayoutChoice(),
           const SizedBox(height: 16),
           const BackupSection(),
-        ],
-      );
-    });
-  }
-}
-
-/// RetroArch's network commands address (RetroArch mode only) and what it
-/// reports, in the RetroArch section.
-class _RetroArchConnection extends GetView<SettingsController> {
-  const _RetroArchConnection();
-
-  @override
-  Widget build(BuildContext context) {
-    return Obx(() {
-      final err = controller.formError.value;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('connection'.tr, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text('connection_desc'.tr, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 12),
-          _fieldsAndSave([
-            Expanded(
-              flex: 3,
-              child: TextField(
-                controller: controller.hostCtrl,
-                decoration: InputDecoration(labelText: 'host'.tr),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 2,
-              child: TextField(
-                controller: controller.portCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: 'port'.tr),
-              ),
-            ),
-          ], FilledButton.tonal(
-              onPressed: controller.saveConnection, child: Text('save'.tr))),
-          if (err != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(err.tr, style: const TextStyle(color: Colors.redAccent)),
-            ),
-          const SizedBox(height: 12),
-          const _ConnectionStatus(),
         ],
       );
     });
@@ -718,102 +575,8 @@ class _Appearance extends GetView<SettingsController> {
   }
 }
 
-class _DevSettings extends GetView<SettingsController> {
-  const _DevSettings();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Obx(() {
-      final c = controller.settings.config.value;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('dev_intro'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
-          const SizedBox(height: 16),
-          _DevCard(
-            icon: Icons.memory_rounded,
-            title: 'dev_ram_viewer'.tr,
-            children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: c.devMode,
-                onChanged: controller.setDevMode,
-                title: Text('dev_mode'.tr),
-                subtitle: Text('dev_mode_desc'.tr),
-              ),
-              const SizedBox(height: 8),
-              AnimatedOpacity(
-                duration: const Duration(milliseconds: 150),
-                opacity: c.devMode ? 1 : 0.4,
-                child: IgnorePointer(
-                  ignoring: !c.devMode,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('dev_hex_range'.tr, style: t.titleSmall),
-                      const SizedBox(height: 4),
-                      Text('dev_hex_range_desc'.tr,
-                          style: t.bodySmall?.copyWith(color: Snes.muted)),
-                      const SizedBox(height: 14),
-                      _fieldsAndSave([
-                        Expanded(
-                          child: TextField(
-                            controller: controller.hexStartCtrl,
-                            decoration: InputDecoration(
-                              labelText: 'hex_start'.tr,
-                              prefixText: '\$',
-                              border: const OutlineInputBorder(),
-                              isDense: true,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: TextField(
-                            controller: controller.hexLengthCtrl,
-                            keyboardType: TextInputType.number,
-                            decoration: InputDecoration(
-                              labelText: 'hex_length'.tr,
-                              border: const OutlineInputBorder(),
-                              isDense: true,
-                            ),
-                          ),
-                        ),
-                      ], FilledButton.tonalIcon(
-                        onPressed: controller.saveHexRange,
-                        icon: const Icon(Icons.save_rounded, size: 18),
-                        label: Text('save'.tr),
-                      )),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _DevCard(
-            icon: Icons.speed_rounded,
-            title: 'emulator'.tr,
-            children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: c.showEmuStats,
-                onChanged: controller.setShowEmuStats,
-                title: Text('emu_stats'.tr),
-                subtitle: Text('emu_stats_desc'.tr),
-              ),
-            ],
-          ),
-        ],
-      );
-    });
-  }
-}
-
-/// Titled group of developer options.
-/// Author, website, source code and donations.
-class _About extends StatelessWidget {
+/// Version, licence and the project this app is made from.
+class _About extends GetView<SettingsController> {
   const _About();
 
   @override
@@ -830,27 +593,19 @@ class _About extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(children: [
-          const ButtonDots(size: 14),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(appName, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-              Text('about_by'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
-            ]),
-          ),
-        ]),
+        Text(appName, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+        Text('about_based'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
+        const SizedBox(height: 4),
+        Obx(() => Text('about_version'.trParams({'version': controller.version.value ?? '…'}),
+            style: t.bodyMedium?.copyWith(color: Snes.muted))),
         const SizedBox(height: 16),
         Text('about_desc'.tr, style: t.bodyMedium),
         const SizedBox(height: 16),
-        const _UpdateCard(),
-        const SizedBox(height: 16),
-        _DevCard(
+        _TitledCard(
           icon: Icons.link_rounded,
           title: 'about_links'.tr,
           children: [
-            link(Icons.language_rounded, 'about_website'.tr, Snes.websiteUrl, 'sebappz.com'),
-            link(Icons.code_rounded, 'about_source'.tr, Snes.repoUrl, 'github.com/zhelon/DSnes'),
+            link(Icons.code_rounded, 'DSnes', Snes.repoUrl, 'about_authors'.tr),
             link(Icons.coffee_rounded, 'about_kofi'.tr, Snes.kofiUrl, 'ko-fi.com/sebappz'),
           ],
         ),
@@ -859,92 +614,8 @@ class _About extends StatelessWidget {
   }
 }
 
-/// People who contributed code to DSnes, with their GitHub page.
-class _Credits extends StatelessWidget {
-  const _Credits();
-
-  /// Name, GitHub user and the key of what they did.
-  static const _contributors = [
-    ('Helder Reis', 'btd1337', 'credits_btd1337'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _DevCard(
-          icon: Icons.code_rounded,
-          title: 'credits_developer'.tr,
-          children: [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.person_rounded, color: Snes.lavender),
-              title: const Text('zhelon - TuGordoBello (Sebappz)'),
-              subtitle: Text('${'credits_developer_desc'.tr}\nsebappz.com',
-                  style: t.bodySmall?.copyWith(color: Snes.muted)),
-              trailing: const Icon(Icons.open_in_new_rounded, size: 20),
-              onTap: () => Snes.open(Snes.websiteUrl),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Text('credits_desc'.tr, style: t.bodyMedium),
-        const SizedBox(height: 16),
-        _DevCard(
-          icon: Icons.groups_rounded,
-          title: 'credits_contributors'.tr,
-          children: [
-            for (final (name, user, work) in _contributors)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.person_rounded, color: Snes.lavender),
-                title: Text('$name (@$user)'),
-                subtitle: Text('${work.tr}\ngithub.com/$user',
-                    style: t.bodySmall?.copyWith(color: Snes.muted)),
-                trailing: const Icon(Icons.open_in_new_rounded, size: 20),
-                onTap: () => Snes.open('https://github.com/$user'),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// Installed version and a manual check for a newer release.
-class _UpdateCard extends StatelessWidget {
-  const _UpdateCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final updates = Get.find<UpdateService>();
-    return _DevCard(
-      icon: UpdateService.enabled ? Icons.system_update_rounded : Icons.info_outline_rounded,
-      title: (UpdateService.enabled ? 'update_check' : 'app_version').tr,
-      children: [
-        Obx(() => ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('update_version'.trParams({'version': updates.current.value ?? '…'})),
-              // App-store builds have no update check: the store updates DSnes.
-              trailing: !UpdateService.enabled
-                  ? null
-                  : updates.checking.value
-                      ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
-                      : FilledButton.tonalIcon(
-                          onPressed: checkForUpdates,
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: Text('update_check'.tr),
-                        ),
-            )),
-      ],
-    );
-  }
-}
-
-class _DevCard extends StatelessWidget {
-  const _DevCard({required this.icon, required this.title, required this.children});
+class _TitledCard extends StatelessWidget {
+  const _TitledCard({required this.icon, required this.title, required this.children});
   final IconData icon;
   final String title;
   final List<Widget> children;
@@ -972,112 +643,6 @@ class _DevCard extends StatelessWidget {
           ),
         ),
       );
-}
-
-class _LibrarySettings extends GetView<SettingsController> {
-  const _LibrarySettings();
-
-  @override
-  Widget build(BuildContext context) {
-    return Obx(() {
-      final c = controller.settings.config.value;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(c.romTreeUri == null
-              ? 'no_folder'.tr
-              : 'rom_folder'.trParams({
-                  'path': c.romFolderPath ?? c.romFolderLabel ?? c.romTreeUri!,
-                })),
-          if (c.romTreeUri != null && c.romFolderPath == null)
-            Text('folder_no_path'.tr,
-                style: const TextStyle(color: Colors.orangeAccent)),
-          const SizedBox(height: 8),
-          FilledButton.tonalIcon(
-            onPressed: controller.pickRomFolder,
-            icon: const Icon(Icons.folder),
-            label: Text(c.romTreeUri == null ? 'choose_folder'.tr : 'change_folder'.tr),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: c.downloadCovers,
-            onChanged: controller.setDownloadCovers,
-            title: Text('download_covers'.tr),
-            subtitle: Text('download_covers_desc'.tr),
-          ),
-        ],
-      );
-    });
-  }
-}
-
-class _RetroArchSettings extends GetView<SettingsController> {
-  const _RetroArchSettings();
-
-  @override
-  Widget build(BuildContext context) {
-    return Obx(() {
-      final c = controller.settings.config.value;
-      final installs = controller.retroArchInstalls;
-      final selected = installs.any((i) => i.package == c.retroarchPackage)
-          ? c.retroarchPackage
-          : (installs.isEmpty ? null : installs.first.package);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (installs.isEmpty)
-            Text('retroarch_not_installed'.tr,
-                style: const TextStyle(color: Colors.orangeAccent))
-          else
-            Row(children: [
-              Text('retroarch_build'.tr),
-              const SizedBox(width: 16),
-              DropdownButton<String>(
-                value: selected,
-                onChanged: (v) => v == null ? null : controller.setRetroArchPackage(v),
-                items: [
-                  for (final i in installs)
-                    DropdownMenuItem(value: i.package, child: Text(i.package)),
-                ],
-              ),
-            ]),
-          Row(children: [
-            Text('core'.tr),
-            const SizedBox(width: 16),
-            DropdownButton<String>(
-              value: AppConfig.knownCores.contains(c.core) ? c.core : null,
-              onChanged: (v) => v == null ? null : controller.setCore(v),
-              items: [
-                for (final core in AppConfig.knownCores)
-                  DropdownMenuItem(value: core, child: Text(core)),
-              ],
-            ),
-          ]),
-          _fieldsAndSave([
-            Expanded(
-              child: TextField(
-                controller: controller.corePathCtrl,
-                decoration: InputDecoration(
-                  labelText: 'core_path'.tr,
-                  helperText: 'core_path_help'.tr,
-                  helperMaxLines: 2,
-                ),
-              ),
-            ),
-          ], FilledButton.tonal(
-              onPressed: controller.saveCorePath, child: Text('save'.tr))),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: c.autoShowBottom,
-            onChanged: controller.setAutoShowBottom,
-            title: Text('auto_show_bottom'.tr),
-          ),
-          const SizedBox(height: 20),
-          const _RetroArchConnection(),
-        ],
-      );
-    });
-  }
 }
 
 class _RetroAchievementsSettings extends GetView<SettingsController> {
@@ -1110,58 +675,6 @@ class _RetroAchievementsSettings extends GetView<SettingsController> {
             child: RaEmulatorLoginCard(login: controller.emulatorLogin),
           );
         }),
-        const SizedBox(height: 16),
-        Theme(
-          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-          child: ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            leading: Icon(Icons.help_outline_rounded, color: Snes.lavender),
-            title: Text('ra_how_to_earn'.tr, style: t.titleSmall),
-            childrenPadding: const EdgeInsets.only(bottom: 8),
-            expandedAlignment: Alignment.topLeft,
-            children: [
-              Text('ra_retroarch_steps'.tr, style: t.bodySmall?.copyWith(color: Snes.muted)),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _GraphicsGuide extends StatelessWidget {
-  const _GraphicsGuide();
-
-  static const _tips = [
-    ('gfx_shaders_title', 'gfx_shaders_body'),
-    ('gfx_integer_title', 'gfx_integer_body'),
-    ('gfx_hd_title', 'gfx_hd_body'),
-    ('gfx_patches_title', 'gfx_patches_body'),
-    ('gfx_msu_title', 'gfx_msu_body'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('gfx_dsnes_title'.tr, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 8),
-        Text('shaders'.tr, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 4),
-        const ShaderSettings(),
-        const Divider(height: 32),
-        Text('gfx_retroarch_title'.tr, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 8),
-        Text('gfx_intro'.tr),
-        for (final (title, body) in _tips)
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            childrenPadding: const EdgeInsets.only(bottom: 12),
-            expandedCrossAxisAlignment: CrossAxisAlignment.start,
-            title: Text(title.tr),
-            children: [Text(body.tr)],
-          ),
       ],
     );
   }
@@ -1182,8 +695,6 @@ class _ControlsSettings extends GetView<SettingsController> {
           icon: const Icon(Icons.sports_esports),
           label: Text('controls_open'.tr),
         ),
-        const SizedBox(height: 8),
-        Text('controls_retroarch_guide'.tr, style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 8),
         Obx(() {
           if (!controller.onPhone) return const SizedBox.shrink();

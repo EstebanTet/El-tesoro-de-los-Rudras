@@ -7,17 +7,12 @@ import 'package:get_storage/get_storage.dart';
 import '../core/app_config.dart';
 import '../core/settings_service.dart' show applyTheme;
 import '../i18n/app_translations.dart';
-import '../profiles/common/dkc_kong_tracker.dart';
+import '../profiles/game_profile.dart';
 import '../profiles/profile_engine.dart';
-import '../profiles/profile_registry.dart';
 import '../ui/app_theme.dart';
 import 'achievements_controller.dart';
 import 'bottom_page.dart';
 import 'panel_idle_watch.dart';
-import 'ram_tools_controller.dart';
-import 'screen_capture_controller.dart';
-import 'tile_icon_controller.dart';
-import 'top_crop_controller.dart';
 
 /// Second FlutterEngine, shown on the bottom display by the native
 /// `BottomScreenController`. It has its own isolate, so GetX, translations
@@ -29,19 +24,10 @@ Future<void> runBottomScreen(List<String> args) async {
   // One screen, upright: the panel sits inside the emulator, under the game.
   final inline = args.length > 1 && args[1] == 'inline';
   Snes.light = config.lightTheme;
-  final registry = await ProfileRegistry.load();
-  final engine = Get.put(ProfileEngine(registry, config), permanent: true);
+  final engine = Get.put(ProfileEngine(await GameProfile.load(), config), permanent: true);
   // Own storage file: the top isolate writes the default container.
-  await GetStorage.init(RamToolsController.storageName);
-  Get.put(RamToolsController(), permanent: true);
   await GetStorage.init(AchievementsController.storageName);
-  final achievements = Get.put(AchievementsController(engine), permanent: true);
-  Get.put(ScreenCaptureController(engine), permanent: true);
-  Get.put(TileIconController(engine), permanent: true);
-  await GetStorage.init(TopCropController.storageName);
-  Get.put(TopCropController(engine, achievements: achievements), permanent: true);
-  await GetStorage.init(DkcKongTracker.storageName);
-  Get.put(DkcKongTracker(engine), permanent: true);
+  Get.put(AchievementsController(engine), permanent: true);
 
   const channel = MethodChannel('com.sebappz.dsnes/bottom');
   channel.setMethodCallHandler((call) async {

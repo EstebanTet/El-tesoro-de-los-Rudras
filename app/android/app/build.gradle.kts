@@ -4,6 +4,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val allAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+
 android {
     namespace = "com.sebappz.dsnes"
     compileSdk = flutter.compileSdkVersion
@@ -27,10 +29,8 @@ android {
         versionName = flutter.versionName
         // In-app emulator: build bsnes for the same ABIs Flutter ships.
         ndk {
-            // App-store builds (-P noUpdater=true) are arm64 only, to stay
-            // small; the GitHub APK keeps all three.
-            abiFilters += if (project.hasProperty("noUpdater")) listOf(project.findProperty("onlyAbi") as String? ?: "arm64-v8a")
-                else listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            // `-P onlyAbi=arm64-v8a` for a small APK for one kind of device.
+            abiFilters += (project.findProperty("onlyAbi") as String?)?.let { listOf(it) } ?: allAbis
         }
     }
 
@@ -41,14 +41,9 @@ android {
         }
     }
 
-    // Builds for app stores (IzzyOnDroid): `-P noUpdater=true` merges a
-    // manifest that removes REQUEST_INSTALL_PACKAGES. Pair it with
-    // --dart-define=DSNES_NO_UPDATER=true (tool/build_store_apk.sh).
-    if (project.hasProperty("noUpdater")) {
-        sourceSets.getByName("release").manifest.srcFile("src/noUpdater/AndroidManifest.xml")
-        // Plugins still bring their other ABIs: keep one only (-P onlyAbi=x86_64 for an emulator).
-        val only = project.findProperty("onlyAbi") as String? ?: "arm64-v8a"
-        packaging.jniLibs.excludes += (listOf("arm64-v8a", "armeabi-v7a", "x86_64") - only).map { "lib/$it/**" }
+    // Plugins still bring their other ABIs: keep the chosen one only.
+    (project.findProperty("onlyAbi") as String?)?.let { only ->
+        packaging.jniLibs.excludes += (allAbis - only).map { "lib/$it/**" }
     }
 
     // A private build with the player's own game inside, never to be shared:

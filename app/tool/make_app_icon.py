@@ -1,6 +1,6 @@
-"""Draws the Hihou icon and writes every Android size and the one inside the app.
+"""Draws the app icon and writes every Android size and the one inside the app.
 
-Run from the app folder: python3 tool/make_hihou_icon.py
+Run from the app folder: python3 tool/make_app_icon.py
 Needs Pillow. An original drawing: a full moon, a tower and a jade.
 """
 from pathlib import Path

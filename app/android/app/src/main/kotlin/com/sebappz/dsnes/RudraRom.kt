@@ -29,9 +29,19 @@ object RudraRom {
     private fun title(rom: ByteArray): String =
         if (rom.size < HEADER + TITLE_LENGTH) "" else String(rom, HEADER, TITLE_LENGTH, Charsets.ISO_8859_1)
 
-    fun isRudra(rom: ByteArray): Boolean = title(withoutCopierHeader(rom)).let {
-        it.startsWith(TITLE_JA) || it.startsWith(TITLE_AGTP)
-    }
+    fun isRudra(rom: ByteArray): Boolean = hasTitle(withoutCopierHeader(rom))
+
+    private fun hasTitle(rom: ByteArray) = title(rom).let { it.startsWith(TITLE_JA) || it.startsWith(TITLE_AGTP) }
+
+    /** How much of a file [isRudraStart] needs. */
+    const val LOOK_BYTES = HEADER + TITLE_LENGTH + COPIER_HEADER
+
+    /** Like [isRudra], from the first [LOOK_BYTES]: there the file's size does not tell of a copier header. */
+    fun isRudraStart(start: ByteArray): Boolean =
+        hasTitle(start) || start.size > COPIER_HEADER && hasTitle(start.copyOfRange(COPIER_HEADER, start.size))
+
+    /** A file the player named after the game, for versions with another title inside. */
+    fun isRudraName(name: String): Boolean = name.lowercase().let { "rudra" in it || "rudora" in it }
 
     fun isJapanese(rom: ByteArray): Boolean = RomPatch.crc32(withoutCopierHeader(rom)) == CRC_JA
 

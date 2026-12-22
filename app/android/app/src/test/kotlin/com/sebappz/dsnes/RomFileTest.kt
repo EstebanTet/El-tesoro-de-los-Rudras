@@ -22,13 +22,23 @@ class RomFileTest {
 
     @Test
     fun findsTheRomInAZip() {
-        assertEquals("Game.SFC", RomFile.nameInZip(zip("readme.txt", "roms/Game.SFC")))
+        assertEquals("Game.SFC", RomFile.lookInZip(zip("readme.txt", "roms/Game.SFC"))?.name)
     }
 
     @Test
     fun aZipWithoutARomHasNoName() {
-        assertNull(RomFile.nameInZip(zip("photo.jpg", "notes.txt")))
-        assertNull(RomFile.nameInZip("not a zip".byteInputStream()))
+        assertNull(RomFile.lookInZip(zip("photo.jpg", "notes.txt")))
+        assertNull(RomFile.lookInZip("not a zip".byteInputStream()))
+    }
+
+    @Test
+    fun tellsTheGameByWhatTheRomSays() {
+        fun rom(title: String, header: Int = 0) =
+            ByteArray(0x20000 + header).also { title.toByteArray().copyInto(it, 0xFFC0 + header) }.inputStream()
+        assertTrue(RomFile.look(null, rom("RUDORA NO HIHOU")).isRudra)
+        assertTrue(RomFile.look(null, rom("RUDRA AGTP", header = 512)).isRudra)
+        assertFalse(RomFile.look(null, rom("ANOTHER GAME")).isRudra)
+        assertFalse(RomFile.look(null, "short".byteInputStream()).isRudra)
     }
 
     @Test

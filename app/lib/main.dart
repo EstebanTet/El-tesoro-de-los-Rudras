@@ -10,21 +10,15 @@ import 'controls/controls_shortcuts.dart';
 import 'controls/touch_layout_page.dart';
 import 'core/display_bridge.dart';
 import 'core/settings_service.dart';
-import 'core/update_service.dart';
 import 'i18n/app_translations.dart';
-import 'library/cover_service.dart';
-import 'library/library_binding.dart';
-import 'library/library_bridge.dart';
+import 'library/home_page.dart';
 import 'library/library_controller.dart';
-import 'library/library_page.dart';
-import 'profiles/profile_registry.dart';
 import 'settings/settings_binding.dart';
 import 'settings/settings_page.dart';
 import 'ui/app_theme.dart';
 import 'ui/single_screen_notice.dart';
-import 'ui/update_dialog.dart';
 
-/// Top screen (main activity): game library, settings.
+/// Top screen (main activity): opens the game; settings.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await GetStorage.init();
@@ -33,14 +27,7 @@ Future<void> main() async {
   await settings.loadSecrets();
   await Get.find<DisplayBridge>().setPanelDisplay(settings.config.value.panelDisplayId);
   Snes.light = settings.config.value.lightTheme;
-  // The library marks compatible games with the same profiles the bottom
-  // screen uses.
-  Get.put(await ProfileRegistry.load(), permanent: true);
-  Get.put(CoverService(), permanent: true);
-  LibraryController.startedWithRom = await const LibraryBridge().hasOpenedRom();
   Get.put(ControlsService(), permanent: true);
-  final updates = Get.put(UpdateService(), permanent: true);
-  updates.loadVersion();
 
   runApp(GetMaterialApp(
     debugShowCheckedModeBanner: false,
@@ -63,7 +50,10 @@ Future<void> main() async {
     ),
     initialRoute: '/',
     getPages: [
-      GetPage(name: '/', page: () => const LibraryPage(), binding: LibraryBinding()),
+      GetPage(
+          name: '/',
+          page: () => const HomePage(),
+          binding: BindingsBuilder.put(LibraryController.new)),
       GetPage(
           name: '/settings', page: () => const SettingsPage(), binding: SettingsBinding()),
       GetPage(
@@ -75,15 +65,8 @@ Future<void> main() async {
     ],
   ));
 
-  // One screen (a phone): say once what works there, then the update check.
-  maybeShowSingleScreenNotice().whenComplete(() {
-    // A newer release on GitHub: say so once per start.
-    if (!UpdateService.enabled) return;
-    updates.check().then((_) {
-      final r = updates.available.value;
-      if (r != null) showUpdateDialog(r);
-    });
-  });
+  // One screen (a phone): say once what works there.
+  maybeShowSingleScreenNotice();
 }
 
 /// Bottom screen entry point, run by the second FlutterEngine that

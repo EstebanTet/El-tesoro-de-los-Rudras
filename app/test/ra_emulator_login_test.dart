@@ -1,14 +1,14 @@
 import 'package:dsnes/bottom/achievements_controller.dart';
 import 'package:dsnes/bottom/achievements_view.dart';
 import 'package:dsnes/core/app_config.dart';
-import 'package:dsnes/core/memory/in_app_emu_source.dart';
+import 'package:dsnes/core/memory/memory_source.dart';
 import 'package:dsnes/core/retroachievements/ra_login_channel.dart';
 import 'package:dsnes/core/retroachievements/ra_login_result.dart';
 import 'package:dsnes/core/retroachievements/ra_login_status.dart';
 import 'package:dsnes/core/retroachievements/ra_models.dart';
 import 'package:dsnes/i18n/app_translations.dart';
 import 'package:dsnes/profiles/profile_engine.dart';
-import 'package:dsnes/profiles/profile_registry.dart';
+import 'package:dsnes/profiles/game_profile.dart';
 import 'package:dsnes/settings/ra_emulator_login_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -144,7 +144,7 @@ void main() {
   });
 
   group('achievements tab', () {
-    late ProfileRegistry registry;
+    late GameProfile profile;
 
     setUpAll(() async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -153,7 +153,7 @@ void main() {
             TestStorageFolder.handler(),
           );
       await GetStorage.init(AchievementsController.storageName);
-      registry = await ProfileRegistry.load();
+      profile = await GameProfile.load();
     });
     tearDown(Get.reset);
 
@@ -161,8 +161,8 @@ void main() {
       WidgetTester tester, {
       required bool loggedIn,
     }) async {
-      final engine = ProfileEngine(registry, const AppConfig());
-      engine.readMethod.value = InAppEmuSource.method;
+      final engine = ProfileEngine(profile, const AppConfig());
+      engine.status.value = const CoreStatus(state: CoreState.playing, gameName: 'Rudra no Hihou');
       final fake = _FakeChannel(const RaLoginResult(ok: true))
         ..loggedIn = loggedIn;
       final c = AchievementsController(engine, loginChannel: fake);

@@ -128,8 +128,8 @@ class EmulatorMenu(
             Action.CHEATS to t("emu_menu_cheats", "Cheats"),
             Action.LANGUAGE to t("emu_menu_language", "Language"),
             Action.RESET to t("emu_menu_reset", "Restart game"),
-            Action.EXIT to t("emu_menu_exit", "Exit to library"),
-            Action.QUIT to t("emu_menu_quit", "Quit DSnes"),
+            Action.EXIT to t("emu_menu_exit", "Back to start"),
+            Action.QUIT to t("emu_menu_quit", "Close the game"),
         )
         actions.forEach { a ->
             val row = TextView(context).apply {
@@ -180,7 +180,7 @@ class EmulatorMenu(
             setPadding(p, p, p, p)
         }
         card.addView(TextView(context).apply {
-            text = t("emu_quit_title", "Quit DSnes?")
+            text = t("emu_quit_title", "Close the game?")
             setTextColor(TEXT)
             textSize = 22f
             typeface = Typeface.DEFAULT_BOLD

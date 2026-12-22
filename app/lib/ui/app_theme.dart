@@ -5,9 +5,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// The app's name as its own screens show it: debug builds install next to
 /// the released app, so they say which one is open.
-const appName = kDebugMode ? 'Hihou (Dev)' : 'Hihou';
+const appName = kDebugMode ? 'El Tesoro de los Rudras (Dev)' : 'El Tesoro de los Rudras';
 
-/// Hihou look: the deep blue windows of Rudra no Hihou's own menus, with their
+/// The app's look: the deep blue windows of the game's own menus, with their
 /// pale frame and olive stone (see [GameWindow]). The Android menus use the
 /// same colours (GameStyle.kt).
 ///
@@ -47,7 +47,6 @@ abstract final class Snes {
 
   static const radius = 6.0;
   static const kofiUrl = 'https://ko-fi.com/sebappz';
-  static const websiteUrl = 'https://sebappz.com/';
   static const repoUrl = 'https://github.com/zhelon/DSnes';
 
   /// Rounded card surface with a thin border.
@@ -185,9 +184,6 @@ abstract final class Snes {
   static Future<void> open(String url) =>
       launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
-  static Future<void> openKofi() async {
-    await launchUrl(Uri.parse(kofiUrl), mode: LaunchMode.externalApplication);
-  }
 }
 
 /// A window of the game's menus: deep blue in a pale bevelled frame, on olive
@@ -261,44 +257,10 @@ class _Stone extends CustomPainter {
   bool shouldRepaint(_Stone old) => false;
 }
 
-/// The four face-button colors as small dots, a quiet brand mark.
-class ButtonDots extends StatelessWidget {
-  const ButtonDots({super.key, this.size = 8});
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    // Diamond, as on the controller: blue top, red right, yellow bottom,
-    // green left.
-    final box = size * 3.2;
-    Widget at(Alignment a, Color c) => Align(
-          alignment: a,
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(color: c, shape: BoxShape.circle),
-          ),
-        );
-    return SizedBox(
-      width: box,
-      height: box,
-      child: Stack(children: [
-        at(Alignment.topCenter, Snes.blue),
-        at(Alignment.centerRight, Snes.red),
-        at(Alignment.bottomCenter, Snes.yellow),
-        at(Alignment.centerLeft, Snes.green),
-      ]),
-    );
-  }
-}
-
 /// App bar title: the brand mark and the name.
 class AppTitle extends StatelessWidget {
-  const AppTitle({super.key, this.subtitle, this.compact = false});
+  const AppTitle({super.key, this.subtitle});
   final String? subtitle;
-
-  /// Smaller, for the library's slim app bar.
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -307,15 +269,14 @@ class AppTitle extends StatelessWidget {
       appName,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: (compact ? t.titleMedium : t.titleLarge)?.copyWith(letterSpacing: 0.5),
+      style: t.titleLarge?.copyWith(letterSpacing: 0.5),
     );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Image.asset('assets/branding/logo.png', height: compact ? 30 : 36),
-        SizedBox(width: compact ? 10 : 12),
-        // Only the longer debug name may need to shrink on a narrow screen.
-        kDebugMode ? Flexible(child: name) : name,
+        Image.asset('assets/branding/logo.png', height: 36),
+        const SizedBox(width: 12),
+        Flexible(child: name),
         if (subtitle != null) ...[
           const SizedBox(width: 12),
           Flexible(
@@ -331,56 +292,14 @@ class AppTitle extends StatelessWidget {
   }
 }
 
-/// Ko-fi donation button for app bars.
-class KofiButton extends StatelessWidget {
-  const KofiButton({super.key, this.compact = false});
-
-  /// Smaller, for the library's slim app bar.
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Tooltip(
-          message: 'kofi_tooltip'.tr,
-          child: FilledButton.tonalIcon(
-            style: FilledButton.styleFrom(
-              padding: compact
-                  ? const EdgeInsets.symmetric(horizontal: 10, vertical: 4)
-                  : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              visualDensity: compact ? VisualDensity.compact : null,
-              textStyle: compact ? Theme.of(context).textTheme.labelMedium : null,
-            ),
-            onPressed: Snes.openKofi,
-            icon: Icon(Icons.coffee_rounded, size: compact ? 16 : 18),
-            label: Text('kofi'.tr),
-          ),
-        ),
-      );
-}
-
-/// Small rounded tag (ZIP, PATCH, MSU-1, ...).
-class InfoTag extends StatelessWidget {
-  const InfoTag(this.text, this.color, {super.key});
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(right: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: Snes.bg,
-            letterSpacing: 0.4,
-          ),
-        ),
-      );
-}
+/// A message in the app's purple, like its chips and selected items.
+void appSnack(String title, String message, IconData icon) => Get.snackbar(
+      title,
+      message,
+      icon: Icon(icon, color: Snes.lavender, size: 28),
+      backgroundColor: Snes.light ? const Color(0xFFE2DEFA) : const Color(0xFF3B3378),
+      colorText: Snes.light ? const Color(0xFF2E2570) : Snes.lavender,
+      borderRadius: 16,
+      margin: const EdgeInsets.all(16),
+      maxWidth: 560,
+    );

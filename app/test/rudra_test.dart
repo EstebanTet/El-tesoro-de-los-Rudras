@@ -1,9 +1,6 @@
-import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dsnes/i18n/app_translations.dart';
-import 'package:dsnes/profiles/game_profile.dart';
 import 'package:dsnes/profiles/rudra/rudra_bag.dart';
 import 'package:dsnes/profiles/rudra/rudra_battle.dart';
 import 'package:dsnes/profiles/rudra/rudra_map.dart';
@@ -25,7 +22,6 @@ void main() {
       tester.view.physicalSize = const Size(1080, 1240);
       tester.view.devicePixelRatio = 1.5;
       addTearDown(tester.view.reset);
-      final json = jsonDecode(File('assets/profiles/rudra.json').readAsStringSync()) as Map<String, dynamic>;
       final values = <String, int?>{
         'money': 999999,
         for (var i = 0; i < 4; i++) ...{
@@ -38,7 +34,7 @@ void main() {
         locale: locale,
         fallbackLocale: AppLocales.fallback,
         theme: ThemeData(brightness: Brightness.dark),
-        home: Scaffold(body: RudraPanel(profile: GameProfile.fromJson(json), values: values)),
+        home: Scaffold(body: RudraPanel(values: values)),
       ));
       expect(tester.takeException(), isNull);
       expect(find.text('999999 Ragu'), findsOneWidget);
@@ -101,12 +97,11 @@ void main() {
         channel, (call) async => call.method == 'battle'
             ? 'o\t1\t2\tAspirade\tUn sable.\no\t232\t5\tHierba Medic.\tRecupera 50 PV.\nq\t0\t0\tEphirade\t\nd\t3\nc\t0\tSion\tCazador\n'
                 'm\t1\tIG\t1\t10\t1\t0\tDaño: Fuego.\n' : null);
-    final json = jsonDecode(File('assets/profiles/rudra.json').readAsStringSync()) as Map<String, dynamic>;
     await tester.pumpWidget(GetMaterialApp(
       translations: AppTranslations(),
       locale: const Locale('es', 'ES'),
       home: Scaffold(
-          body: RudraPanel(profile: GameProfile.fromJson(json), values: const {'slot_flags.0': 128}, channel: channel)),
+          body: RudraPanel(values: const {'slot_flags.0': 128}, channel: channel)),
     ));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump();
@@ -133,11 +128,10 @@ void main() {
     var battle = '';
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         channel, (call) async => call.method == 'battle' ? battle : null);
-    final json = jsonDecode(File('assets/profiles/rudra.json').readAsStringSync()) as Map<String, dynamic>;
     await tester.pumpWidget(GetMaterialApp(
       translations: AppTranslations(),
       locale: const Locale('es', 'ES'),
-      home: Scaffold(body: RudraPanel(profile: GameProfile.fromJson(json), values: const {}, channel: channel)),
+      home: Scaffold(body: RudraPanel(values: const {}, channel: channel)),
     ));
     Future<void> pass() async {
       for (var i = 0; i < 4; i++) {

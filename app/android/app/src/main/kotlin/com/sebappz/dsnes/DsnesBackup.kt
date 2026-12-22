@@ -29,16 +29,17 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Backups of the player's data to a `.dsnes` file outside the app, so it
+ * Backups of the player's data to a `.rudras` file outside the app, so it
  * survives uninstalling: battery saves and save states of the built-in
  * emulator, and the settings (GetStorage containers). The RetroAchievements
- * key ([SecretStore]) is never included, and the library folder grant has to
+ * key ([SecretStore]) is never included, and the ROM folder grant has to
  * be given again after a restore (Android ties it to the install).
  *
  * File: "DSNESBK" + format byte + flag byte (0 plain, 1 password), then a ZIP
  * (manifest.json, settings/<name>.gs, saves/<file>, states/<file>). With a
  * password the ZIP is AES-256-GCM encrypted with a PBKDF2-HMAC-SHA256 key:
- * salt (16) and IV (12) follow the flag. Only DSnes imports this format; a
+ * salt (16) and IV (12) follow the flag. The marks and the format are DSnes's, so backups made
+ * with earlier versions of this app still open; a
  * password is what keeps others from reading it (the code is open source).
  *
  * Channel `com.sebappz.dsnes/backup`.
@@ -54,7 +55,7 @@ class DsnesBackup(private val activity: Activity) {
         private const val ITERATIONS = 210_000
         private const val MAX_BYTES = 256L * 1024 * 1024
         private const val PREFS = "dsnes_backup"
-        private const val AUTO_NAME = "DSnes-auto.dsnes"
+        private const val AUTO_NAME = "Rudras-auto.rudras"
 
         private val main by lazy { Handler(Looper.getMainLooper()) }
 
@@ -319,7 +320,7 @@ class DsnesBackup(private val activity: Activity) {
                     Intent(Intent.ACTION_CREATE_DOCUMENT)
                         .addCategory(Intent.CATEGORY_OPENABLE)
                         .setType("application/octet-stream")
-                        .putExtra(Intent.EXTRA_TITLE, "DSnes-backup-$stamp.dsnes"),
+                        .putExtra(Intent.EXTRA_TITLE, "Rudras-$stamp.rudras"),
                     REQUEST_EXPORT,
                 )
             }
@@ -428,7 +429,7 @@ class DsnesBackup(private val activity: Activity) {
         return true
     }
 
-    /** Starts DSnes again so every engine reads the restored settings. */
+    /** Starts the app again so every engine reads the restored settings. */
     private fun restart() {
         BottomScreenService.stop(activity)
         BottomScreenController.hide()

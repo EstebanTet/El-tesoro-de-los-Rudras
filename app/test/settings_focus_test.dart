@@ -63,11 +63,9 @@ void main() {
     return c;
   }
 
-  /// Stops the connection probe and lets its last request time out.
   Future<void> close(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     Get.delete<SettingsController>(force: true);
-    await tester.pump(const Duration(seconds: 2));
   }
 
   Future<void> openList(WidgetTester tester) async {
@@ -84,10 +82,10 @@ void main() {
     await openList(tester);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('dev_viewer'.tr));
+    await tester.tap(find.text('about'.tr));
     await tester.pumpAndSettle();
     expect(c.section.value, isNot(0));
-    expect(find.text('dev_viewer'.tr), findsWidgets);
+    expect(find.text('about'.tr), findsWidgets);
     await close(tester);
   });
 

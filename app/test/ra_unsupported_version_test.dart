@@ -1,8 +1,7 @@
 import 'package:dsnes/bottom/achievements_controller.dart';
 import 'package:dsnes/bottom/achievements_view.dart';
 import 'package:dsnes/core/app_config.dart';
-import 'package:dsnes/core/memory/in_app_emu_source.dart';
-import 'package:dsnes/core/memory/retroarch_protocol.dart';
+import 'package:dsnes/core/memory/memory_source.dart';
 import 'package:dsnes/core/retroachievements/ra_client.dart';
 import 'package:dsnes/core/retroachievements/ra_login_channel.dart';
 import 'package:dsnes/core/retroachievements/ra_login_result.dart';
@@ -10,7 +9,7 @@ import 'package:dsnes/core/retroachievements/ra_login_status.dart';
 import 'package:dsnes/core/retroachievements/ra_models.dart';
 import 'package:dsnes/i18n/app_translations.dart';
 import 'package:dsnes/profiles/profile_engine.dart';
-import 'package:dsnes/profiles/profile_registry.dart';
+import 'package:dsnes/profiles/game_profile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,7 +52,7 @@ void main() {
   });
 
   group('achievements tab', () {
-    late ProfileRegistry registry;
+    late GameProfile profile;
 
     setUpAll(() async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -61,13 +60,13 @@ void main() {
         TestStorageFolder.handler(),
       );
       await GetStorage.init(AchievementsController.storageName);
-      registry = await ProfileRegistry.load();
+      profile = await GameProfile.load();
     });
     tearDown(Get.reset);
 
     Future<void> open(WidgetTester tester, {required bool unsupported}) async {
-      final engine = ProfileEngine(registry, const AppConfig());
-      engine.readMethod.value = InAppEmuSource.method;
+      final engine = ProfileEngine(profile, const AppConfig());
+      engine.status.value = const CoreStatus(state: CoreState.playing, gameName: 'Rudra no Hihou');
       final c = AchievementsController(engine, loginChannel: _SignedIn());
       Get.put(c);
       await c.refreshLogin();
@@ -101,7 +100,7 @@ void main() {
     test('the list of an unsupported version is not read again', () async {
       var calls = 0;
       final engine = ProfileEngine(
-        registry,
+        profile,
         const AppConfig(raUser: 'ana', raApiKey: 'key'),
       );
       final c = AchievementsController(

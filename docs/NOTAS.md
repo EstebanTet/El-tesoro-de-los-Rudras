@@ -18,14 +18,17 @@
   en las mismas direcciones en la versión japonesa y la española.
 
 ## Base del proyecto
-[DSnes](https://github.com/zhelon/DSnes) (GPLv3) ya tiene emulador integrado,
-panel inferior para la AYN Thor, shaders y un prototipo de 16:9 con bsnes-hd
-limitado a escenas de Modo 7. Cada juego es un JSON de direcciones de RAM en
-`assets/profiles/` más un widget en `lib/profiles/`. Los de Rudra son de este proyecto.
+[DSnes](https://github.com/zhelon/DSnes) 0.15.1 (GPLv3), reducido a un solo juego. De ahí vienen el emulador
+integrado (bsnes-hd), la segunda pantalla, los filtros, los estados y los logros. Se han quitado la
+biblioteca, RetroArch, las carátulas, el actualizador y los demás juegos.
+- Las direcciones de RAM del panel están en `assets/profiles/rudra.json`; el panel, en `lib/profiles/rudra/`.
+- Se conservan el identificador `io.github.hihou`, los nombres internos y el formato del respaldo: así la
+  aplicación se actualiza encima de la anterior y abre sus respaldos.
+- La ROM se reconoce por su título interno (`RudraRom.kt`), no por el nombre del archivo.
 
 ## bsnes-hd
 - Pantalla negra en los mapas con el PPU rápido: ocurre con `bsnes_mode7_scale=disable`
-  si `bsnes_mode7_igwin` queda en su valor por defecto. DSnes ya pone `igwin=none`.
+  si `bsnes_mode7_igwin` queda en su valor por defecto. La app pone `igwin=none`.
 - 16:9 en todas las escenas: `bsnes_mode7_widescreen=16:9`, `bsnes_mode7_wsMode=all`.
   Estado en el primer mapa (imagen de 384x216):
   - los laterales del fondo repiten el lado opuesto (96-100 % de píxeles iguales a 256
@@ -81,19 +84,19 @@ Letras de la ROM japonesa: hiragana desde `$2A`, `$7A` es `ー`, katakana desde 
 ## Funciones pedidas
 | Función | Estado |
 |---|---|
-| Estados de guardado | De DSnes: 4 ranuras en el menú de pausa (L2) |
+| Estados de guardado | Hechos: 4 ranuras en el menú de pausa (L2) |
 | Velocidad X1 / X2 / X3 | Hecha: fija en el menú; R2 sube un paso mientras se mantiene |
 | Rebobinado | Hecho: mantener L3. Un estado cada 6 fotogramas, 96 MB como máximo |
 | Trucos | Hechos: 31, en el menú de pausa |
 | Idioma | Hecho: español, inglés o japonés desde la ROM japonesa |
-| Imagen | Hecha: Original, Píxel HD, CRT, Suavizado HD y LCD (12 filtros de DSnes) desde el menú de pausa |
-| RetroAchievements | De DSnes, modo softcore. Falta comprobar el hash |
+| Imagen | Hecha: Original, Píxel HD, CRT, Suavizado HD y LCD (12 filtros) desde el menú de pausa |
+| RetroAchievements | Hecho, modo softcore. Falta comprobar el hash |
 | Portada y reproductor | Hechos: logo y música salen de la ROM (`cpp/rudra_stage.h`) |
 | Mapas en 16:9 | Hechos (`cpp/wide_map.cpp`). Falta probar combates y zonas posteriores |
 | Mapa del mundo | Hecho (`cpp/map_store.h`, `rudra_map.dart`): pestaña del panel |
 | Objetos, equipo y mantras | Hecho (`cpp/rudra_battle.cpp`, `rudra_bag.dart`): lo que enseña el menú del juego |
 | Combate | Hecho (`cpp/rudra_battle.cpp`, `rudra_battle.dart`): vida, debilidad y mantras útiles |
-| Una pantalla | De DSnes, con la portada adaptada |
+| Una pantalla | Hecha, con la portada adaptada |
 
 Hecho significa programado y con pruebas. En un Android 13 virtual (x86_64, sin aceleración) se ha
 visto: elegir la carpeta, portada, cambio de idioma, de imagen y de tema, menú de pausa, carga de un

@@ -17,7 +17,7 @@
 //   +$93, +$95  camera, in 1/16 pixels
 // $7E0E3E, $7E0E3F: column and row of the player's character in the grid.
 //
-// Compiled into the bsnes static library like top_clean.cpp.
+// Compiled into the bsnes static library, to read the core's own state.
 #include <cstring>
 #define private public
 #define protected public

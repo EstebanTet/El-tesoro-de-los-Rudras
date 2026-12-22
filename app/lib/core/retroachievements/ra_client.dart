@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import '../../library/cover_matcher.dart';
 import 'ra_models.dart';
 
 /// Why a RetroAchievements call failed (values are translation keys).
@@ -28,9 +27,8 @@ typedef RaHttpGet = Future<(int, String)> Function(Uri url);
 /// Read-only RetroAchievements Web API client. The web API key (`y`) is
 /// the user's own, from retroachievements.org settings; it is never logged.
 ///
-/// It does not unlock anything: achievements are awarded by RetroArch or by
-/// the built-in emulator, each logged in to the account. This client only
-/// reads progress.
+/// It does not unlock anything: achievements are awarded by
+/// the emulator, logged in to the account. This client only reads progress.
 class RaClient {
   RaClient({required this.user, required this.apiKey, RaHttpGet? get})
       : _get = get ?? _httpGet;
@@ -127,21 +125,30 @@ class RaClient {
   static bool isUnsupportedVersion(String? md5, RaGameListEntry? byHash, RaGameListEntry? byName) =>
       md5 != null && md5.isNotEmpty && byHash == null && byName != null;
 
-  /// RetroAchievements game for a ROM name from GET_STATUS ("Donkey Kong
+  /// Title without tags, case or punctuation: "Rudra no Hihou (Japan)" -> "rudra no hihou".
+  static String titleKey(String name) {
+    var s = name.replaceAll(RegExp(r'\([^)]*\)|\[[^\]]*\]'), ' ');
+    s = s.toLowerCase().replaceAll("'", '');
+    s = s.replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
+    if (s.startsWith('the ')) s = s.substring(4);
+    return s;
+  }
+
+  /// RetroAchievements game for a ROM name ("Donkey Kong
   /// Country 2 - Diddy's Kong Quest (USA) (En,Fr)" matches "Donkey Kong
   /// Country 2: Diddy's Kong Quest"). Hacks, homebrew and subsets ("~Hack~",
   /// "[Subset - …]") are skipped unless the ROM name asks for them.
   static RaGameListEntry? matchGame(String romName, List<RaGameListEntry> games) {
-    final key = CoverMatcher.titleKey(romName);
+    final key = titleKey(romName);
     if (key.isEmpty) return null;
     bool special(String t) => t.startsWith('~') || t.contains('[Subset');
     final romSpecial = romName.contains('~');
     final pool = games.where((g) => special(g.title) == romSpecial).toList();
     for (final g in pool) {
-      if (CoverMatcher.titleKey(g.title) == key) return g;
+      if (titleKey(g.title) == key) return g;
     }
     // "Donkey Kong Country 3 (U)" -> "Donkey Kong Country 3: Dixie Kong's …".
-    final prefix = pool.where((g) => CoverMatcher.titleKey(g.title).startsWith('$key ')).toList()
+    final prefix = pool.where((g) => titleKey(g.title).startsWith('$key ')).toList()
       ..sort((a, b) => a.title.length.compareTo(b.title.length));
     return prefix.isEmpty ? null : prefix.first;
   }
@@ -149,7 +156,7 @@ class RaClient {
   static Future<(int, String)> _httpGet(Uri url) async {
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 10)
-      ..userAgent = 'DSnes (open-source SNES companion app)';
+      ..userAgent = 'TesoroDeLosRudras';
     try {
       final req = await client.getUrl(url);
       final res = await req.close().timeout(const Duration(seconds: 30));

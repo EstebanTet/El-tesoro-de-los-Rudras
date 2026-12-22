@@ -218,18 +218,4 @@ void main() {
       expect(cleared.raApiKey, isNull);
     });
   });
-
-  test('library entries carry patches and MSU-1', () {
-    final g = GameEntry.fromMap({
-      'name': 'dkc.zip',
-      'ext': 'zip',
-      'uri': 'content://z',
-      'size': 1,
-      'patches': ['bps'],
-      'msu1': true,
-    });
-    expect(g.patches, ['bps']);
-    expect(g.hasMods, isTrue);
-    expect(g.msu1NeedsUnzip, isTrue);
-  });
 }

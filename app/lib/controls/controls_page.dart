@@ -64,7 +64,6 @@ class ControlsPage extends GetView<ControlsController> {
       appBar: AppBar(
         toolbarHeight: 64,
         title: AppTitle(subtitle: 'controls'.tr),
-        actions: const [KofiButton(), SizedBox(width: 12)],
       ),
       // Wide screens: info on the left, the pad scaled to the room left on
       // the right, all on one screen. Narrow screens: one scrolling column.

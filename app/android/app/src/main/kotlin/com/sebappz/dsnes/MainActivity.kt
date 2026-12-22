@@ -54,9 +54,8 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
     }
 
-    /** Full screen: the library needs every pixel of the landscape top screen.
-     *  Called on every focus gain, because returning from RetroArch or the
-     *  emulator brings the bars back. */
+    /** Full screen. On every focus gain, because returning from the emulator
+     *  brings the bars back. */
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) hideSystemBars()
@@ -86,7 +85,6 @@ class MainActivity : FlutterActivity() {
         shaders = ShaderStore(this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/shaders")
             .setMethodCallHandler(shaders::handle)
-        rememberOpenedRom(intent)
         val inputChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/input")
         gamepads?.dispose()
         gamepads = GamepadBridge(applicationContext, inputChannel).also {
@@ -115,21 +113,6 @@ class MainActivity : FlutterActivity() {
                 "appVersion" -> result.success(
                     packageManager.getPackageInfo(packageName, 0).versionName,
                 )
-                "canInstallApks" -> result.success(ApkInstaller.canInstall(this))
-                "openInstallPermission" -> {
-                    ApkInstaller.openPermission(this)
-                    result.success(null)
-                }
-                "installApk" -> {
-                    val path = call.argument<String>("path")
-                    if (path == null) {
-                        result.error("args", "path missing", null)
-                    } else {
-                        ApkInstaller.install(this, path) { error ->
-                            if (error == null) result.success(null) else result.error("install", error, null)
-                        }
-                    }
-                }
                 "canDrawOverlays" -> result.success(Settings.canDrawOverlays(this))
                 "requestOverlayPermission" -> {
                     startActivity(
@@ -200,26 +183,10 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /** A ROM another app opened with VIEW: kept for Dart, which is told when it is already running. */
-    private fun rememberOpenedRom(intent: Intent?): Boolean {
-        val uri = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return false
-        library.openRom(uri)
-        return true
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        if (rememberOpenedRom(intent)) libraryChannel?.invokeMethod("romOpened", null)
-    }
-
     @Deprecated("Activity result API is not used to keep FlutterActivity as is")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode == LibraryBridge.REQUEST_PICK_FOLDER) {
             library.onPickResult(resultCode, data)
-            return
-        }
-        if (requestCode == LibraryBridge.REQUEST_PICK_IMAGE) {
-            library.onImageResult(resultCode, data)
             return
         }
         if (::shaders.isInitialized && shaders.onActivityResult(requestCode, resultCode, data)) return

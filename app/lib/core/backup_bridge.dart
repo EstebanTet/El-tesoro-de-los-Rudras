@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-/// What a `.dsnes` backup holds, read from its manifest.
+/// What a `.rudras` backup holds, read from its manifest.
 class BackupSummary {
   const BackupSummary({
     required this.appVersion,
@@ -57,7 +57,7 @@ class AutoBackupFolder {
   final String? uri;
   final DateTime? last;
 
-  /// Readable folder name from the tree URI ("primary:Backups/DSnes" -> "Backups/DSnes").
+  /// Readable folder name from the tree URI ("primary:Backups/Rudras" -> "Backups/Rudras").
   String? get label {
     final u = uri;
     if (u == null) return null;
@@ -109,7 +109,7 @@ class BackupBridge {
   Future<void> restore(String uri, {String? password}) =>
       _call<void>('restore', {'uri': uri, 'password': password});
 
-  /// Starts DSnes again so both screens read the restored settings.
+  /// Starts the app again so both screens read the restored settings.
   Future<void> restart() => _call<void>('restart');
 
   Future<AutoBackupFolder> autoFolder() async {

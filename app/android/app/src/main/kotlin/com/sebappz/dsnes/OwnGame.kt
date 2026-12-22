@@ -31,9 +31,8 @@ object OwnGame {
             "name" to name,
             "ext" to RomFile.extension(name),
             "uri" to Uri.fromFile(rom).toString(),
-            "path" to null,
             "size" to rom.length(),
-            "innerName" to null,
+            "isGame" to true,
         )
     }
 }

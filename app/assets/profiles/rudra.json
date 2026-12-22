@@ -1,19 +1,5 @@
 {
-  "id": "rudra",
-  "title": "Rudra no Hihou",
   "_comment": "Addresses for the Japanese ROM and the translations made from it: the Spanish one keeps every address checked so far. The English one is not checked.",
-  "detect": {
-    "systems": [],
-    "crc32": [
-      "5D8CB7AC",
-      "A097D8B5"
-    ],
-    "nameContains": [
-      "Rudra no Hihou",
-      "Treasure of the Rudras",
-      "Rudora no Hihou"
-    ]
-  },
   "watch": [
     {
       "id": "money",

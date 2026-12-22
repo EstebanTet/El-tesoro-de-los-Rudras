@@ -1,32 +1,39 @@
 import 'dart:typed_data';
 
-import 'retroarch_protocol.dart';
-
-export 'retroarch_protocol.dart' show CoreStatus, CoreState;
-
-/// Where game memory comes from.
-///
-/// Phase 1 implements it over RetroArch network commands
-/// ([RetroArchUdpSource]). A future in-app libretro core (NDK + FFI) only has
-/// to implement this interface; profiles never talk to RetroArch directly.
+/// Where the game's memory comes from: the built-in emulator, or a test.
 ///
 /// Addresses are SNES bus addresses: WRAM is `$7E0000-$7FFFFF`.
 abstract class MemorySource {
-  /// Version string of the backend, or null when it does not answer.
-  Future<String?> version();
-
   /// What is running right now.
   Future<CoreStatus> status();
 
-  /// Reads [length] bytes at [address]. Returns null on error or timeout.
+  /// Reads [length] bytes at [address]. Returns null on error.
   /// May return fewer bytes than asked when the region ends.
   Future<Uint8List?> read(int address, int length);
+}
 
-  /// Human-readable name of the read method in use (for the DEV screen).
-  String get readMethod;
+enum CoreState { unknown, contentless, playing, paused }
 
-  /// Last error message, if the last call failed.
-  String? get lastError;
+class CoreStatus {
+  const CoreStatus({required this.state, this.gameName, this.crc32});
 
-  void dispose();
+  static const unknown = CoreStatus(state: CoreState.unknown);
+
+  final CoreState state;
+
+  /// ROM file name without extension.
+  final String? gameName;
+  final int? crc32;
+
+  bool get hasContent => state == CoreState.playing || state == CoreState.paused;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CoreStatus &&
+      other.state == state &&
+      other.gameName == gameName &&
+      other.crc32 == crc32;
+
+  @override
+  int get hashCode => Object.hash(state, gameName, crc32);
 }

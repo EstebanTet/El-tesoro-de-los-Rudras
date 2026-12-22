@@ -1,5 +1,5 @@
 /// Groups nearby addresses into few contiguous reads, so a profile with
-/// many watched bytes costs one or two UDP round trips per poll.
+/// many watched bytes costs one or two calls per poll.
 class MemoryBlock {
   const MemoryBlock(this.start, this.length);
   final int start;

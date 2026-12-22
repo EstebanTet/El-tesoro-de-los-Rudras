@@ -1,11 +1,12 @@
-<p align="center"><img src="app/assets/branding/logo.png" width="120" alt="Icono de Hihou"></p>
+<p align="center"><img src="app/assets/branding/logo.png" width="120" alt="Icono de El Tesoro de los Rudras"></p>
 
-<h1 align="center">Hihou</h1>
+<h1 align="center">El Tesoro de los Rudras</h1>
 
 <p align="center"><i>Rudra no Hihou</i> (SNES, 1996) en consolas Android, con una o dos pantallas.<br>
+(basado en <a href="https://github.com/zhelon/DSnes">DSnes</a>)<br>
 <a href="#english">English below</a></p>
 
-Hihou es una versión de [DSnes](https://github.com/zhelon/DSnes) dedicada a un solo juego.
+Una aplicación para un solo juego: la abres y aparece su portada.
 
 **No incluye el juego, ni traducciones, ni su música, ni su logo.** Necesitas tu propia ROM
 japonesa. La portada y los temas se generan en tu consola a partir de ella.
@@ -14,8 +15,7 @@ japonesa. La portada y los temas se generan en tu consola a partir de ella.
 
 - **Mapas en 16:9**: se ve más escenario a los lados, sin estirar la imagen. Los menús se quedan
   en 4:3, centrados. Se puede quitar en *Imagen*.
-- **Panel sin spoilers**: vida, magia, atributos y dinero del grupo, y una guía de mantras.
-- **El menú del juego, siempre a la vista** en el panel: grupo con su equipo, objetos con lo que hace cada uno y tus mantras con su coste.
+- **El menú del juego, siempre a la vista** en el panel y sin spoilers: el grupo con su nombre, clase, vida, atributos, ataque, defensa y equipo; el dinero y los días pasados; los objetos y los mantras, con lo que hace cada uno.
 - **Combate** en el panel: vida de cada enemigo, su punto débil y cuáles de tus mantras le hacen más daño. Se abre solo al empezar la pelea.
 - **Mapa del mundo** en el panel, que el juego no trae. Se descubre por zonas y marca dónde estás y los sitios en los que has entrado.
 - **Reproductor** con los temas del juego. La partida espera mientras escuchas.
@@ -32,7 +32,10 @@ japonesa. La portada y los temas se generan en tu consola a partir de ella.
 2. Pon en una carpeta la ROM japonesa sin modificar (CRC32 `5D8CB7AC`).
 3. Para jugar traducido, añade a esa carpeta el parche `.ips` o `.bps`. Su nombre debe contener
    `rudra`. No hace falta aplicarlo.
-4. Abre Hihou y elige esa carpeta. La primera vez, la portada tarda un poco en prepararse.
+4. Abre la aplicación y elige esa carpeta. Encuentra el juego aunque el archivo tenga otro nombre.
+   La primera vez, la portada tarda un poco en prepararse.
+
+Si tenías la versión anterior, llamada Hihou, instala esta encima: conserva partidas, estados y ajustes.
 
 ## Controles
 
@@ -70,17 +73,17 @@ El estado de cada función está en
 git clone --recurse-submodules <este repositorio>
 cd app
 tool/build_librashader.sh arm64-v8a
-flutter build apk --release --target-platform android-arm64 --android-project-arg noUpdater=true
+flutter build apk --release --target-platform android-arm64 --android-project-arg onlyAbi=arm64-v8a
 ```
 
-- `app/`: la aplicación, a partir de DSnes 0.15.1 (`db1cd16`)
+- `app/`: la aplicación ([más detalles](app/README.md))
 - `docs/NOTAS.md`: notas técnicas
 - `data/`: trucos, también en formato RetroArch
 - `tools/aplicar_parche.py`: aplica un parche IPS en un ordenador
 
 ## Créditos y licencia
 
-- [DSnes](https://github.com/zhelon/DSnes), de zhelon (Sebappz) y colaboradores. Puedes
+- Basado en [DSnes](https://github.com/zhelon/DSnes) 0.15.1, de zhelon (Sebappz) y colaboradores. Puedes
   [apoyar su trabajo](https://ko-fi.com/sebappz).
 - Emulación: bsnes y bsnes-hd. Filtros: librashader y slang-shaders. Logros: rcheevos.
 - Trucos: [libretro-database](https://github.com/libretro/libretro-database).
@@ -90,8 +93,8 @@ Proyecto de aficionados sin relación con Square Enix. *Rudra no Hihou* pertenec
 
 ## English
 
-Hihou is a version of [DSnes](https://github.com/zhelon/DSnes) made for one game,
-*Rudra no Hihou* (SNES), on Android handhelds with one or two screens.
+*El Tesoro de los Rudras* ("The Treasure of the Rudras") is an app for a single game, *Rudra no Hihou*
+(SNES), on Android handhelds with one or two screens (based on [DSnes](https://github.com/zhelon/DSnes)).
 
 **It contains no game data, translations, music or logo.** You need your own Japanese ROM
 (CRC32 `5D8CB7AC`). The title screen and the music are made on your device from it.
@@ -104,7 +107,7 @@ RetroAchievements (softcore).
 1. Install the APK from *Releases* (Android 8 or later, 64-bit ARM).
 2. Put the unmodified ROM in a folder. For a translation, add its `.ips` or `.bps` patch there,
    with `rudra` in the file name. You don't need to apply it.
-3. Open Hihou and choose that folder.
+3. Open the app and choose that folder.
 
 L2 opens the menu, holding R2 speeds up and holding L3 rewinds. It has run on a virtual
 Android 13 device, not on real handhelds yet. The English patch, and 16:9 beyond the first areas and in

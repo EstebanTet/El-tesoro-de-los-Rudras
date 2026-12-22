@@ -1,1 +1,0 @@
-New: a bottom-screen panel for Battletoads & Double Dragon, with level, continues, and each player's fighter, health, lives and score. With Advanced view, the top screen hides the HUD.

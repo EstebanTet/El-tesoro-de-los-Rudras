@@ -22,20 +22,16 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 import java.io.File
-import java.util.Locale
 import java.util.zip.CRC32
 
 /**
- * In-app emulator, phase 5.0 proof of concept: runs bsnes (libdsnes_emu.so,
- * see src/main/cpp) on the top screen and shows how fast it runs.
+ * Runs the game (libdsnes_emu.so, see src/main/cpp) on the top screen, with its
+ * title screen ([StartMenu]) and pause menu ([EmulatorMenu], with L2 or Back).
  *
  * Sound plays through AAudio (see dsnes_emu.cpp). The bottom screen is shown
  * as a Presentation owned by this activity unless the overlay service already
- * shows it; its profile engine reads work RAM through [EmuNative]. Buttons use
- * the default positional layout (bottom face button is SNES B, like
- * RetroArch); the DSnes mapping comes later. L2 (or Back) opens the pause
- * menu ([EmulatorMenu]): save / load state, restart the game and exit. Hold SELECT + START to
- * leave at once.
+ * shows it; its engine reads work RAM through [EmuNative]. Hold SELECT + START
+ * to leave at once.
  */
 class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
@@ -54,18 +50,6 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             }
         }
 
-        val isRunning: Boolean get() = running != null
-
-        /** Tells the player, over whatever is on screen, that a file they opened is not a ROM. */
-        fun showNotARom() {
-            val game = running ?: return
-            Toast.makeText(
-                game.applicationContext,
-                game.text("emu_not_rom", "This file is not a SNES ROM"),
-                Toast.LENGTH_LONG,
-            ).show()
-        }
-
         const val EXTRA_ROM = "rom"
         const val EXTRA_ERROR_TEXT = "errorText"
         const val EXTRA_CONFIG = "config"
@@ -77,9 +61,6 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         /** Bundle of Android key code (as a string) -> libretro joypad bit,
          *  from Settings → Controls. Empty or missing: [KEYS]. */
         const val EXTRA_KEYS = "keys"
-
-        /** Show fps / frame time / resolution / audio (Settings, DEV). */
-        const val EXTRA_SHOW_STATS = "showStats"
 
         /** One screen (a phone): "portrait" or "landscape"; absent with two
          *  screens. */
@@ -139,11 +120,9 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         }
 
         @JvmStatic private external fun nativeStart(
-            rom: String, saveDir: String, systemDir: String, widescreen: Boolean,
+            rom: String, saveDir: String, systemDir: String,
         ): Boolean
 
-        /** Prototype: widescreen (bsnes-hd, Mode 7 lines 16:9) only for Super Mario Kart. */
-        private val widescreenGames = Regex("super mario kart", RegexOption.IGNORE_CASE)
         @JvmStatic private external fun nativeStop()
         @JvmStatic private external fun nativePause(paused: Boolean)
         @JvmStatic private external fun nativeSetSurface(surface: android.view.Surface?)
@@ -178,7 +157,6 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     private val main = Handler(Looper.getMainLooper())
     private var unlockBanner: RaUnlockBanner? = null
     private lateinit var surface: SurfaceView
-    private lateinit var stats: TextView
     private lateinit var menu: EmulatorMenu
     private var keyBits = 0
 
@@ -368,11 +346,6 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                     return
                 }
                 1 -> {
-                    stats.text = String.format(
-                        Locale.ROOT, "%.1f fps  ·  %.2f ms  ·  %dx%d  ·  %s",
-                        s[1], s[2], s[3].toInt(), s[4].toInt(),
-                        if (s[5] > 0f) "♪ ${s[6].toInt()}" else "♪ ✕",
-                    )
                     // Widescreen frames (256 + 2 * extra, never 512 hires):
                     // lay the picture out wider.
                     val fw = s[3].toInt()
@@ -397,13 +370,6 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         ShaderNative.bottomEnabled = intent.getBooleanExtra(EXTRA_SHADER_BOTTOM, true)
         surface = SurfaceView(this)
         surface.holder.addCallback(this)
-        stats = TextView(this).apply {
-            setTextColor(Color.WHITE)
-            setShadowLayer(4f, 0f, 0f, Color.BLACK)
-            textSize = 14f
-            setPadding(24, 16, 24, 16)
-            visibility = if (intent.getBooleanExtra(EXTRA_SHOW_STATS, false)) View.VISIBLE else View.GONE
-        }
         nativeSetFastForwardVolume(intent.getIntExtra(EXTRA_FF_VOLUME, 100))
         portrait = intent.getStringExtra(EXTRA_PHONE_LAYOUT) == "portrait"
         inlinePanel = portrait && intent.getBooleanExtra(EXTRA_INLINE_PANEL, false)
@@ -431,7 +397,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 }
             }
 
-            // Keep the picture 4:3 (or the cropped part of it) and centered.
+            // Keep the picture 4:3 and centered.
             override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
                 val w = r - l
                 val fullH = b - t
@@ -439,46 +405,17 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 // Upright, the picture goes in its own area only.
                 val gameTop = regions?.gameTop ?: 0
                 val h = regions?.let { it.gameBottom - it.gameTop } ?: fullH
-                val lines = EmuNative.cropLines.takeIf { it in 1..223 } ?: 224
-                // The whole picture is 4:3, wider with widescreen frames.
+                // The whole picture is 4:3, wider with the maps in 16:9.
                 val aspect = 4f / 3f * frameBaseW / 256f
-                var sw: Int
-                var sh: Int
-                if (lines < 224 && !EmuNative.cropFill) {
-                    // Cropped, same scale as the whole picture: only the HUD
-                    // band goes, the game is not stretched, and it is centered.
-                    sw = w
-                    sh = (w / aspect).toInt()
-                    if (sh > h) {
-                        sh = h
-                        sw = (h * aspect).toInt()
-                    }
-                    sh = sh * lines / 224
-                } else if (lines < 224) {
-                    // Cropped to fill the height (SMK's race view): narrower
-                    // than 4:3 (6/7 of its width, about square pixels), so
-                    // the wide strip does not look stretched. A widescreen
-                    // strip keeps those pixels and fills the width instead
-                    // when it would not fit.
-                    val stripAspect = 4f / 3f * 6f / 7f * 224f / 256f * frameBaseW / lines
+                var sw = w
+                var sh = (w / aspect).toInt()
+                if (sh > h) {
                     sh = h
-                    sw = (h * stripAspect).toInt()
-                    if (sw > w) {
-                        sw = w
-                        sh = (w / stripAspect).toInt()
-                    }
-                } else {
-                    sw = w
-                    sh = (w / aspect).toInt()
-                    if (sh > h) {
-                        sh = h
-                        sw = (h * aspect).toInt()
-                    }
+                    sw = (h * aspect).toInt()
                 }
                 val x = (w - sw) / 2
                 val y = gameTop + (h - sh) / 2
                 surface.layout(x, y, x + sw, y + sh)
-                stats.layout(0, 0, stats.measuredWidth, stats.measuredHeight)
                 if (regions != null) {
                     panelBox.layout(0, regions.panelTop, w, regions.panelBottom)
                     touch.layout(0, regions.padTop, w, regions.padBottom)
@@ -495,11 +432,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         }
         // Upright, what the picture leaves free is part of the look; on its side it frames the game.
         root.setBackgroundColor(if (portrait && isRudra) GameStyle.NIGHT else Color.BLACK)
-        EmuNative.cropLines = 0
         this.root = root
-        EmuNative.onCropChanged = { root.requestLayout() }
         root.addView(surface, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        root.addView(stats, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START))
         touch = TouchControls(
             this,
             onButtons = { touchBits = it; pushButtons() },
@@ -542,7 +476,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 add(text("emu_menu_picture", "Picture") to ::openPictures)
                 add(text("emu_menu_cheats", "Cheats") to { openCheats() })
                 add(text("emu_start_settings", "Settings") to { leaveGame(MainActivity.TO_SETTINGS) })
-            }, text("emu_start_heading", "Rudra no Hihou"), portrait).also {
+            }, text("emu_start_heading", "El Tesoro de los Rudras"), portrait).also {
                 root.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             }
             touch.away = true
@@ -592,7 +526,6 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         statesDir = File(filesDir, "emu/states").apply { mkdirs() }
         val saves = File(filesDir, "emu/saves").apply { mkdirs() }
         val system = File(filesDir, "emu/system").apply { mkdirs() }
-        val widescreen = widescreenGames.containsMatchIn(EmuNative.gameName ?: "")
         val account = RaNative.attach(applicationContext)
         val raUser = account.user
         val raToken = account.token
@@ -603,11 +536,11 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         nativeSetMapFile(if (isRudra) mapFile(rom) else "")
         val stage = if (isRudra) stageFiles(rom) else ""
         nativeSetStage(stage, isRudra)
-        if (!nativeStart(rom, saves.absolutePath, system.absolutePath, widescreen)) {
+        if (!nativeStart(rom, saves.absolutePath, system.absolutePath)) {
             // A previous session is still shutting down.
             nativeStop()
             nativeSetStage(stage, isRudra)
-            nativeStart(rom, saves.absolutePath, system.absolutePath, widescreen)
+            nativeStart(rom, saves.absolutePath, system.absolutePath)
         }
         pushCheats()
         main.post(statsTick)
@@ -704,8 +637,6 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         RaNative.eventListener = null
         unlockBanner?.dispose()
         unlockBanner = null
-        EmuNative.onCropChanged = null
-        EmuNative.cropLines = 0
         nativeStop()  // unloads the game, which writes the battery save
         nativeSetSurface(null)
         DsnesBackup.autoBackup(this)
@@ -795,7 +726,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     }
 
     /**
-     * Closes the game and shows the library or the settings. After a change of language the game is in a task
+     * Closes the game and shows the first page or the settings. After a change of language the game is in a task
      * of its own: when that ends Android goes to the home screen, as if the app had closed,
      * so the app's own window is brought to the front.
      */
@@ -815,7 +746,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     }
 
     /**
-     * Closes the game, the bottom screen and the library, which can be in
+     * Closes the game, the bottom screen and the app's first page, which can be in
      * another task than the game (see LibraryBridge.playInternal).
      */
     private fun quitApp() {

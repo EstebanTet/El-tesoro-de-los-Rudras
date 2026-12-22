@@ -51,10 +51,9 @@ set(BSNES_SOURCES
   ${BSNES}/bsnes/processor/wdc65816/wdc65816.cpp
 )
 
-# wram.cpp, top_clean.cpp and bg_tiles.cpp are ours: they expose
-# SuperFamicom::cpu.wram to the frontend, redraw the top lines without a
-# game's HUD and draw background tiles from VRAM for icons.
-add_library(bsnes STATIC ${BSNES_SOURCES} wram.cpp top_clean.cpp bg_tiles.cpp wide_map.cpp rudra_battle.cpp)
+# Ours: the game's memory for the frontend, the maps in 16:9 and what the
+# panel shows.
+add_library(bsnes STATIC ${BSNES_SOURCES} wram.cpp wide_map.cpp rudra_battle.cpp)
 target_include_directories(bsnes PUBLIC ${BSNES} ${BSNES}/bsnes)
 target_compile_definitions(bsnes PUBLIC
   __LIBRETRO__ GB_INTERNAL DISABLE_DEBUGGER PLATFORM_ANDROID

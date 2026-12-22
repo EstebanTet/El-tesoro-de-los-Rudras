@@ -71,6 +71,15 @@ class DisplayBridge extends GetxService {
     }
   }
 
+  /// Version of this app; null outside Android (tests).
+  Future<String?> appVersion() async {
+    try {
+      return await channel.invokeMethod<String>('appVersion');
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   bool get hasSecondaryDisplay => displays.any((d) => !d.isDefault);
 
   Future<void> show(AppConfig config) async {

@@ -1,22 +1,16 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import '../core/app_config.dart';
 import '../core/display_bridge.dart';
-import '../core/memory/memory_source.dart';
-import '../core/memory/retroarch_udp_source.dart';
 import '../core/settings_service.dart';
 import '../core/retroachievements/ra_client.dart';
 import '../core/retroachievements/ra_login_channel.dart';
 import '../core/retroachievements/ra_models.dart';
-import '../library/library_bridge.dart';
 import '../library/library_controller.dart';
 import 'ra_emulator_login_controller.dart';
 
-/// Settings screen: library folder, RetroArch launch options, connection
-/// probe (1 Hz), bottom screen toggle and DEV options. The real polling happens in the bottom engine.
+/// Settings screen: ROM folder, screens, controls, picture and achievements.
 class SettingsController extends GetxController with WidgetsBindingObserver {
   SettingsController({RaLoginChannel? raLoginChannel})
       : _raLoginChannel = raLoginChannel ?? const RaLoginChannel();
@@ -25,16 +19,6 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
 
   final settings = Get.find<SettingsService>();
   final display = Get.find<DisplayBridge>();
-
-  late final hostCtrl = TextEditingController(text: config.host);
-  late final portCtrl = TextEditingController(text: '${config.port}');
-  late final hexStartCtrl =
-      TextEditingController(text: config.hexStart.toRadixString(16).toUpperCase());
-  late final hexLengthCtrl = TextEditingController(text: '${config.hexLength}');
-
-  final _library = const LibraryBridge();
-  late final corePathCtrl = TextEditingController(text: config.corePath ?? '');
-  final retroArchInstalls = <RetroArchInstall>[].obs;
 
   late final raUserCtrl = TextEditingController(text: config.raUser ?? '');
   late final raKeyCtrl = TextEditingController(text: config.raApiKey ?? '');
@@ -45,8 +29,6 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   /// Phone held upright: the chosen section is open over the section list.
   final sectionOpen = false.obs;
 
-  /// Game name typed in "Request a game".
-  final requestCtrl = TextEditingController();
   final raProfile = Rxn<RaProfile>();
   final raError = RxnString();
   final raChecking = false.obs;
@@ -68,12 +50,8 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   /// Translation key of the last emulator login error.
   final raEmulatorError = RxnString();
 
+  /// Version of this app, for About.
   final version = RxnString();
-  final status = CoreStatus.unknown.obs;
-  final formError = RxnString();
-
-  MemorySource? _probe;
-  Timer? _timer;
 
   AppConfig get config => settings.config.value;
 
@@ -81,38 +59,14 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   void onInit() {
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
-    _startProbe();
-    _loadRetroArch();
+    display.appVersion().then((v) => version.value = v);
     verifyRetroAchievements();
     refreshEmulatorLogin();
   }
 
-  Future<void> _loadRetroArch() async =>
-      retroArchInstalls.assignAll(await _library.retroArchPackages());
-
   Future<void> pickRomFolder() async {
-    final picked = await _library.pickFolder();
-    if (picked == null) return;
-    await settings.update(
-        config.withRomFolder(uri: picked.uri, path: picked.path, label: picked.label));
-    if (Get.isRegistered<LibraryController>()) {
-      await Get.find<LibraryController>().scan();
-    }
+    if (Get.isRegistered<LibraryController>()) await Get.find<LibraryController>().pickFolder();
   }
-
-  void setRetroArchPackage(String pkg) =>
-      settings.update(config.copyWith(retroarchPackage: pkg));
-
-  void setCore(String core) => settings.update(config.copyWith(core: core));
-
-  Future<void> saveCorePath() async {
-    final p = corePathCtrl.text.trim();
-    await settings.update(
-        p.isEmpty ? config.withoutCorePath() : config.copyWith(corePath: p));
-  }
-
-  void setDownloadCovers(bool v) =>
-      settings.update(config.copyWith(downloadCovers: v));
 
   void setAutoShowBottom(bool v) =>
       settings.update(config.copyWith(autoShowBottom: v));
@@ -145,7 +99,7 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
       await _signInEmulator();
     }
     if (Get.isRegistered<LibraryController>()) {
-      Get.find<LibraryController>().hashLibrary();
+      Get.find<LibraryController>().hashGame();
     }
   }
 
@@ -202,59 +156,10 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Coming back from RetroArch / the overlay settings screen.
+    // Coming back from the overlay settings screen.
     if (state == AppLifecycleState.resumed) {
       display.refresh();
-      _loadRetroArch();
     }
-  }
-
-  void _startProbe() {
-    _timer?.cancel();
-    _probe?.dispose();
-    _probe = RetroArchUdpSource(host: config.host, port: config.port);
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _poll());
-    _poll();
-  }
-
-  Future<void> _poll() async {
-    final p = _probe!;
-    final v = await p.version();
-    version.value = v;
-    status.value = v == null ? CoreStatus.unknown : await p.status();
-  }
-
-  Future<void> saveConnection() async {
-    final host = hostCtrl.text.trim();
-    final port = int.tryParse(portCtrl.text.trim());
-    if (host.isEmpty) {
-      formError.value = 'invalid_host';
-      return;
-    }
-    if (port == null || port < 1 || port > 65535) {
-      formError.value = 'invalid_port';
-      return;
-    }
-    formError.value = null;
-    await settings.update(config.copyWith(host: host, port: port));
-    _startProbe();
-  }
-
-  Future<void> saveHexRange() async {
-    final start = int.tryParse(
-        hexStartCtrl.text.trim().replaceFirst(RegExp(r'^(0x|\$)'), ''),
-        radix: 16);
-    final length = int.tryParse(hexLengthCtrl.text.trim());
-    if (start == null || start < 0 || start > 0xFFFFFF) {
-      formError.value = 'invalid_address';
-      return;
-    }
-    if (length == null || length < 16 || length > AppConfig.maxHexLength) {
-      formError.value = 'invalid_length';
-      return;
-    }
-    formError.value = null;
-    await settings.update(config.copyWith(hexStart: start, hexLength: length));
   }
 
   void setPollHz(double hz) =>
@@ -263,9 +168,6 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   void setLocale(String tag) => settings.update(config.copyWith(localeTag: tag));
   void setLightTheme(bool light) => settings.update(config.copyWith(lightTheme: light));
 
-  void setDevMode(bool v) => settings.update(config.copyWith(devMode: v));
-
-  void setShowEmuStats(bool v) => settings.update(config.copyWith(showEmuStats: v));
   void setTouchDiagonals(bool v) => settings.update(config.copyWith(touchDiagonals: v));
 
   void setShaderEnabled(bool v) => settings.update(config.copyWith(shaderEnabled: v));
@@ -284,8 +186,6 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   void setFastForwardSound(FastForwardSound v) =>
       settings.update(config.copyWith(fastForwardSound: v));
 
-  void setEmulator(Emulator e) => settings.update(config.copyWith(emulator: e));
-
   void setDisplayMode(DisplayMode m) =>
       settings.update(config.copyWith(displayMode: m));
 
@@ -300,18 +200,10 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   @override
   void onClose() {
     WidgetsBinding.instance.removeObserver(this);
-    _timer?.cancel();
-    _probe?.dispose();
-    hostCtrl.dispose();
     emulatorLogin.dispose();
-    portCtrl.dispose();
-    hexStartCtrl.dispose();
-    hexLengthCtrl.dispose();
-    corePathCtrl.dispose();
     raUserCtrl.dispose();
     raKeyCtrl.dispose();
     raPasswordCtrl.dispose();
-    requestCtrl.dispose();
     super.onClose();
   }
 }

@@ -65,7 +65,7 @@ class RaAccountCard extends GetView<SettingsController> {
                           style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
                     ),
                     const SizedBox(width: 10),
-                    if (pending) InfoTag('ra_login_pending_tag'.tr, Snes.yellow),
+                    if (pending) const _PendingTag(),
                   ]),
                   const SizedBox(height: 6),
                   Wrap(spacing: 16, runSpacing: 4, children: [
@@ -335,4 +335,16 @@ class _Step extends StatelessWidget {
           ]),
         );
       });
+}
+
+class _PendingTag extends StatelessWidget {
+  const _PendingTag();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(color: Snes.yellow, borderRadius: BorderRadius.circular(6)),
+        child: Text('ra_login_pending_tag'.tr,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Snes.bg)),
+      );
 }

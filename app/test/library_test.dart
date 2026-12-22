@@ -1,137 +1,109 @@
-import 'package:dsnes/core/memory/retroarch_protocol.dart';
-import 'package:dsnes/library/cover_matcher.dart';
+import 'package:dsnes/core/display_bridge.dart';
+import 'package:dsnes/core/settings_service.dart';
+import 'package:dsnes/i18n/app_translations.dart';
 import 'package:dsnes/library/game_entry.dart';
+import 'package:dsnes/library/home_page.dart';
 import 'package:dsnes/library/library_controller.dart';
-import 'package:dsnes/profiles/profile_registry.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 
-/// Real file names from the libretro-thumbnails repo (Named_Boxarts).
-const index = [
-  'Donkey Kong Country (Europe) (En,Fr,De) (Rev 1)',
-  'Donkey Kong Country (Europe) (En,Fr,De)',
-  'Donkey Kong Country (USA) (Rev 1)',
-  'Donkey Kong Country (USA) (Rev 2)',
-  'Donkey Kong Country (USA)',
-  'Donkey Kong Country (USA, Europe) (Rev 2) (Virtual Console, Classic Mini, Switch Online)',
-  'Donkey Kong Country - Competition Cartridge (USA)',
-  "Donkey Kong Country 2 - Diddy's Kong Quest (Europe) (En,Fr) (Rev 1)",
-  "Donkey Kong Country 2 - Diddy's Kong Quest (USA) (En,Fr) (Rev 1) (Virtual Console)",
-  "Donkey Kong Country 2 - Diddy's Kong Quest (USA) (En,Fr)",
-  "Donkey Kong Country 3 - Dixie Kong's Double Trouble! (Europe) (En,Fr,De)",
-  "Donkey Kong Country 3 - Dixie Kong's Double Trouble! (USA) (En,Fr)",
-];
+import 'support/test_storage_folder.dart';
+
+const other = {'name': 'Another game.sfc', 'ext': 'sfc', 'uri': 'content://o', 'size': 1, 'isGame': false};
+const mine = {'name': 'Mi ROM.sfc', 'ext': 'sfc', 'uri': 'content://m', 'size': 1, 'isGame': true};
 
 void main() {
-  group('CoverMatcher', () {
-    test('thumbnail file name replaces forbidden characters', () {
-      expect(CoverMatcher.thumbnailFileName('A/B: C?'), 'A_B_ C_');
-      expect(CoverMatcher.thumbnailFileName("Diddy's Kong Quest (USA)"),
-          "Diddy's Kong Quest (USA)");
-    });
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  const library = MethodChannel('com.sebappz.dsnes/library');
 
-    test('urls point at Named_Boxarts', () {
-      final urls = CoverMatcher.urlsFor('Donkey Kong Country (USA)');
-      expect(urls.first.toString(),
-          'https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System/master/Named_Boxarts/Donkey%20Kong%20Country%20(USA).png');
-    });
+  test('the game is always the same one, whatever else is in the folder', () {
+    GameEntry rom(String name, bool isGame) => GameEntry.fromMap({...mine, 'name': name, 'isGame': isGame});
+    expect(LibraryController.pick([]), isNull);
+    expect(LibraryController.pick([rom('a.sfc', false)]), isNull);
+    expect(LibraryController.pick([rom('c.sfc', true), rom('a.sfc', false), rom('b.sfc', true)])?.fileName, 'b.sfc');
+  });
 
-    test('title screens and in-game pictures come from their own folders', () {
-      for (final folder in [CoverMatcher.titles, CoverMatcher.snaps]) {
-        final urls = CoverMatcher.urlsFor('Donkey Kong Country (USA)', folder: folder);
-        expect(urls.map((u) => u.path.contains('/$folder/')), everyElement(isTrue));
+  /// Opens the first page; returns the ROMs it starts. [scan] is what the folder has.
+  Future<List<String>> open(WidgetTester tester, {bool folder = true, List<Map>? scan, String? leftFor}) async {
+    final played = <String>[];
+    messenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'), TestStorageFolder.handler());
+    messenger.setMockMethodCallHandler(library, (call) async {
+      switch (call.method) {
+        case 'scanFolder':
+          if (scan == null) throw PlatformException(code: 'library_error');
+          return scan;
+        case 'pickFolder':
+          return {'uri': 'content://picked', 'label': 'SNES'};
+        case 'takeLeftFor':
+          return leftFor;
+        case 'playInternal':
+          played.add((call.arguments as Map)['uri'] as String);
       }
+      return null;
     });
+    addTearDown(() => messenger.setMockMethodCallHandler(library, null));
+    addTearDown(Get.reset);
+    await tester.runAsync(GetStorage.init);
+    Get.put(DisplayBridge());
+    final settings = Get.put(SettingsService());
+    if (folder) settings.config.value = settings.config.value.withRomFolder(uri: 'content://f', label: 'f');
+    await tester.pumpWidget(GetMaterialApp(
+      translations: AppTranslations(),
+      locale: const Locale('es', 'ES'),
+      initialRoute: '/',
+      getPages: [
+        GetPage(name: '/', page: () => const HomePage(), binding: BindingsBuilder.put(LibraryController.new)),
+        GetPage(name: '/settings', page: () => const Scaffold(body: Text('ajustes'))),
+      ],
+    ));
+    await tester.pumpAndSettle();
+    return played;
+  }
 
-    test('a ROM name with a subtitle finds the shorter box-art title', () {
-      const index = [
-        'Battletoads-Double Dragon (USA)',
-        'Battletoads-Double Dragon (Europe)',
-        'Battletoads in Battlemaniacs (USA)',
-        'Double Dragon V - The Shadow Falls (USA)',
-      ];
-      expect(CoverMatcher.bestMatch('Battletoads & Double Dragon - The Ultimate Team (E)', index),
-          'Battletoads-Double Dragon (Europe)');
-      expect(CoverMatcher.bestMatch('Battletoads & Double Dragon - The Ultimate Team (U)', index),
-          'Battletoads-Double Dragon (USA)');
-      // Only a subtitle after " - ", and not a one-word title.
-      expect(CoverMatcher.bestMatch('Double Dragon - Something (USA)', index), isNull);
-      expect(CoverMatcher.bestMatch('Battletoads - Something (USA)', ['Battletoads (USA)']), isNull);
-    });
-
-    test('title key ignores tags, case and punctuation', () {
-      expect(CoverMatcher.titleKey("Donkey Kong Country 2 - Diddy's Kong Quest (USA) (En,Fr)"),
-          'donkey kong country 2 diddys kong quest');
-      expect(CoverMatcher.titleKey('DONKEY KONG COUNTRY 2 - DIDDYS KONG QUEST (U) [!]'),
-          'donkey kong country 2 diddys kong quest');
-    });
-
-    test('GoodTools names find the No-Intro box art', () {
-      expect(CoverMatcher.bestMatch('Donkey Kong Country (U) (V1.2) [!]', index),
-          'Donkey Kong Country (USA)');
-      expect(CoverMatcher.bestMatch("Donkey Kong Country 2 - Diddy's Kong Quest (U) [!]", index),
-          "Donkey Kong Country 2 - Diddy's Kong Quest (USA) (En,Fr)");
-    });
-
-    test('region is respected', () {
-      expect(CoverMatcher.bestMatch('Donkey Kong Country (E)', index),
-          'Donkey Kong Country (Europe) (En,Fr,De)');
-      expect(
-          CoverMatcher.bestMatch("Donkey Kong Country 3 - Dixie Kong's Double Trouble! (Europe)", index),
-          "Donkey Kong Country 3 - Dixie Kong's Double Trouble! (Europe) (En,Fr,De)");
-    });
-
-    test('short names fall back to a title that starts the same', () {
-      expect(CoverMatcher.bestMatch('Donkey Kong Country 3 (U)', index),
-          "Donkey Kong Country 3 - Dixie Kong's Double Trouble! (USA) (En,Fr)");
-      // An exact title still wins over longer ones.
-      expect(CoverMatcher.bestMatch('Donkey Kong Country (U)', index),
-          'Donkey Kong Country (USA)');
-    });
-
-    test('no match for a different title', () {
-      expect(CoverMatcher.bestMatch('Donkey Kong Country 4', index), isNull);
-      expect(CoverMatcher.bestMatch('', index), isNull);
-    });
+  testWidgets('the first time it asks for the folder, and starts the game found in it', (tester) async {
+    final played = await open(tester, folder: false, scan: [other, mine]);
+    expect(find.text('home_welcome'.tr), findsOneWidget);
+    expect(played, isEmpty);
+    await tester.tap(find.text('choose_folder'.tr));
+    // The choice is written to a real file, in several steps.
+    for (var i = 0; i < 20 && played.isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    await tester.pumpAndSettle();
+    expect(played, ['content://m']);
   });
 
-  group('GameEntry', () {
-    test('zip uses the ROM inside as title', () {
-      final g = GameEntry.fromMap({
-        'name': 'dkc.zip',
-        'ext': 'zip',
-        'uri': 'content://x',
-        'path': '/storage/emulated/0/Roms/dkc.zip',
-        'size': 10,
-        'innerName': 'Donkey Kong Country (USA).sfc',
-      });
-      expect(g.isZip, isTrue);
-      expect(g.title, 'Donkey Kong Country (USA)');
-      expect(g.names, ['dkc', 'Donkey Kong Country (USA)']);
-    });
-
-    test('compatibility with profiles via file names', () async {
-      TestWidgetsFlutterBinding.ensureInitialized();
-      final registry = await ProfileRegistry.load();
-      String? match(String name) => registry
-          .match(CoreStatus(state: CoreState.playing, gameName: GameEntry.stripExtension(name)))
-          ?.id;
-      expect(match("Donkey Kong Country 2 - Diddy's Kong Quest (USA) (En,Fr).sfc"), 'dkc2');
-      expect(match('Donkey Kong Country 3 (U).smc'), 'dkc3');
-      expect(match('Donkey Kong Country (U) (V1.2) [!].smc'), 'dkc1');
-      expect(match('Some Other Game (USA).sfc'), isNull);
-    });
+  testWidgets('says so when the folder has other games only', (tester) async {
+    expect(await open(tester, scan: [other]), isEmpty);
+    expect(find.text('home_not_found'.tr), findsOneWidget);
+    expect(find.text('rescan'.tr), findsOneWidget);
   });
 
-  test('search matches every word in any order', () {
-    final g = GameEntry.fromMap({
-      'name': 'Donkey Kong Country 3 (U).smc',
-      'ext': 'smc',
-      'uri': 'content://y',
-      'size': 1,
-    }).withProfile('dkc3', 'Donkey Kong Country 3');
-    expect(LibraryController.matchesQuery(g, ''), isTrue);
-    expect(LibraryController.matchesQuery(g, 'kong 3'), isTrue);
-    expect(LibraryController.matchesQuery(g, '3   DONKEY'), isTrue);
-    expect(LibraryController.matchesQuery(g, 'kong 2'), isFalse);
+  testWidgets('says so when the folder can no longer be read', (tester) async {
+    expect(await open(tester), isEmpty);
+    expect(find.text('library_scan_failed'.tr), findsOneWidget);
+  });
+
+  testWidgets('leaving the game shows the first page and does not start it again', (tester) async {
+    final played = await open(tester, scan: [mine], leftFor: 'library');
+    expect(played, isEmpty);
+    await tester.tap(find.text('emu_start_play'.tr));
+    await tester.pumpAndSettle();
+    expect(played, ['content://m']);
+  });
+
+  testWidgets('leaving the game for Settings goes back to the game afterwards', (tester) async {
+    final played = await open(tester, scan: [mine], leftFor: 'settings');
+    expect(find.text('ajustes'), findsOneWidget);
+    expect(played, isEmpty);
+    Get.back<void>();
+    await tester.pumpAndSettle();
+    expect(played, ['content://m']);
   });
 }

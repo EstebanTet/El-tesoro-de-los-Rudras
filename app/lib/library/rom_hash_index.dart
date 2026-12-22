@@ -5,17 +5,16 @@ import 'package:path_provider/path_provider.dart';
 
 import 'game_entry.dart';
 
-/// ROM name -> RetroAchievements hash, written by the library (top engine)
-/// and read by the bottom engine, which only knows the name RetroArch
-/// reports in GET_STATUS. Both engines run in the same app, so a file in
+/// ROM name -> RetroAchievements hash, written by the top engine and read
+/// by the bottom one, which only knows the name of the running game. Both engines run in the same app, so a file in
 /// the app support directory is shared.
 class RomHashIndex {
   RomHashIndex._();
 
   static const fileName = 'rom_hashes.json';
 
-  /// Names GET_STATUS may report for [g]: the file name without extension
-  /// and, for zips, the ROM inside (which one RetroArch uses is unverified).
+  /// Names the emulator may report for [g]: the file name without extension
+  /// and, for zips, the ROM inside.
   static List<String> keysFor(GameEntry g) =>
       g.names.map((n) => n.trim().toLowerCase()).toSet().toList();
 

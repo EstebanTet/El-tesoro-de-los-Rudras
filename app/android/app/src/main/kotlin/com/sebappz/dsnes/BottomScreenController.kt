@@ -1,7 +1,5 @@
 package com.sebappz.dsnes
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.os.Handler
@@ -23,7 +21,7 @@ import io.flutter.plugin.common.MethodChannel
  * Two hosts share this code:
  *  - activity mode: the Presentation belongs to [MainActivity]. Simple, but
  *    Android hides an activity's windows when the activity stops, which is
- *    what happens once RetroArch is in front.
+ *    what happens once the game is in front.
  *  - service mode: [BottomScreenService] (a foreground service) owns the
  *    bottom window, a TYPE_APPLICATION_OVERLAY window added through a window
  *    context of the bottom display ([BottomOverlayWindow]). It needs
@@ -256,21 +254,8 @@ object BottomScreenController {
         // Plugins (get_storage's path_provider, ...) register automatically.
         val eng = FlutterEngine(appContext)
         val channel = MethodChannel(eng.dartExecutor.binaryMessenger, "com.sebappz.dsnes/bottom")
-        // Flutter's Clipboard needs a PlatformPlugin, which only an activity
-        // sets up; this engine has none, so the bottom screen copies here.
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
-                "copyText" -> {
-                    val cm = appContext.getSystemService(ClipboardManager::class.java)
-                    cm.setPrimaryClip(ClipData.newPlainText("DSnes", call.arguments as? String ?: ""))
-                    result.success(null)
-                }
-                "readRom" -> Thread {
-                    // The last game's ROM, for graphics a profile draws
-                    // from it (see LastGame).
-                    val rom = LastGame.readRom(appContext)
-                    main.post { result.success(rom) }
-                }.start()
                 "setFocusable" -> {
                     // A text field on the panel needs the keyboard (see BottomWindow.setFocusable).
                     val on = call.arguments as? Boolean ?: false

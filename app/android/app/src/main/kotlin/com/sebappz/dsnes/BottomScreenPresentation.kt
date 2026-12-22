@@ -16,7 +16,7 @@ import io.flutter.embedding.engine.FlutterEngine
  * Both implementations use the same window flags (see docs/PLAN.md
  * "Focus and input" for device results):
  *  - FLAG_NOT_FOCUSABLE: never takes input focus, so key and gamepad events
- *    keep going to RetroArch on the top display. Touches still arrive.
+ *    keep going to the game on the top display. Touches still arrive.
  *  - FLAG_NOT_TOUCH_MODAL: touches outside go to the windows behind
  *    (implied by NOT_FOCUSABLE; explicit for clarity).
  *  - FLAG_KEEP_SCREEN_ON: the bottom screen should not dim mid-game.
@@ -136,7 +136,7 @@ class BottomOverlayWindow(
             BOTTOM_WINDOW_FLAGS or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.OPAQUE,
         )
-        lp.title = "DSnes bottom screen"
+        lp.title = "Bottom screen"
         wm.addView(v.root, lp)
         v.attach(engine)
         view = v

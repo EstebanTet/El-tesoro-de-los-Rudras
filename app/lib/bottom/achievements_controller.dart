@@ -4,7 +4,6 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
 import '../core/app_config.dart';
-import '../core/memory/in_app_emu_source.dart';
 import '../core/retroachievements/ra_client.dart';
 import '../core/retroachievements/ra_login_channel.dart';
 import '../core/retroachievements/ra_models.dart';
@@ -18,11 +17,9 @@ enum BottomTab { panel, achievements }
 /// Bottom screen: RetroAchievements progress for the running game.
 ///
 /// The game is found by ROM hash (computed by the library and looked up by
-/// the name from GET_STATUS), else by name, in the SNES game list (cached 7
-/// days), then progress is refreshed every minute
-/// while the achievements tab is open (every 15 s when the built-in emulator
-/// runs with a login, which is what awards achievements there). Progress is
-/// read-only: RetroArch, logged in to the same account, awards the others.
+/// its name), else by name, in the SNES game list (cached 7 days), then progress
+/// is refreshed every minute while the achievements tab is open (every 15 s with
+/// a login in the emulator, which is what awards them).
 class AchievementsController extends GetxService {
   AchievementsController(this.engine,
       {RaClient Function(AppConfig)? clientFor, RaLoginChannel? loginChannel})
@@ -69,27 +66,21 @@ class AchievementsController extends GetxService {
 
   bool get enabled => engine.config.value.hasRetroAchievements;
 
-  /// The game runs in DSnes' own emulator.
-  bool get inAppEmulator => engine.readMethod.value == InAppEmuSource.method;
-
   /// The built-in emulator holds a RetroAchievements login.
   final emulatorLoggedIn = false.obs;
 
-  /// The built-in emulator is the one awarding achievements.
-  bool get awardedByDsnes => inAppEmulator && emulatorLoggedIn.value;
-
   /// The tab asks for a login instead of listing achievements.
-  bool get needsEmulatorLogin => inAppEmulator && !emulatorLoggedIn.value;
+  bool get needsEmulatorLogin => engine.hasGame && !emulatorLoggedIn.value;
 
   Future<void> refreshLogin() async {
-    final was = awardedByDsnes;
+    final was = emulatorLoggedIn.value;
     await login.refresh();
     final st = login.status.value;
     final account = engine.config.value.raUser;
     // A login of another user name than the account's does not count.
     emulatorLoggedIn.value = st.loggedIn &&
         (account == null || st.user?.toLowerCase() == account.toLowerCase());
-    if (was != awardedByDsnes) _schedule();
+    if (was != emulatorLoggedIn.value) _schedule();
   }
 
   @override
@@ -98,7 +89,6 @@ class AchievementsController extends GetxService {
     _workers
       ..add(ever(engine.status, (_) => _onStatus()))
       ..add(ever(engine.config, (_) => _onConfig()))
-      ..add(ever(engine.readMethod, (_) => _schedule()))
       ..add(ever(tab, (_) => _onTab()));
     refreshLogin();
     _onStatus();
@@ -142,7 +132,7 @@ class AchievementsController extends GetxService {
     _timer?.cancel();
     if (!enabled || _gameName == null || tab.value != BottomTab.achievements) return;
     if (unsupportedVersion.value) return;
-    _timer = Timer.periodic(awardedByDsnes ? _refreshAwarding : _refresh, (_) => refresh());
+    _timer = Timer.periodic(emulatorLoggedIn.value ? _refreshAwarding : _refresh, (_) => refresh());
   }
 
   /* The server takes a moment to show an unlock it has just received, so the list is read again

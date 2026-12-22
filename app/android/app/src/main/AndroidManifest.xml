@@ -1,13 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- UDP to RetroArch network commands (127.0.0.1:55355 or another device) -->
+    <!-- RetroAchievements -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- Service mode: bottom screen window stays up while RetroArch is in front -->
+    <!-- Service mode: bottom screen window stays up while the game is in front -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <!-- In-app updates: hands the downloaded release APK to the system installer -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
@@ -32,90 +30,13 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
-            <!-- The opened ROM is handled natively; Flutter would push its URI as a second library route. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <!-- A ROM opened from another app (a launcher): played in the built-in emulator. -->
-        <activity
-            android:name=".OpenRomActivity"
-            android:exported="true"
-            android:taskAffinity=""
-            android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <!-- "Open with" lists DSnes only for SNES ROMs: by a SNES file type, or by a name
-                 ending in .sfc or .smc (Android gives those files a generic type). Never a bare */* or .zip here, which would offer DSnes
-                 for APKs, PDFs and any other file. Launchers start this activity by name, so they can still
-                 pass a .zip. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <data android:scheme="content"/>
-                <data android:scheme="file"/>
-                <data android:mimeType="application/vnd.nintendo.snes.rom"/>
-                <data android:mimeType="application/x-snes-rom"/>
-            </intent-filter>
-            <!-- A pathPattern stops at the first dot, so names with more dots need their own line. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <data android:scheme="content"/>
-                <data android:scheme="file"/>
-                <data android:host="*"/>
-                <data android:mimeType="*/*"/>
-                <data android:pathPattern=".*\\.sfc"/>
-                <data android:pathPattern=".*\\..*\\.sfc"/>
-                <data android:pathPattern=".*\\..*\\..*\\.sfc"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\.sfc"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.sfc"/>
-                <data android:pathPattern=".*\\.smc"/>
-                <data android:pathPattern=".*\\..*\\.smc"/>
-                <data android:pathPattern=".*\\..*\\..*\\.smc"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\.smc"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.smc"/>
-                <data android:pathPattern=".*\\.SFC"/>
-                <data android:pathPattern=".*\\..*\\.SFC"/>
-                <data android:pathPattern=".*\\..*\\..*\\.SFC"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\.SFC"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.SFC"/>
-                <data android:pathPattern=".*\\.SMC"/>
-                <data android:pathPattern=".*\\..*\\.SMC"/>
-                <data android:pathPattern=".*\\..*\\..*\\.SMC"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\.SMC"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.SMC"/>
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <data android:scheme="content"/>
-                <data android:scheme="file"/>
-                <data android:host="*"/>
-                <data android:pathPattern=".*\\.sfc"/>
-                <data android:pathPattern=".*\\..*\\.sfc"/>
-                <data android:pathPattern=".*\\..*\\..*\\.sfc"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\.sfc"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.sfc"/>
-                <data android:pathPattern=".*\\.smc"/>
-                <data android:pathPattern=".*\\..*\\.smc"/>
-                <data android:pathPattern=".*\\..*\\..*\\.smc"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\.smc"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.smc"/>
-                <data android:pathPattern=".*\\.SFC"/>
-                <data android:pathPattern=".*\\..*\\.SFC"/>
-                <data android:pathPattern=".*\\..*\\..*\\.SFC"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\.SFC"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.SFC"/>
-                <data android:pathPattern=".*\\.SMC"/>
-                <data android:pathPattern=".*\\..*\\.SMC"/>
-                <data android:pathPattern=".*\\..*\\..*\\.SMC"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\.SMC"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.SMC"/>
-            </intent-filter>
-        </activity>
-        <!-- In-app emulator (phase 5.0): bsnes on the top screen -->
+        <!-- The game, on the top screen -->
         <activity
             android:name=".EmulatorActivity"
             android:exported="false"
@@ -128,18 +49,14 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Shows live game information on the device's secondary display while another app (RetroArch) runs on the main display."/>
+                android:value="Shows live game information on the device's secondary display while the game runs on the main display."/>
         </service>
-        <!-- Result of an in-app update install (system confirm screen) -->
-        <receiver
-            android:name=".InstallResultReceiver"
-            android:exported="false"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <!-- Restarts DSnes after a backup restore, from its own process. -->
+        <!-- Restarts the app after a backup restore, from its own process. -->
         <activity
             android:name=".RestartActivity"
             android:exported="false"
@@ -153,11 +70,7 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
-        <!-- RetroArch builds DSnes can launch games in (Android 11+ package visibility) -->
-        <package android:name="com.retroarch"/>
-        <package android:name="com.retroarch.aarch64"/>
-        <package android:name="com.retroarch.ra32"/>
-        <!-- Ko-fi donation link (url_launcher) -->
+        <!-- Links in About and RetroAchievements (url_launcher) -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>

@@ -12,7 +12,7 @@ import android.os.Build
 import android.os.IBinder
 
 /**
- * Foreground service that keeps the bottom screen up while RetroArch is the
+ * Foreground service that keeps the bottom screen up while the game is the
  * app in front (service mode). The Presentation uses this service as its
  * context with an overlay window type.
  */

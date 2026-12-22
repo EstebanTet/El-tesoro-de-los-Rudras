@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../ui/app_theme.dart';
-import '../game_profile.dart';
 import 'rudra_bag.dart';
 import 'rudra_battle.dart';
 import 'rudra_mantras.dart';
@@ -19,14 +18,12 @@ import 'rudra_music.dart';
 class RudraPanel extends StatefulWidget {
   const RudraPanel({
     super.key,
-    required this.profile,
     required this.values,
     this.channel = const MethodChannel('com.sebappz.dsnes/emu'),
   });
 
   final MethodChannel channel;
 
-  final GameProfile profile;
   final Map<String, int?> values;
 
   static const slots = 4;

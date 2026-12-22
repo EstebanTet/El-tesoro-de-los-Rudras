@@ -21,9 +21,8 @@ class Gamepad {
 /// keys held right now, the button waiting for a new key, and the
 /// connected controllers.
 ///
-/// The mapping drives DSnes itself (see `ControlsShortcuts`) and the in-app
-/// emulator (sent as Android key codes when a game starts); RetroArch reads
-/// the pad on its own.
+/// The mapping drives the app itself (see `ControlsShortcuts`) and the game
+/// (sent as Android key codes when it starts).
 class ControlsService extends GetxService {
   ControlsService({
     Map<dynamic, dynamic>? Function()? read,

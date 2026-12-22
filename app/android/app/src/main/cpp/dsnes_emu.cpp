@@ -43,16 +43,12 @@
 #endif
 
 extern "C" const unsigned char* dsnes_wram();
-extern "C" void dsnes_clean_top(int lines, int hideBg, int bgModes, int objPalette,
-                                int objNameselect, const uint64_t* objTiles, int mathOffModes);
 extern "C" unsigned dsnes_wram_size();
 extern "C" const unsigned char* dsnes_iram();
 extern "C" unsigned dsnes_iram_size();
 extern "C" unsigned char* dsnes_wram_mut();
 extern "C" const unsigned char* dsnes_cart_ram();
 extern "C" unsigned dsnes_cart_ram_size();
-extern "C" bool dsnes_read_bg_tiles(int bg, int bpp, int cols, int rows, const int* entries,
-                                    uint32_t* out);
 
 #define LOG_TAG "DSnesEmu"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -63,13 +59,6 @@ namespace {
 std::string g_saveDir;
 std::string g_systemDir;
 std::map<std::string, std::string> g_variables;  // core option defaults
-// Widescreen (bsnes-hd only, prototype): Mode 7 lines drawn 16:9. Set by
-// nativeStart for the game about to load.
-bool g_widescreen = false;
-// Extra base columns on each side of the 256 in the core's frames (0 without
-// widescreen), so frame reads stay in 256-wide SNES coordinates.
-std::atomic<int> g_wsExtra{0};
-
 // Pixels of map drawn at each side of the picture (wide_map.cpp), 0 = none. Scenes that
 // are not a map keep the same room, in black, so the picture never changes size.
 constexpr int kWideSide = 44;  // 344 x 224: 16:9
@@ -83,19 +72,6 @@ std::thread g_thread;
 std::mutex g_windowMutex;
 ANativeWindow* g_window = nullptr;
 int g_windowW = 0, g_windowH = 0;
-// Top-screen crop in base lines (of 224): only lines [g_cropY, g_cropY +
-// g_cropH) are shown, e.g. the race view of a split-screen game whose other
-// half DSnes draws on the bottom screen. 0 = whole picture.
-std::atomic<int> g_cropY{0}, g_cropH{0};
-// HUD hidden in the cropped lines (see top_clean.cpp); set with the crop.
-std::atomic<bool> g_cleanOn{false};
-std::atomic<int> g_cleanMathOff{0};
-std::atomic<int> g_cleanBg{0}, g_cleanObjPalette{-1}, g_cleanObjName{0};
-// BG modes the hidden layer applies on (bit n = mode n), and the last line
-// redrawn (0 = every shown line).
-std::atomic<int> g_cleanModes{1}, g_cleanLines{0};
-// Sprite tiles hidden in the cropped lines (nameselect * 256 + character).
-std::atomic<uint64_t> g_cleanObjTiles[8];
 
 // Stats, read from Kotlin.
 std::atomic<float> g_fps{0};          // frames presented per second
@@ -412,31 +388,6 @@ bool loadState(const std::string& path) {
   return true;
 }
 
-// WRAM writes from the bottom screen (e.g. using an item), queued and applied
-// between frames on the emulation thread so the game never sees half a write.
-struct WramPatch {
-  int offset;
-  std::vector<uint8_t> bytes;
-};
-std::mutex g_writeMutex;
-std::vector<WramPatch> g_writes;
-
-void serviceWrites() {
-  std::vector<WramPatch> pending;
-  {
-    std::lock_guard<std::mutex> lock(g_writeMutex);
-    if (g_writes.empty()) return;
-    pending.swap(g_writes);
-  }
-  unsigned char* wram = dsnes_wram_mut();
-  int size = (int)dsnes_wram_size();
-  for (const auto& p : pending) {
-    if (p.offset < 0 || p.offset + (int)p.bytes.size() > size) continue;
-    std::memcpy(wram + p.offset, p.bytes.data(), p.bytes.size());
-  }
-  LOGI("applied %d WRAM write(s)", (int)pending.size());
-}
-
 // Runs a pending save / load request. Emulation thread only.
 void serviceStateRequest() {
   std::lock_guard<std::mutex> lock(g_stateMutex);
@@ -589,36 +540,23 @@ bool environment(unsigned cmd, void* data) {
         g_variables[v->key] = value;
       }
 #ifdef DSNES_BSNES_HD
-      // bsnes-hd defaults to HD Mode 7 at 2x with widescreen. Keep the
-      // original picture (base resolution, no widescreen) unless the game
-      // asks for widescreen: then 1x, so frames stay 224 lines high and only
-      // grow wider, 16:9 with the SNES's 8:7 pixels.
-      g_variables["bsnes_mode7_scale"] = g_widescreen ? "1x" : "disable";
-      g_variables["bsnes_mode7_widescreen"] = g_widescreen ? "16:9" : "none";
-      // "Mode 7": only scenes with Mode 7 lines are widescreen (SMK's races,
-      // not its menus); see dsnes_mode7_scene.
+      // bsnes-hd defaults to HD Mode 7 at 2x with widescreen: keep the original
+      // picture (the wider maps are drawn in wide_map.cpp).
+      g_variables["bsnes_mode7_scale"] = "disable";
+      g_variables["bsnes_mode7_widescreen"] = "none";
       g_variables["bsnes_mode7_wsMode"] = "Mode 7";
-      if (g_widescreen) {
-        // SMK: the sky is mode 0 with its HUD (time) on BG2, which stays 4:3.
-        g_variables["bsnes_mode7_wsbg2"] = "off";
-        // No perspective correction: it reads the Mode 7 line groups, which
-        // dsnes_mode7_scene fakes (see videoRefresh).
-        g_variables["bsnes_mode7_perspective"] = "off";
-      }
       g_variables["bsnes_video_aspectcorrection"] = "ON";
       // bsnes-hd's "off" crops 12 lines (216 left, from line 12); "ON" keeps
-      // bsnes's 224 lines from line 8, the coordinates of every profile's
-      // crop and picture regions.
+      // bsnes's 224 lines from line 8, which wide_map.cpp counts on.
       g_variables["bsnes_ppu_show_overscan"] = "ON";
       // No HD smoothing of each line's colors with its neighbours (bsnes has
-      // none): it bleeds SMK's red edge lines into the race view.
+      // none).
       g_variables["bsnes_mode7_bgGrad"] = "0";
       g_variables["bsnes_mode7_windRad"] = "0";
       // "Ignore window" (default "outside") is a widescreen hack. With HD Mode 7
       // disabled its column is multiplied by a scale of 0, so every line takes
-      // the window state of its first pixel: games that mask the screen edges
-      // (SMRPG's maps) are all black.
-      if (!g_widescreen) g_variables["bsnes_mode7_igwin"] = "none";
+      // the window state of its first pixel, and can go all black.
+      g_variables["bsnes_mode7_igwin"] = "none";
 #endif
       return true;
     }
@@ -656,12 +594,6 @@ inline uint32_t toRgba(uint16_t p) {
   }
   return 0xff000000u | (b << 16) | (g << 8) | r;  // RGBA_8888 in memory order
 }
-
-// Last frame as RGBA (memory order), for the bottom screen's screen regions
-// (EmuNative.nativeReadFrame). Written on the emulation thread.
-std::mutex g_frameMutex;
-std::vector<uint32_t> g_frame;
-int g_frameBufW = 0, g_frameBufH = 0;
 
 // One row of the core's picture as RGBA (memory order).
 void convertRow(const uint8_t* row, uint32_t* dst, unsigned width) {
@@ -787,8 +719,6 @@ class Presenter {
 
 Presenter g_presenter;
 
-extern "C" void dsnes_mode7_edges(bool patch);  // top_clean.cpp
-extern "C" void dsnes_mode7_scene();  // top_clean.cpp
 
 extern "C" bool dsnes_wide_map(int side, uint32_t* left, uint32_t* right);  // wide_map.cpp
 
@@ -839,70 +769,28 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
   }
   if (!data || g_skipOutput || g_holdPicture) return;  // duplicate or fast-forward frame: keep the last one
   // Told once and with its final value: the layout reads it at any moment.
-  const int side = g_cropH.load() > 0 ? 0 : sideFor(width);
+  const int side = sideFor(width);
   g_frameW = side ? 256 + 2 * side : (int)width;
   g_frameH = (int)height;
-  // Widescreen frames are 256 + 2 * extra wide at 1x (never hires).
-  g_wsExtra = g_widescreen && width > 256 && width < 512 ? (int)(width - 256) / 2 : 0;
-  // Redraw the edges of Mode 7 areas without bsnes-hd's interpolation
-  // artefacts (kept patched through the HUD redraw below, then restored).
-  if (g_widescreen) {
-    dsnes_mode7_scene();
-    dsnes_mode7_edges(true);
-  }
-
-  // The whole game picture, HUD included, for the bottom screen's regions.
-  {
-    std::lock_guard<std::mutex> lock(g_frameMutex);
-    g_frame.resize((size_t)width * height);
-    g_frameBufW = (int)width;
-    g_frameBufH = (int)height;
-    for (unsigned y = 0; y < height; ++y) {
-      convertRow(static_cast<const uint8_t*>(data) + y * pitch, g_frame.data() + (size_t)y * width, width);
-    }
-  }
-
-  // Crop lines are base (224-line) units; interlaced frames have twice as many.
-  unsigned scale = height >= 400 ? 2 : 1;
-  unsigned top = 0, rows = height;
-  int cy = g_cropY.load(), ch = g_cropH.load();
-  if (ch > 0 && (unsigned)(cy + ch) * scale <= height) {
-    top = (unsigned)cy * scale;
-    rows = (unsigned)ch * scale;
-    // Advanced view: redraw the shown lines without the game's HUD (it is on
-    // the bottom screen). This rewrites the core's picture behind data.
-    if (g_cleanOn.load()) {
-      int last = g_cleanLines.load();
-      if (last <= 0 || last > cy + ch) last = cy + ch;
-      uint64_t tiles[8];
-      bool anyTile = false;
-      for (int i = 0; i < 8; ++i) anyTile |= (tiles[i] = g_cleanObjTiles[i].load()) != 0;
-      dsnes_clean_top(last, g_cleanBg.load(), g_cleanModes.load(), g_cleanObjPalette.load(),
-                      g_cleanObjName.load(), anyTile ? tiles : nullptr, g_cleanMathOff.load());
-    }
-  }
-
-  if (g_widescreen) dsnes_mode7_edges(false);
-
   std::vector<uint32_t>& picture = g_presenter.buffer();
-  picture.resize((size_t)width * rows);
-  for (unsigned y = 0; y < rows; ++y) {
-    convertRow(static_cast<const uint8_t*>(data) + (top + y) * pitch,
+  picture.resize((size_t)width * height);
+  for (unsigned y = 0; y < height; ++y) {
+    convertRow(static_cast<const uint8_t*>(data) + y * pitch,
                picture.data() + (size_t)y * width, width);
   }
-  if (side && rows == height) {
-    width = widen(picture, width, rows, side, g_pixelFormat == RETRO_PIXEL_FORMAT_XRGB8888);
+  if (side) {
+    width = widen(picture, width, height, side, g_pixelFormat == RETRO_PIXEL_FORMAT_XRGB8888);
   }
 #ifdef DSNES_SHADERS
   {
     std::lock_guard<std::mutex> lock(g_windowMutex);
     if (dsnes_shader::ownsWindow()) {  // a shader draws the top screen (cpp/shaders/)
-      dsnes_shader::submit(picture.data(), width, rows, width);
+      dsnes_shader::submit(picture.data(), width, height, width);
       return;
     }
   }
 #endif
-  g_presenter.submit(width, rows);
+  g_presenter.submit(width, height);
 }
 
 void showPicture(const rudra::Picture& p) {
@@ -1010,7 +898,6 @@ void emuThread(std::string romPath) {
 
   while (g_running) {
     serviceStateRequest();
-    serviceWrites();
     if (g_paused) {
       if (!wasPaused && g_stream) AAudioStream_requestPause(g_stream);
       wasPaused = true;
@@ -1119,12 +1006,8 @@ extern "C" {
 
 JNIEXPORT jboolean JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeStart(JNIEnv* env, jclass, jstring rom,
-                                                    jstring saveDir, jstring systemDir,
-                                                    jboolean widescreen) {
+                                                    jstring saveDir, jstring systemDir) {
   if (g_running || g_thread.joinable()) return JNI_FALSE;
-  g_cropY = 0;
-  g_cropH = 0;
-  g_cleanOn = false;
   auto str = [env](jstring s) {
     const char* c = env->GetStringUTFChars(s, nullptr);
     std::string out(c);
@@ -1134,8 +1017,6 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeStart(JNIEnv* env, jclass, jstring
   g_saveDir = str(saveDir);
   g_systemDir = str(systemDir);
   g_variables.clear();
-  g_widescreen = widescreen == JNI_TRUE;
-  g_wsExtra = 0;
   g_state = 0;
   g_fps = 0;
   g_coreMs = 0;
@@ -1306,37 +1187,7 @@ Java_com_sebappz_dsnes_EmuNative_nativeState(JNIEnv*, jclass) {
 }
 
 // Copies work RAM [offset, offset + length) (clamped to 128 KiB). The core
-// writes it concurrently; a torn multi-byte value is possible, as with
-// RetroArch's network reads.
-// Sets the top-screen crop (base lines; h = 0 shows the whole picture) and
-// which HUD parts to hide in it (see top_clean.cpp).
-JNIEXPORT void JNICALL
-Java_com_sebappz_dsnes_EmuNative_nativeSetCrop(JNIEnv* env, jclass, jint y, jint h, jboolean clean,
-                                              jint hideBg, jint bgModes, jint cleanLines,
-                                              jint objPalette, jint objNameselect,
-                                              jintArray objTiles, jint mathOffModes) {
-  g_cleanOn = false;
-  uint64_t tiles[8] = {};
-  if (objTiles) {
-    jsize n = env->GetArrayLength(objTiles);
-    std::vector<jint> v(n);
-    env->GetIntArrayRegion(objTiles, 0, n, v.data());
-    for (jint t : v) {
-      if (t >= 0 && t < 512) tiles[t >> 6] |= uint64_t(1) << (t & 63);
-    }
-  }
-  for (int i = 0; i < 8; ++i) g_cleanObjTiles[i] = tiles[i];
-  g_cleanBg = hideBg;
-  g_cleanModes = bgModes;
-  g_cleanLines = cleanLines;
-  g_cleanObjPalette = objPalette;
-  g_cleanObjName = objNameselect;
-  g_cleanMathOff = mathOffModes;
-  g_cropY = y < 0 ? 0 : y;
-  g_cropH = h < 0 ? 0 : h;
-  g_cleanOn = clean && h > 0;
-}
-
+// writes it concurrently; a torn multi-byte value is possible.
 JNIEXPORT jbyteArray JNICALL
 Java_com_sebappz_dsnes_EmuNative_nativeReadWram(JNIEnv* env, jclass, jint offset, jint length) {
   if (g_state.load() != 1) return nullptr;
@@ -1396,77 +1247,6 @@ Java_com_sebappz_dsnes_EmuNative_nativeBattle(JNIEnv* env, jclass) {
   g_panelAsked = true;
   std::lock_guard<std::mutex> lock(g_mapMutex);
   return env->NewStringUTF(g_battle.c_str());
-}
-
-// SA-1 I-RAM ($00:3000-37FF); null when the game has no SA-1.
-JNIEXPORT jbyteArray JNICALL
-Java_com_sebappz_dsnes_EmuNative_nativeReadIram(JNIEnv* env, jclass, jint offset, jint length) {
-  if (g_state.load() != 1) return nullptr;
-  const unsigned char* iram = dsnes_iram();
-  int size = (int)dsnes_iram_size();
-  if (!iram || offset < 0 || length <= 0 || offset >= size) return nullptr;
-  int n = std::min(length, size - offset);
-  jbyteArray arr = env->NewByteArray(n);
-  env->SetByteArrayRegion(arr, 0, n, reinterpret_cast<const jbyte*>(iram + offset));
-  return arr;
-}
-
-// Queues bytes to write at a WRAM offset; applied before the next frame.
-// False when no game is running or the range is outside WRAM.
-JNIEXPORT jboolean JNICALL
-Java_com_sebappz_dsnes_EmuNative_nativeWriteWram(JNIEnv* env, jclass, jint offset, jbyteArray data) {
-  if (g_state.load() != 1 || data == nullptr) return JNI_FALSE;
-  int n = env->GetArrayLength(data);
-  if (offset < 0 || n <= 0 || offset + n > (int)dsnes_wram_size()) return JNI_FALSE;
-  WramPatch p{offset, std::vector<uint8_t>(n)};
-  env->GetByteArrayRegion(data, 0, n, reinterpret_cast<jbyte*>(p.bytes.data()));
-  std::lock_guard<std::mutex> lock(g_writeMutex);
-  g_writes.push_back(std::move(p));
-  return JNI_TRUE;
-}
-
-// Copies a rectangle of the last frame as RGBA bytes. x, y, w, h are in the
-// SNES base resolution (256 wide, 224 or 239 high); hires (512) and
-// interlaced (448/478) frames are sampled every other pixel / line.
-JNIEXPORT jbyteArray JNICALL
-Java_com_sebappz_dsnes_EmuNative_nativeReadFrame(JNIEnv* env, jclass, jint x, jint y, jint w, jint h) {
-  if (g_state.load() != 1 || w <= 0 || h <= 0 || x < 0 || y < 0) return nullptr;
-  std::lock_guard<std::mutex> lock(g_frameMutex);
-  if (g_frame.empty()) return nullptr;
-  int extra = g_wsExtra.load();
-  int sx = extra == 0 && g_frameBufW >= 512 ? 2 : 1;
-  int sy = g_frameBufH >= 448 ? 2 : 1;
-  x += extra;  // 256-wide coordinates, centred in a widescreen frame
-  int baseW = g_frameBufW / sx, baseH = g_frameBufH / sy;
-  if (x + w > baseW || y + h > baseH) return nullptr;
-  std::vector<uint32_t> out((size_t)w * h);
-  for (int j = 0; j < h; ++j) {
-    const uint32_t* row = g_frame.data() + (size_t)(y + j) * sy * g_frameBufW;
-    for (int i = 0; i < w; ++i) out[(size_t)j * w + i] = row[(x + i) * sx];
-  }
-  jsize n = (jsize)(out.size() * sizeof(uint32_t));
-  jbyteArray arr = env->NewByteArray(n);
-  env->SetByteArrayRegion(arr, 0, n, reinterpret_cast<const jbyte*>(out.data()));
-  return arr;
-}
-
-// Draws background tiles (tilemap words in entries, cols wide) from VRAM with
-// the game's palette, as RGBA bytes cols*8 x rows*8 (see bg_tiles.cpp).
-JNIEXPORT jbyteArray JNICALL
-Java_com_sebappz_dsnes_EmuNative_nativeReadTiles(JNIEnv* env, jclass, jint bg, jint bpp, jint cols,
-                                                 jintArray entries) {
-  if (g_state.load() != 1 || cols <= 0) return nullptr;
-  jsize n = env->GetArrayLength(entries);
-  if (n <= 0 || n % cols != 0 || n > 256) return nullptr;
-  std::vector<jint> e(n);
-  env->GetIntArrayRegion(entries, 0, n, e.data());
-  int rows = n / cols;
-  std::vector<uint32_t> out((size_t)n * 64);
-  if (!dsnes_read_bg_tiles(bg, bpp, cols, rows, e.data(), out.data())) return nullptr;
-  jsize bytes = (jsize)(out.size() * sizeof(uint32_t));
-  jbyteArray arr = env->NewByteArray(bytes);
-  env->SetByteArrayRegion(arr, 0, bytes, reinterpret_cast<const jbyte*>(out.data()));
-  return arr;
 }
 
 }  // extern "C"

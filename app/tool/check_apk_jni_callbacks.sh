@@ -2,7 +2,7 @@
 # Fails when R8 has stripped or renamed what only native code reaches through JNI, which no
 # debug build shows: the achievements module would then fail on a release.
 #
-#   tool/check_apk_jni_callbacks.sh DSnes-vX.Y.Z.apk
+#   tool/check_apk_jni_callbacks.sh El-Tesoro-de-los-Rudras-X.Y.Z.apk
 set -eu
 
 apk=${1:?apk}

@@ -7,9 +7,9 @@ import android.os.Bundle
 import android.os.Process
 
 /**
- * Restarts DSnes after a backup restore, so both Flutter engines read the
+ * Restarts the app after a backup restore, so both Flutter engines read the
  * restored settings. Runs in its own process (":restart" in the manifest):
- * it ends the app's main process, then opens DSnes again and exits.
+ * it ends the app's main process, then opens the app again and exits.
  */
 class RestartActivity : Activity() {
     companion object {

@@ -3,11 +3,10 @@ import 'package:get/get.dart';
 
 import '../core/backup_bridge.dart';
 import '../ui/app_theme.dart';
-import '../ui/update_dialog.dart' show appSnack;
 
-/// Export / import of a `.dsnes` backup and the automatic backup folder
+/// Export / import of a `.rudras` backup and the automatic backup folder
 /// (Settings → General). The files live outside the app, so they survive
-/// uninstalling DSnes.
+/// uninstalling the app.
 class BackupController extends GetxController {
   BackupController([this.bridge = const BackupBridge()]);
   final BackupBridge bridge;

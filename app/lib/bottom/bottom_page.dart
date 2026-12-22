@@ -3,15 +3,12 @@ import 'package:get/get.dart';
 
 import '../core/status_text.dart';
 import '../profiles/profile_engine.dart';
-import '../profiles/profile_registry.dart';
+import '../profiles/rudra/rudra_panel.dart';
+import '../ui/app_theme.dart';
 import 'achievements_controller.dart';
 import 'achievements_view.dart';
-import 'dev_page.dart';
-import 'now_playing_view.dart';
-import '../ui/app_theme.dart';
 
-/// Bottom screen root: DEV RAM viewer; otherwise the box art while the game
-/// is in a menu (or nothing is known), and the profile's panel in a level.
+/// Bottom screen root: the game's panel, or its achievements.
 class BottomPage extends GetView<ProfileEngine> {
   const BottomPage({super.key});
 
@@ -20,37 +17,15 @@ class BottomPage extends GetView<ProfileEngine> {
     return Scaffold(
       body: GameWindow(
         child: SafeArea(child: Obx(() {
-          final p = controller.profile.value;
           final ra = Get.find<AchievementsController>();
-          if (controller.config.value.devMode) return const DevPage();
-          final status = controller.status.value;
-          if (!status.hasContent) {
-            return Column(children: [
-              _StatusStrip(),
-              const Expanded(child: NowPlayingView(gameName: null)),
-            ]);
+          if (!controller.hasGame) {
+            return Column(children: [_StatusStrip(), const Expanded(child: _Waiting())]);
           }
           final values = Map.of(controller.values);
-          final cover = NowPlayingView(
-            gameName: status.gameName,
-            subtitle: p == null ? 'no_profile'.tr : null,
-          );
-          final BottomTab tab = p == null
-              ? (ra.enabled ? BottomTab.achievements : BottomTab.panel)
-              : ra.tab.value;
-          final Widget body;
-          if (tab == BottomTab.achievements && ra.enabled) {
-            body = const AchievementsView();
-          } else if (p == null || (p.scene != null && controller.inLevel() != true)) {
-            // Profiles without a scene rule (no sourced "no save loaded"
-            // check yet) always show their panel.
-            body = cover;
-          } else {
-            body = ProfileRegistry.buildWidget(p, values) ?? cover;
-          }
+          final tab = ra.enabled ? ra.tab.value : BottomTab.panel;
           return Column(children: [
             _StatusStrip(),
-            if (ra.enabled && p != null)
+            if (ra.enabled)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: SegmentedButton<BottomTab>(
@@ -68,7 +43,11 @@ class BottomPage extends GetView<ProfileEngine> {
                   onSelectionChanged: (v) => ra.tab.value = v.first,
                 ),
               ),
-            Expanded(child: body),
+            Expanded(
+              child: tab == BottomTab.achievements
+                  ? const AchievementsView()
+                  : RudraPanel(values: values),
+            ),
           ]);
         })),
       ),
@@ -76,11 +55,26 @@ class BottomPage extends GetView<ProfileEngine> {
   }
 }
 
+/// While no game runs.
+class _Waiting extends StatelessWidget {
+  const _Waiting();
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Image.asset('assets/branding/logo.png', width: 144, height: 144, filterQuality: FilterQuality.none),
+          const SizedBox(height: 20),
+          Text('waiting_game'.tr,
+              textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+        ]),
+      );
+}
+
 class _StatusStrip extends GetView<ProfileEngine> {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final ok = controller.connected;
+      final ok = controller.hasGame;
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -100,8 +94,7 @@ class _StatusStrip extends GetView<ProfileEngine> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                connectionLabel(
-                    version: controller.version.value, status: controller.status.value),
+                statusLabel(controller.status.value),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(

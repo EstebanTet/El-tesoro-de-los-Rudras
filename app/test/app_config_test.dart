@@ -2,6 +2,14 @@ import 'package:dsnes/core/app_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('settings of earlier versions still open', () {
+    final c = AppConfig.decode('{"host":"127.0.0.1","port":55355,"pollHz":12,"locale":"es_ES","hexStart":8257536,'
+        '"devMode":true,"emulator":"retroarch","core":"snes9x","downloadCovers":true,"romTreeUri":"content://f",'
+        '"romFolderPath":"/storage/emulated/0/SNES","romFolderLabel":"SNES","phoneLayout":"landscape"}');
+    expect((c.pollHz, c.localeTag, c.romTreeUri, c.romFolderLabel, c.phoneLayout),
+        (12, 'es_ES', 'content://f', 'SNES', PhoneLayout.landscape));
+  });
+
   group('panel display', () {
     test('defaults to automatic and round-trips', () {
       expect(const AppConfig().panelDisplayId, AppConfig.autoPanelDisplay);

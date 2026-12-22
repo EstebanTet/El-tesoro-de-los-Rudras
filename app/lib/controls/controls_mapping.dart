@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-/// Buttons of the SNES pad that DSnes uses (in-app navigation now, the
+/// Buttons of the SNES pad that the app uses (in-app navigation now, the
 /// in-app emulator later). Labels are the pad's own, not translated.
 enum SnesButton {
   up('↑'),
@@ -26,8 +26,7 @@ class ControlsMapping {
 
   final Map<SnesButton, int> keys;
 
-  /// Android standard gamepad, matched by position like RetroArch's
-  /// default: the bottom face button (BUTTON_A) is SNES B, the right one
+  /// Android standard gamepad, matched by position: the bottom face button (BUTTON_A) is SNES B, the right one
   /// (BUTTON_B) is SNES A, left (BUTTON_X) is Y, top (BUTTON_Y) is X.
   static final defaults = ControlsMapping({
     SnesButton.up: LogicalKeyboardKey.arrowUp.keyId,
