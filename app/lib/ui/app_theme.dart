@@ -46,7 +46,6 @@ abstract final class Snes {
   static Color get muted => light ? const Color(0xFF666274) : const Color(0xFFB4B6D6);
 
   static const radius = 6.0;
-  static const kofiUrl = 'https://ko-fi.com/sebappz';
   static const repoUrl = 'https://github.com/zhelon/DSnes';
 
   /// Rounded card surface with a thin border.
@@ -257,36 +256,26 @@ class _Stone extends CustomPainter {
   bool shouldRepaint(_Stone old) => false;
 }
 
-/// App bar title: the brand mark and the name.
+/// App bar title: the brand mark and the page.
 class AppTitle extends StatelessWidget {
-  const AppTitle({super.key, this.subtitle});
-  final String? subtitle;
+  const AppTitle(this.text, {super.key});
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final name = Text(
-      appName,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: t.titleLarge?.copyWith(letterSpacing: 0.5),
-    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Image.asset('assets/branding/logo.png', height: 36),
         const SizedBox(width: 12),
-        Flexible(child: name),
-        if (subtitle != null) ...[
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              subtitle!,
-              overflow: TextOverflow.ellipsis,
-              style: t.titleMedium?.copyWith(color: Snes.muted, fontWeight: FontWeight.w400),
-            ),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(letterSpacing: 0.5),
           ),
-        ],
+        ),
       ],
     );
   }

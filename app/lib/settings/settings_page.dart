@@ -62,7 +62,7 @@ class SettingsPage extends GetView<SettingsController> {
                 ? Text(def.titleKey.tr,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleLarge)
-                : AppTitle(subtitle: 'settings'.tr),
+                : AppTitle('settings'.tr),
           ),
           body: phone
               ? (open ? _sectionBody(context, def, phone: true) : _phoneList())
@@ -606,7 +606,6 @@ class _About extends GetView<SettingsController> {
           title: 'about_links'.tr,
           children: [
             link(Icons.code_rounded, 'DSnes', Snes.repoUrl, 'about_authors'.tr),
-            link(Icons.coffee_rounded, 'about_kofi'.tr, Snes.kofiUrl, 'ko-fi.com/sebappz'),
           ],
         ),
       ],

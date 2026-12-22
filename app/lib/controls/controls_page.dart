@@ -63,7 +63,7 @@ class ControlsPage extends GetView<ControlsController> {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 64,
-        title: AppTitle(subtitle: 'controls'.tr),
+        title: AppTitle('controls'.tr),
       ),
       // Wide screens: info on the left, the pad scaled to the room left on
       // the right, all on one screen. Narrow screens: one scrolling column.

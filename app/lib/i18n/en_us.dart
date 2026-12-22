@@ -57,7 +57,6 @@ const Map<String, String> enUS = {
   'about': "About",
   'about_desc': "Made for a single game: Rudra no Hihou. Free and open source (GNU GPL v3). The game is not included: it uses your own ROM. Emulation: bsnes and bsnes-hd. Filters: librashader. Achievements: rcheevos.",
   'about_links': "Links",
-  'about_kofi': "Support DSnes on Ko-fi",
   'appearance': 'Appearance',
   'theme': 'Theme',
   'theme_dark': 'Dark',
@@ -134,9 +133,9 @@ const Map<String, String> enUS = {
   'ra_warn_rom': "Could not read the game for achievements",
   'ra_warn_server': "Achievements server error",
   'emu_state_load_failed': "Could not load the state",
-  // RetroAchievements, graphics and mods
+  // RetroAchievements and picture
   'retroachievements': 'RetroAchievements',
-  'graphics': 'Graphics and mods',
+  'graphics': 'Picture',
   'tab_panel': 'Panel',
   'tab_achievements': 'Achievements',
   'retry': 'Retry',
@@ -233,7 +232,7 @@ const Map<String, String> enUS = {
   'shaders_enable': 'Use a shader',
   'shaders_enable_desc': "Applies the next time you open the game.",
   'shaders_bottom': 'Also apply on the bottom screen',
-  'shaders_bottom_desc': 'The game pictures shown on the auxiliary (companion) screen get the same effect.',
+  'shaders_bottom_desc': 'The panel gets the same effect as the game.',
   'shaders_choose': 'Choose the shader',
   'shaders_import_help': "Pick a folder with .slangp files and the folders they use (for example the slang-shaders collection or a subfolder of it).",
   'shader_import_none': 'No .slangp file found in that folder.',

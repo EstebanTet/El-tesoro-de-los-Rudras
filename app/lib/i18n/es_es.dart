@@ -57,7 +57,6 @@ const Map<String, String> esES = {
   'about': "Acerca de",
   'about_desc': "Hecha para un solo juego: Rudra no Hihou. Gratis y de código abierto (GNU GPL v3). No incluye el juego: usa tu propia ROM. Emulación: bsnes y bsnes-hd. Filtros: librashader. Logros: rcheevos.",
   'about_links': "Enlaces",
-  'about_kofi': "Apoya DSnes en Ko-fi",
   'appearance': 'Apariencia',
   'theme': 'Tema',
   'theme_dark': 'Oscuro',
@@ -135,9 +134,9 @@ const Map<String, String> esES = {
   'ra_warn_rom': "No se pudo leer el juego para los logros",
   'ra_warn_server': "Error del servidor de logros",
   'emu_state_load_failed': "No se pudo cargar el estado",
-  // RetroAchievements, graphics and mods
+  // RetroAchievements and picture
   'retroachievements': 'RetroAchievements',
-  'graphics': 'Gráficos y mods',
+  'graphics': 'Imagen',
   'tab_panel': 'Panel',
   'tab_achievements': 'Logros',
   'retry': 'Reintentar',
@@ -234,7 +233,7 @@ const Map<String, String> esES = {
   'shaders_enable': 'Usar sombreador',
   'shaders_enable_desc': "Vale para la próxima vez que abras el juego.",
   'shaders_bottom': 'Aplicar también en la pantalla inferior',
-  'shaders_bottom_desc': 'Las imágenes del juego en la pantalla auxiliar (companion) reciben el mismo efecto.',
+  'shaders_bottom_desc': 'El panel recibe el mismo efecto que el juego.',
   'shaders_choose': 'Elige el sombreador',
   'shaders_import_help': "Elige una carpeta con archivos .slangp junto a las carpetas que usan (por ejemplo, la colección slang-shaders o una subcarpeta).",
   'shader_import_none': 'No hay ningún archivo .slangp en esa carpeta.',

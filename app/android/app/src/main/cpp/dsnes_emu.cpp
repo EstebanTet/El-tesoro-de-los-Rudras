@@ -301,6 +301,8 @@ bool serviceStage() {
   if (g_stage->song() != before) {
     dropQueuedSound();
     publishStage();
+  } else if (before < 0) {
+    publishStage();  // "Play" before the title was ready: the panel reads the game again
   }
   return g_stage->active();
 }

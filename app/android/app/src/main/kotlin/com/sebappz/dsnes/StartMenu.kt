@@ -61,7 +61,11 @@ class StartMenu(
             gravity = Gravity.CENTER
         }
         val line = List(if (upright) 2 else 1) {
-            LinearLayout(context).apply { gravity = Gravity.CENTER }.also(rows::addView)
+            // The gap is the line's: a margin on centred buttons would cut their lower edge.
+            LinearLayout(context).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(4f), 0, 0)
+            }.also(rows::addView)
         }
         options.forEachIndexed { i, (label, _) ->
             val button = TextView(context).apply {
@@ -76,7 +80,6 @@ class StartMenu(
             line[if (upright && i >= FIRST_ROW) 1 else 0].addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 marginStart = dp(4f)
                 marginEnd = dp(4f)
-                topMargin = dp(4f)
             })
         }
         content.addView(rows, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
