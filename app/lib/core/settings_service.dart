@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
@@ -83,9 +82,8 @@ class SettingsService extends GetxService {
 
 /// Switches the app between the dark and light colours and rebuilds it
 /// (widgets read [Snes] colours directly).
-void applyTheme(bool light, {bool amoled = false}) {
+void applyTheme(bool light) {
   Snes.light = light;
-  final t = Snes.theme();
-  Get.changeTheme(amoled && !light ? t.copyWith(scaffoldBackgroundColor: Colors.black) : t);
+  Get.changeTheme(Snes.theme());
   Get.forceAppUpdate();
 }

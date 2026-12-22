@@ -686,7 +686,7 @@ const Map<String, String> frFR = {
   'emu_picture_lcd': "LCD portable",
   'emu_picture_own': "À vous",
   'emu_start_play': "Jouer",
-  'emu_start_library': "Bibliothèque et réglages",
+  'emu_start_settings': "Réglages",
   'emu_start_heading': "Rudra no Hihou",
   'emu_start_waiting': "Préparation de l'écran titre avec votre ROM. Une seule fois.",
   'emu_music_note': "♪ Bande-son en cours. Votre partie vous attend.",

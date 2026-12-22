@@ -26,6 +26,8 @@ abstract final class Snes {
   static Color get surface => light ? const Color(0xFFFFFFFF) : const Color(0xFF16104F);
   static Color get surfaceHigh => light ? const Color(0xFFE9E7F0) : const Color(0xFF251B70);
   static Color get edge => light ? const Color(0xFFD3D0DC) : const Color(0xFF6E6C8C);
+  /// Chosen things, as the pale gold of the game's frames.
+  static const gold = Color(0xFFF2D45C);
   static const shell = Color(0xFFD5D3DC);
 
   // US buttons.
@@ -43,7 +45,7 @@ abstract final class Snes {
   static Color get text => light ? const Color(0xFF1C1A22) : const Color(0xFFF4F4FA);
   static Color get muted => light ? const Color(0xFF666274) : const Color(0xFFB4B6D6);
 
-  static const radius = 14.0;
+  static const radius = 6.0;
   static const kofiUrl = 'https://ko-fi.com/sebappz';
   static const websiteUrl = 'https://sebappz.com/';
   static const repoUrl = 'https://github.com/zhelon/DSnes';
@@ -110,6 +112,12 @@ abstract final class Snes {
         elevation: 0,
         scrolledUnderElevation: 0,
         titleTextStyle: tt.titleLarge,
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: light ? purple : gold,
+        indicatorColor: light ? purple : gold,
+        unselectedLabelColor: text,
+        dividerColor: edge,
       ),
       cardTheme: CardThemeData(
         color: surface,

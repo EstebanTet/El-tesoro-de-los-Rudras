@@ -120,10 +120,13 @@ class _RudraMusicState extends State<RudraMusic> {
           itemBuilder: (context, i) {
             final on = i == playing;
             return Material(
-              color: on ? Snes.lavender : Snes.surface,
-              borderRadius: BorderRadius.circular(12),
+              color: on ? Snes.gold : Snes.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(Snes.radius),
+                side: BorderSide(color: Snes.edge),
+              ),
               child: InkWell(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(Snes.radius),
                 onTap: () => _play(rudraSongs[i]),
                 child: Center(
                   child: Text('rudra_song'.trParams({'n': '${i + 1}'}),

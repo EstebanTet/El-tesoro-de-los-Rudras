@@ -6,6 +6,7 @@ import '../core/display_bridge.dart';
 import '../core/status_text.dart';
 import '../core/update_service.dart';
 import '../i18n/app_translations.dart';
+import '../library/library_controller.dart';
 import '../ui/app_theme.dart';
 import '../ui/single_screen_notice.dart';
 import '../ui/update_dialog.dart';
@@ -92,6 +93,12 @@ class SettingsPage extends GetView<SettingsController> {
                 : AppTitle(subtitle: 'settings'.tr),
             actions: phone
                 ? [
+                    if (_fromGame)
+                      IconButton(
+                        tooltip: 'library'.tr,
+                        onPressed: Get.find<LibraryController>().showLibrary,
+                        icon: const Icon(Icons.folder_rounded),
+                      ),
                     IconButton(
                       tooltip: 'kofi_tooltip'.tr,
                       onPressed: Snes.openKofi,
@@ -99,7 +106,16 @@ class SettingsPage extends GetView<SettingsController> {
                     ),
                     const SizedBox(width: 4),
                   ]
-                : const [KofiButton(), SizedBox(width: 12)],
+                : [
+                    if (_fromGame)
+                      TextButton.icon(
+                        onPressed: Get.find<LibraryController>().showLibrary,
+                        icon: const Icon(Icons.folder_rounded),
+                        label: Text('library'.tr),
+                      ),
+                    const KofiButton(),
+                    const SizedBox(width: 12),
+                  ],
           ),
           body: phone
               ? (open ? _sectionBody(context, def, phone: true) : _phoneList())
@@ -108,6 +124,10 @@ class SettingsPage extends GetView<SettingsController> {
       );
     });
   }
+
+  /// Opened from the title screen: Back returns there, so the library has its own button.
+  bool get _fromGame =>
+      Get.isRegistered<LibraryController>() && Get.find<LibraryController>().backToGame.value;
 
   /// Phone: every section as a full-width row.
   Widget _phoneList() => FocusTraversalGroup(

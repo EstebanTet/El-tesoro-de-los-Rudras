@@ -492,7 +492,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 musicNote.layout((w - musicNote.measuredWidth) / 2, 0, (w + musicNote.measuredWidth) / 2, musicNote.measuredHeight)
             }
         }
-        root.setBackgroundColor(Color.BLACK)
+        // Upright, what the picture leaves free is part of the look; on its side it frames the game.
+        root.setBackgroundColor(if (portrait && isRudra) GameStyle.NIGHT else Color.BLACK)
         EmuNative.cropLines = 0
         this.root = root
         EmuNative.onCropChanged = { root.requestLayout() }
@@ -527,7 +528,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         musicNote = TextView(this).apply {
             text = text("emu_music_note", "♪ Playing the soundtrack. The game is waiting.")
             setTextColor(Color.WHITE)
-            setBackgroundColor(0xB3101014.toInt())
+            background = GameStyle.box(context)
             textSize = 15f
             setPadding(28, 14, 28, 14)
             visibility = View.GONE
@@ -539,7 +540,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 if (languages > 1) add(text("emu_menu_language", "Language") to ::openLanguages)
                 add(text("emu_menu_picture", "Picture") to ::openPictures)
                 add(text("emu_menu_cheats", "Cheats") to { openCheats() })
-                add(text("emu_start_library", "Library and settings") to { exitToLibrary() })
+                add(text("emu_start_settings", "Settings") to { leaveGame(MainActivity.TO_SETTINGS) })
             }, text("emu_start_heading", "Rudra no Hihou"), portrait).also {
                 root.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             }
@@ -742,7 +743,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         }
         val now = android.os.SystemClock.uptimeMillis()
         if (now - lastBack < BACK_EXIT_WINDOW_MS) {
-            exitToLibrary()
+            leaveGame()
             return
         }
         lastBack = now
@@ -786,13 +787,13 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     }
 
     /**
-     * Closes the game and shows the library. After a change of language the game is in a task
+     * Closes the game and shows the library or the settings. After a change of language the game is in a task
      * of its own: when that ends Android goes to the home screen, as if the app had closed,
-     * so the library is brought to the front.
+     * so the app's own window is brought to the front.
      */
-    private fun exitToLibrary() {
+    private fun leaveGame(place: String = MainActivity.TO_LIBRARY) {
         if (isFinishing) return
-        MainActivity.stayInLibrary = true
+        MainActivity.leftGame(place)
         if (isTaskRoot) {
             val library = getSystemService(android.app.ActivityManager::class.java).appTasks
                 .firstOrNull { it.taskInfo?.baseIntent?.component?.className == MainActivity::class.java.name }
@@ -820,7 +821,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         when (action) {
             EmulatorMenu.Action.RESUME -> closeMenu()
             // Not while a state is being saved: closing would cut it short.
-            EmulatorMenu.Action.EXIT -> if (!stateBusy) exitToLibrary()
+            EmulatorMenu.Action.EXIT -> if (!stateBusy) leaveGame()
             EmulatorMenu.Action.QUIT -> if (!stateBusy) quitApp()
             EmulatorMenu.Action.SPEED -> {
                 fixedSpeed = fixedSpeed % MAX_SPEED + 1
@@ -922,7 +923,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         }
         pushButtons()
         val exit = (1 shl SELECT) or (1 shl START)
-        if (keyBits and exit == exit) exitToLibrary()
+        if (keyBits and exit == exit) leaveGame()
         return true
     }
 

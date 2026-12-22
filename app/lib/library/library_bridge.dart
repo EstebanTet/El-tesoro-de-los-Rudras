@@ -42,12 +42,13 @@ class LibraryBridge {
   Future<bool> hasOpenedRom() async =>
       await _channel.invokeMethod<bool>('hasOpenedRom') ?? false;
 
-  /// Whether the player has just left the game for the library, once.
-  Future<bool> stayInLibrary() async {
+  /// Where the player asked to go on leaving the game (`library` or
+  /// `settings`) when this window was not there to be told; once.
+  Future<String?> takeLeftFor() async {
     try {
-      return await _channel.invokeMethod<bool>('stayInLibrary') ?? false;
+      return await _channel.invokeMethod<String>('takeLeftFor');
     } on MissingPluginException {
-      return false;
+      return null;
     }
   }
 
@@ -61,9 +62,11 @@ class LibraryBridge {
   }
 
   /// Calls [onOpened] when a ROM is opened while DSnes is already running.
-  void listenOpenedRom(void Function() onOpened) {
+  /// Calls [onLeftGame] when the player leaves the game, with where to.
+  void listenOpenedRom(void Function() onOpened, {void Function(String place)? onLeftGame}) {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'romOpened') onOpened();
+      if (call.method == 'leftGame') onLeftGame?.call(call.arguments as String);
     });
   }
 

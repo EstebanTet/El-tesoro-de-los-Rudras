@@ -682,7 +682,7 @@ const Map<String, String> enUS = {
   'emu_picture_lcd': "Handheld LCD",
   'emu_picture_own': "Yours",
   'emu_start_play': "Play",
-  'emu_start_library': "Library and settings",
+  'emu_start_settings': "Settings",
   'emu_start_heading': "Rudra no Hihou",
   'emu_start_waiting': "Making the title screen from your ROM. Only the first time.",
   'emu_music_note': "♪ Playing the soundtrack. Your game is waiting.",

@@ -53,7 +53,7 @@ Future<void> runBottomScreen(List<String> args) async {
       if (localeChanged) {
         await Get.updateLocale(AppLocales.fromTag(next.localeTag));
       }
-      if (themeChanged) applyTheme(next.lightTheme, amoled: true);
+      if (themeChanged) applyTheme(next.lightTheme);
     } else if (call.method == 'achievementUnlocked') {
       Get.find<AchievementsController>().onAchievementUnlocked();
     }
@@ -69,10 +69,7 @@ Future<void> runBottomScreen(List<String> args) async {
       fallbackLocale: AppLocales.fallback,
       supportedLocales: AppLocales.supported,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      // AMOLED: true black background in the dark theme.
-      theme: Snes.light
-          ? Snes.theme()
-          : Snes.theme().copyWith(scaffoldBackgroundColor: Colors.black),
+      theme: Snes.theme(),
       builder: inline ? (_, child) => InlinePanelScale(child: child!) : null,
       home: const BottomPage(),
     ),

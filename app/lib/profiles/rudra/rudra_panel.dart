@@ -128,7 +128,7 @@ class _Bar extends StatelessWidget {
             value: v == null || m == null || m == 0 ? 0 : (v / m).clamp(0.0, 1.0),
             minHeight: 12,
             color: color,
-            backgroundColor: Snes.edge,
+            backgroundColor: Snes.light ? Snes.edge : const Color(0xFF05052E),
           ),
         ),
       ),

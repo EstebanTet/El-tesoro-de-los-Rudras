@@ -684,7 +684,7 @@ const Map<String, String> esES = {
   'emu_picture_lcd': "LCD portátil",
   'emu_picture_own': "Tuyo",
   'emu_start_play': "Jugar",
-  'emu_start_library': "Biblioteca y ajustes",
+  'emu_start_settings': "Ajustes",
   'emu_start_heading': "Rudra no Hihou",
   'emu_start_waiting': "Preparando la portada con tu ROM. Solo la primera vez.",
   'emu_music_note': "♪ Suena la banda sonora. La partida te espera.",

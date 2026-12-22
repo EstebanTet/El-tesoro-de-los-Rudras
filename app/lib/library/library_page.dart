@@ -267,18 +267,17 @@ class _Grid extends GetView<LibraryController> {
   }
 }
 
-/// Black screen shown while a ROM opened from another app starts.
+/// Shown while a ROM opened from another app starts.
 class _OpeningGame extends StatelessWidget {
   const _OpeningGame();
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
       body: Center(
         child: Text(
           'loading_game'.tr,
-          style: const TextStyle(color: Colors.white70, fontSize: 22),
+          style: TextStyle(color: Snes.muted, fontSize: 22),
         ),
       ),
     );

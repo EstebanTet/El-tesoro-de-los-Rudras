@@ -685,7 +685,7 @@ const Map<String, String> ptBR = {
   'emu_picture_lcd': "LCD portátil",
   'emu_picture_own': "Seu",
   'emu_start_play': "Jogar",
-  'emu_start_library': "Biblioteca e ajustes",
+  'emu_start_settings': "Ajustes",
   'emu_start_heading': "Rudra no Hihou",
   'emu_start_waiting': "Preparando a tela de título com sua ROM. Só na primeira vez.",
   'emu_music_note': "♪ Tocando a trilha sonora. Seu jogo está esperando.",

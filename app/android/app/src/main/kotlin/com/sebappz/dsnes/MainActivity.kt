@@ -18,11 +18,24 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val REQUEST_NOTIFICATIONS = 4202
 
+        /** What the player left the game for. */
+        const val TO_LIBRARY = "library"
+        const val TO_SETTINGS = "settings"
+
+        private var current: MainActivity? = null
+        private var leftFor: String? = null
+
         /**
-         * The player left the game for the library. Android may have closed this window
-         * meanwhile: the new one must show the library, not open the game again.
+         * The player left the game. When Android has closed this window meanwhile there is
+         * nobody to tell: the new one asks with [takeLeftFor], so that it does not just open
+         * the game again.
          */
-        @Volatile var stayInLibrary = false
+        fun leftGame(place: String) {
+            val channel = current?.libraryChannel
+            if (channel != null) channel.invokeMethod("leftGame", place) else leftFor = place
+        }
+
+        fun takeLeftFor(): String? = leftFor.also { leftFor = null }
     }
 
     private lateinit var library: LibraryBridge
@@ -39,12 +52,6 @@ class MainActivity : FlutterActivity() {
             android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         }
         super.onCreate(savedInstanceState)
-    }
-
-    /** The window was still there under the game, with its library. */
-    override fun onRestart() {
-        super.onRestart()
-        stayInLibrary = false
     }
 
     /** Full screen: the library needs every pixel of the landscape top screen.
@@ -75,6 +82,7 @@ class MainActivity : FlutterActivity() {
         library = LibraryBridge(this)
         libraryChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/library")
             .also { it.setMethodCallHandler(library::handle) }
+        current = this
         shaders = ShaderStore(this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/shaders")
             .setMethodCallHandler(shaders::handle)
@@ -220,6 +228,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        if (current === this) current = null
         gamepads?.dispose()
         gamepads = null
         BottomScreenController.hideIfHostedBy(this)

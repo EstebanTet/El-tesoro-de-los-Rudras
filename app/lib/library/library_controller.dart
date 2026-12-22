@@ -152,15 +152,38 @@ class LibraryController extends GetxController {
     if (saved != null) coreOverrides.assignAll(saved.map((k, v) => MapEntry('$k', '$v')));
     final names = _box.read<Map>(_namesKey);
     if (names != null) customNames.assignAll(names.map((k, v) => MapEntry('$k', '$v')));
-    bridge.listenOpenedRom(playOpened);
+    bridge.listenOpenedRom(playOpened, onLeftGame: leftGame);
     playOpened();
-    if (hasFolder) scan().then((_) => _openRudra());
+    if (hasFolder) scan().then((_) => _start());
   }
 
   /// This app is for one game: once its ROM is in the folder, opening the app
-  /// opens the game's title screen. "Library and settings" there comes back here.
+  /// opens the game's title screen, unless the player has just left it.
+  Future<void> _start() async {
+    final place = await bridge.takeLeftFor();
+    return place == null ? _openRudra() : leftGame(place);
+  }
+
+  /// True while Settings was opened from the title screen: leaving it goes back there.
+  final backToGame = false.obs;
+
+  /// The player left the game for [place]: `settings`, or the library.
+  Future<void> leftGame(String place) async {
+    if (place != 'settings' || backToGame.value) return;
+    backToGame.value = true;
+    await Get.toNamed('/settings');
+    final back = backToGame.value;
+    backToGame.value = false;
+    if (back) await _openRudra();
+  }
+
+  /// From Settings, the list of games instead of the title screen.
+  void showLibrary() {
+    backToGame.value = false;
+    Get.until((route) => route.isFirst);
+  }
+
   Future<void> _openRudra() async {
-    if (await bridge.stayInLibrary()) return;
     if (opening.value || launching.value != null || config.emulator != Emulator.dsnes) return;
     final rudra = games.where((g) => g.profileId == 'rudra').toList()
       ..sort((a, b) => a.fileName.compareTo(b.fileName));
@@ -328,7 +351,7 @@ class LibraryController extends GetxController {
     'emu_state_load_failed', 'emu_back_again', 'emu_not_rom',
     'emu_menu_speed', 'emu_menu_cheats', 'emu_cheats_hint',
     'emu_menu_language', 'emu_language_hint',
-    'emu_start_play', 'emu_start_library', 'emu_start_heading', 'emu_start_waiting',
+    'emu_start_play', 'emu_start_settings', 'emu_start_heading', 'emu_start_waiting',
     'emu_music_note',
     'emu_menu_picture', 'emu_picture_hint', 'emu_picture_none', 'emu_picture_wide', 'emu_picture_pixel',
     'emu_picture_crt', 'emu_picture_smooth', 'emu_picture_lcd', 'emu_picture_own',

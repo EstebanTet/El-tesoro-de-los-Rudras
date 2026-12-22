@@ -120,10 +120,7 @@ class LibraryBridge(private val activity: Activity) {
                 val zip = call.argument<Boolean>("zip") ?: false
                 background(result) { hashRom(Uri.parse(uri), zip) }
             }
-            "stayInLibrary" -> {
-                result.success(MainActivity.stayInLibrary)
-                MainActivity.stayInLibrary = false
-            }
+            "takeLeftFor" -> result.success(MainActivity.takeLeftFor())
             "hasOpenedRom" -> result.success(pendingOpen != null)
             "takeOpenedRom" -> background(result) {
                 val uri = pendingOpen
