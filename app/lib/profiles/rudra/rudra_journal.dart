@@ -1,0 +1,147 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../ui/app_theme.dart';
+import 'rudra_battle.dart';
+
+/// Something said in the game, and where.
+class RudraSaid {
+  const RudraSaid(this.place, this.text);
+  final String place, text;
+
+  /// Who speaks, when the text says so ("Huey: ...").
+  String? get speaker {
+    final at = text.indexOf(': ');
+    return at > 0 && at <= 16 && !text.substring(0, at).contains(RegExp(r'[.!?\n,]')) ? text.substring(0, at) : null;
+  }
+
+  String get words => speaker == null ? text : text.substring(speaker!.length + 2);
+}
+
+/// A door gone through, on the map of the area.
+class RudraDoor {
+  const RudraDoor(this.at, this.outside, this.name);
+  final Offset at;
+  final bool outside;
+
+  /// Empty when it leads to a place with no name.
+  final String name;
+}
+
+/// The notebook, from the emulator (nativeJournal in dsnes_emu.cpp).
+class RudraJournal {
+  const RudraJournal({this.version = 0, this.place = '', this.entrances = const [], this.doors = const [],
+      this.said = const [], this.mantras = const [], this.heard = const []});
+
+  final int version;
+
+  /// Where the player is; empty out in the world.
+  final String place;
+
+  /// Places known in the world, by the block of their entrance.
+  final List<(Offset, String)> entrances;
+  final List<RudraDoor> doors;
+
+  /// From old to new.
+  final List<RudraSaid> said;
+
+  /// Written by anyone in any of the stories.
+  final List<RudraMantra> mantras;
+
+  /// Mantras named in the dialogues and not written yet.
+  final List<String> heard;
+
+  static String _place(String name, String part) => [name, part].where((s) => s.isNotEmpty).join(' · ');
+
+  /// `before` when nothing has changed or the answer is not one.
+  static RudraJournal parse(String? text, RudraJournal before) {
+    final lines = (text ?? '').split('\n');
+    final version = int.tryParse(lines.first);
+    if (version == null || version == before.version || lines.length < 2) return before;
+    var place = '';
+    final entrances = <(Offset, String)>[];
+    final doors = <RudraDoor>[];
+    final said = <RudraSaid>[];
+    final mantras = <RudraMantra>[];
+    final heard = <String>[];
+    for (final line in lines.skip(1)) {
+      final f = line.split('\t');
+      Offset at() => Offset((int.tryParse(f[1]) ?? 0) + 0.5, (int.tryParse(f[2]) ?? 0) + 0.5);
+      switch (f) {
+        case ['w', final name, final part]: place = _place(name, part);
+        case ['p', _, _, final name]: entrances.add((at(), name));
+        case ['d', _, _, final outside, final name]: doors.add(RudraDoor(at(), outside == '1', name));
+        case ['t', final name, final part, final words]:
+          said.add(RudraSaid(_place(name, part), words.replaceAll('\x1f', '\n')));
+        case ['m', final name, final element, final power, final cost, final all, final about]:
+          mantras.add(RudraMantra(mantras.length + 1, name, int.tryParse(element) ?? 0, int.tryParse(power) ?? 0,
+              int.tryParse(cost) ?? 0, all == '1', about));
+        case ['h', final word]: heard.add(word);
+      }
+    }
+    return RudraJournal(version: version, place: place, entrances: entrances, doors: doors, said: said,
+        mantras: mantras, heard: heard);
+  }
+}
+
+/// What has been said lately, newest first, under the place where it was.
+class RudraDialogues extends StatelessWidget {
+  const RudraDialogues({super.key, required this.journal, this.readable = true});
+
+  final RudraJournal journal;
+  final bool readable;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final said = journal.said;
+    if (said.isEmpty) {
+      return Center(
+        child: Text((readable ? 'rudra_said_none' : 'rudra_said_unreadable').tr,
+            textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: Snes.muted)),
+      );
+    }
+    return ListView.builder(
+      itemCount: said.length,
+      itemBuilder: (context, i) {
+        final s = said[said.length - 1 - i];
+        final heading = s.place.isNotEmpty && (i == 0 || said[said.length - i].place != s.place);
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (heading)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(s.place, style: t.titleSmall?.copyWith(color: Snes.lavender)),
+            ),
+          RudraWords(s),
+        ]);
+      },
+    );
+  }
+}
+
+class RudraWords extends StatelessWidget {
+  const RudraWords(this.said, {super.key, this.lines});
+  final RudraSaid said;
+
+  /// At most.
+  final int? lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: Snes.panel(color: Snes.surface),
+      child: Text.rich(
+        TextSpan(children: [
+          if (said.speaker case final who?) TextSpan(text: '$who\n', style: TextStyle(color: Snes.yellow, fontWeight: FontWeight.w700)),
+          TextSpan(text: said.words),
+        ]),
+        maxLines: lines,
+        overflow: lines == null ? null : TextOverflow.ellipsis,
+        style: t.bodyLarge,
+      ),
+    );
+  }
+}

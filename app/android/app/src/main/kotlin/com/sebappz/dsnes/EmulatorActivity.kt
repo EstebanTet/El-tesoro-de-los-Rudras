@@ -36,7 +36,8 @@ import java.util.zip.CRC32
 class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
     companion object {
-        private var running: EmulatorActivity? = null
+        internal var running: EmulatorActivity? = null
+            private set
         private var afterClose: (() -> Unit)? = null
 
         /** Closes the game that is running, if any, and calls [then] once it has unloaded. */
@@ -134,6 +135,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         @JvmStatic private external fun nativeSetCheats(codes: IntArray)
         @JvmStatic private external fun nativeSetMapFile(path: String)
         @JvmStatic private external fun nativeSetWideMaps(on: Boolean)
+        @JvmStatic private external fun nativeSetAutosavePrefix(prefix: String)
+        @JvmStatic private external fun nativeSetComforts(battle: Boolean, items: Boolean, saves: Boolean)
 
         /** Width of the picture with the maps in 16:9 (cpp/dsnes_emu.cpp). */
         private const val WIDE_WIDTH = 344
@@ -237,7 +240,33 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         cheatsOn += getSharedPreferences(CHEAT_PREFS, MODE_PRIVATE).getStringSet(CHEATS_ON, emptySet()).orEmpty()
     }
 
-    private fun pushCheats() = nativeSetCheats(Cheats.flatten(cheats.filter { it.id in cheatsOn }))
+    private fun pushCheats() {
+        val codes = Cheats.flatten(cheats.filter { it.id in cheatsOn })
+        val (address, bytes) = Comforts.FAST_TEXT_CODE
+        nativeSetCheats(if (isRudra && comforts[Comforts.Kind.FAST_TEXT]) codes + address + bytes else codes)
+    }
+
+    private val comforts by lazy { Comforts(this) }
+
+    fun setComfort(kind: Comforts.Kind, on: Boolean) {
+        comforts[kind] = on
+        applyComforts()
+    }
+
+    private fun applyComforts() {
+        nativeSetComforts(
+            isRudra && comforts[Comforts.Kind.AUTO_BATTLE],
+            isRudra && comforts[Comforts.Kind.MORE_ITEMS],
+            isRudra && comforts[Comforts.Kind.AUTOSAVE],
+        )
+        pushCheats()
+    }
+
+    private fun openComforts() = listPage().open(
+        text("emu_menu_comforts", "Comforts"),
+        text("emu_comforts_hint", "The original has none of these."),
+        { Comforts.Kind.entries.map { MenuListPage.Item(text(it.key, it.fallback), comforts[it]) } },
+    ) { i -> Comforts.Kind.entries[i].let { setComfort(it, !comforts[it]) } }
 
     private fun listPage() = start?.page ?: menu.page
 
@@ -459,6 +488,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             hidden = buildSet {
                 if (!ShaderNative.nativeAvailable() && !isRudra) add(EmulatorMenu.Action.PICTURE)
                 if (cheats.isEmpty()) add(EmulatorMenu.Action.CHEATS)
+                if (!isRudra) add(EmulatorMenu.Action.COMFORTS)
                 if (languages < 2) add(EmulatorMenu.Action.LANGUAGE)
             },
             speedLabel = { "X$fixedSpeed" },
@@ -479,6 +509,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 add(text("emu_start_play", "Play") to ::leaveTitle)
                 if (languages > 1) add(text("emu_menu_language", "Language") to ::openLanguages)
                 add(text("emu_menu_picture", "Picture") to ::openPictures)
+                add(text("emu_menu_comforts", "Comforts") to { openComforts() })
                 add(text("emu_menu_cheats", "Cheats") to { openCheats() })
                 add(text("emu_start_settings", "Settings") to { leaveGame(MainActivity.TO_SETTINGS) })
             }, text("emu_start_heading", "El Tesoro de los Rudras"), portrait).also {
@@ -539,6 +570,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         }
         applyWideMaps()
         nativeSetMapFile(if (isRudra) mapFile(rom) else "")
+        nativeSetAutosavePrefix(File(statesDir, "$stateName.auto").absolutePath)
         val stage = if (isRudra) stageFiles(rom) else ""
         nativeSetStage(stage, isRudra)
         if (!nativeStart(rom, saves.absolutePath, system.absolutePath)) {
@@ -547,7 +579,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             nativeSetStage(stage, isRudra)
             nativeStart(rom, saves.absolutePath, system.absolutePath)
         }
-        pushCheats()
+        applyComforts()
         main.post(statsTick)
     }
 
@@ -696,7 +728,11 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
     // ---- pause menu ----
 
-    private fun stateFile(slot: Int) = File(statesDir ?: File(filesDir, "emu/states"), "$stateName.state${slot + 1}")
+    /** The slots after the player's are the ones saved by themselves. */
+    private fun stateFile(slot: Int) = File(
+        statesDir ?: File(filesDir, "emu/states"),
+        if (slot < EmulatorMenu.SLOTS) "$stateName.state${slot + 1}" else "$stateName.auto${slot - EmulatorMenu.SLOTS}",
+    )
 
     /**
      * L2 on the Thor (and many pads) sends a key event *and* a trigger axis
@@ -774,6 +810,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             }
             EmulatorMenu.Action.PICTURE -> openPictures()
             EmulatorMenu.Action.CHEATS -> openCheats()
+            EmulatorMenu.Action.COMFORTS -> openComforts()
             EmulatorMenu.Action.LANGUAGE -> openLanguages()
             EmulatorMenu.Action.RESET -> {
                 if (stateBusy) return

@@ -1,0 +1,23 @@
+package com.sebappz.dsnes
+
+import android.content.Context
+
+/** Changes that save the player's time, off as in the original except the saving. */
+class Comforts(context: Context) {
+    enum class Kind(val key: String, val fallback: String, val byDefault: Boolean = false) {
+        FAST_TEXT("emu_comfort_text", "Fast text, without holding A"),
+        MORE_ITEMS("emu_comfort_items", "More than nine of each item (the rest goes to a reserve)"),
+        AUTO_BATTLE("emu_comfort_battle", "Automatic battle (stops when someone is below 25 % HP)"),
+        AUTOSAVE("emu_comfort_save", "Save by itself on changing place", true),
+    }
+
+    private val prefs = context.getSharedPreferences("comforts", Context.MODE_PRIVATE)
+
+    operator fun get(kind: Kind) = prefs.getBoolean(kind.name, kind.byDefault)
+    operator fun set(kind: Kind, on: Boolean) = prefs.edit().putBoolean(kind.name, on).apply()
+
+    companion object {
+        /** $C0:2DFA: a letter each frame, as with the button held. */
+        val FAST_TEXT_CODE = 0xC02DFA to 0xD080
+    }
+}

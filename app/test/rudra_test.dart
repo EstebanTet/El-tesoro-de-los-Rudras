@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dsnes/i18n/app_translations.dart';
 import 'package:dsnes/profiles/rudra/rudra_bag.dart';
 import 'package:dsnes/profiles/rudra/rudra_battle.dart';
+import 'package:dsnes/profiles/rudra/rudra_journal.dart';
 import 'package:dsnes/profiles/rudra/rudra_map.dart';
 import 'package:dsnes/profiles/rudra/rudra_music.dart';
 import 'package:dsnes/profiles/rudra/rudra_panel.dart';
@@ -79,7 +80,7 @@ void main() {
     expect([for (final b in [1, 2, 4, 8, 16, 32, 0]) rudraWeakness(b)], [2, 1, 8, 4, 32, 16, 0]);
     expect(RudraBattle.parse(''), isNull);
     expect(RudraBattle.parse(null), isNull);
-    final b = RudraBattle.parse('e\tBrusty\t2\t9\t30\t2\nm\t1\tIG\t1\t10\t1\t0\t\nm\t2\tTOU\t4\t99\t1\t0\t\n'
+    final b = RudraBattle.parse('e\tBrusty\t2\t9\t30\t2\t0\nm\t1\tIG\t1\t10\t1\t0\t\nm\t2\tTOU\t4\t99\t1\t0\t\n'
         'm\t3\tIGNA\t1\t10\t2\t1\t\nm\t4\tIGREI\t1\t26\t4\t1\t\nm\t5\tIG\t1\t10\t1\t0\t\n')!;
     expect(b.against(b.enemies.single).map((m) => m.name), ['IGREI', 'IG', 'IGNA']);
   });
@@ -147,7 +148,7 @@ void main() {
 
     await pass();
     expect(find.text('Débil contra'), findsNothing);
-    battle = 'e\tRandigel\t25\t224\t255\t32\nm\t1\tIG\t1\t10\t1\t0\t\n';
+    battle = 'e\tRandigel\t25\t224\t255\t32\t0\nm\t1\tIG\t1\t10\t1\t0\t\n';
     await pass();
     expect(find.text('Randigel'), findsOneWidget);
     expect(find.text('224 / 255'), findsOneWidget);
@@ -186,6 +187,89 @@ void main() {
     await tester.pump();
     expect(asked, [2, 3, 2, -1]);
     expect(rudraSongs, isNot(contains(0x2E)));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('journal: places, dialogues and mantras; the same version is the same one', () {
+    const before = RudraJournal();
+    const text = '3\nw\tRuinas de Rulne\tPlanta 2\np\t41\t28\tRuinas de Rulne\nd\t4\t5\t1\t\nd\t9\t9\t0\tBar\n'
+        't\tRuinas de Rulne\t\tHuey: ¡Sion!\x1fVen.\nt\t\t\tHora: las 3. Sí: ya\nm\tLEF\t0\t20\t2\t0\tCura.\nh\tIGNA\nzz\n';
+    final j = RudraJournal.parse(text, before);
+    expect((j.version, j.place, j.entrances.single.$2), (3, 'Ruinas de Rulne · Planta 2', 'Ruinas de Rulne'));
+    expect([for (final d in j.doors) (d.outside, d.name)], [(true, ''), (false, 'Bar')]);
+    expect((j.said.first.speaker, j.said.first.words), ('Huey', '¡Sion!\nVen.'));
+    expect((j.mantras.single.name, j.heard.single), ('LEF', 'IGNA'));
+    expect(RudraJournal.parse('3\n', j), same(j));
+    expect(RudraJournal.parse('', j), same(j));
+    expect(RudraJournal.parse(null, j), same(j));
+  });
+
+  testWidgets('dialogues stay in their tab, and the last one with the party', (tester) async {
+    const channel = MethodChannel('test/said');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async => switch (call.method) {
+          'journal' => '1\nw\tKarn\t\nt\tKarn\t\tHuey: Primero.\nt\tKarn\t\tSion: Luego.\n',
+          'battle' => 'c\t0\tSion\tCazador\n',
+          _ => null,
+        });
+    await tester.pumpWidget(GetMaterialApp(
+      translations: AppTranslations(),
+      locale: const Locale('es', 'ES'),
+      home: Scaffold(body: RudraPanel(values: const {'slot_flags.0': 128}, channel: channel)),
+    ));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    expect(find.text('Karn'), findsOneWidget);
+    expect(find.textContaining('Luego.', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Primero.', findRichText: true), findsNothing);
+    await tester.tap(find.textContaining('Luego.', findRichText: true));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    expect(find.textContaining('Primero.', findRichText: true), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('orders of the battle by touch, following the game', (tester) async {
+    const channel = MethodChannel('test/orders');
+    final asked = <Object?>[];
+    var phase = 'k\t1\t0\t0\t0\n';
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'hand' || call.method == 'autoBattle') asked.add(call.arguments);
+      return call.method == 'battle'
+          ? 'o\t232\t8\tHierba\t\no\t244\t1\tAgua\t\nr\t232\t4\nb\t0\t244\nb\t5\t232\nc\t0\tSion\tCazador\n'
+              'e\tLugal\t2\t9\t30\t2\t1\n$phase'
+          : null;
+    });
+    await tester.pumpWidget(GetMaterialApp(
+      translations: AppTranslations(),
+      locale: const Locale('es', 'ES'),
+      home: Scaffold(body: RudraPanel(values: const {}, channel: channel)),
+    ));
+    Future<void> pass() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+
+    await pass();
+    await tester.tap(find.text('Objeto'));
+    phase = 'k\t3\t0\t0\t0\n';
+    await pass();
+    expect(find.text('×12'), findsOneWidget);
+    await tester.tap(find.text('Hierba'));
+    await tester.tap(find.text('Atrás'));
+    phase = 'k\t5\t0\t0\t1\n';
+    await pass();
+    await tester.tap(find.text('Lugal').first);
+    await tester.tap(find.byType(Switch));
+    expect(asked, [
+      {'phase': 1, 'row': 2, 'page': 0},
+      {'phase': 3, 'row': 1, 'page': 1},
+      {'phase': 0, 'row': 0, 'page': 0},
+      {'phase': 5, 'row': 1, 'page': 1},
+      {'on': true},
+    ]);
     await tester.pumpWidget(const SizedBox());
   });
 }

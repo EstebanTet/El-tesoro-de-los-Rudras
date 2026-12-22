@@ -1,5 +1,7 @@
 package com.sebappz.dsnes
 
+import android.os.Handler
+import android.os.Looper
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
@@ -26,11 +28,22 @@ object EmuNative {
     /** Song playing or -1, preparation 0..100 or -1, 1 at the title. */
     @JvmStatic external fun nativeStage(): IntArray
 
-    /** The world seen so far: see dsnes_emu.cpp. Null when there is none. */
-    @JvmStatic external fun nativeMap(version: Int): ByteArray?
+    /** The world, or with [area] the place the player is in, seen so far: see dsnes_emu.cpp. Null when there is none. */
+    @JvmStatic external fun nativeMap(version: Int, area: Boolean): ByteArray?
 
     /** Things, mantras and enemies: see rudra_battle.cpp. Empty with no party. */
     @JvmStatic external fun nativeBattle(): String
+
+    /** Places and what has been said: see dsnes_emu.cpp. */
+    @JvmStatic external fun nativeJournal(version: Int): String
+
+    /** Chooses in the battle for the player; phase 0 goes back. */
+    @JvmStatic external fun nativeHand(phase: Int, row: Int, page: Int)
+
+    /** Takes about a second. */
+    @JvmStatic external fun nativeUseItem(id: Int, slot: Int): Boolean
+
+    private val main = Handler(Looper.getMainLooper())
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
@@ -50,8 +63,25 @@ object EmuNative {
                 result.success(nativeReadWram(offset, length))
             }
             "playSong" -> result.success(nativePlaySong(call.argument<Int>("song") ?: -1))
-            "map" -> result.success(nativeMap(call.argument<Int>("version") ?: 0))
+            "map" -> result.success(nativeMap(call.argument<Int>("version") ?: 0, call.argument<Boolean>("area") ?: false))
             "battle" -> result.success(nativeBattle())
+            "journal" -> result.success(nativeJournal(call.argument<Int>("version") ?: 0))
+            "hand" -> {
+                nativeHand(call.argument<Int>("phase") ?: 0, call.argument<Int>("row") ?: 0, call.argument<Int>("page") ?: 0)
+                result.success(null)
+            }
+            "autoBattle" -> {
+                EmulatorActivity.running?.setComfort(Comforts.Kind.AUTO_BATTLE, call.argument<Boolean>("on") ?: false)
+                result.success(null)
+            }
+            "useItem" -> {
+                val id = call.argument<Int>("id") ?: 0
+                val slot = call.argument<Int>("slot") ?: 0
+                Thread {
+                    val ok = nativeUseItem(id, slot)
+                    main.post { result.success(ok) }
+                }.start()
+            }
             "stage" -> result.success(nativeStage().toList())
             else -> result.notImplemented()
         }

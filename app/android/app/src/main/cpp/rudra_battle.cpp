@@ -26,6 +26,9 @@
 #include <cstdint>
 #include <string>
 
+#include "battle_hands.h"
+#include "rudra_text.h"
+
 #include <sfc/sfc.hpp>
 
 using namespace SuperFamicom;
@@ -36,26 +39,10 @@ constexpr int kEnemies = 8, kKinds = 215, kMantras = 32, kPeople = 17;
 
 uint8 rom(uint address) { return bus.read(address, 0); }
 
+using rudra::accent;
+
 // Letters of the translations; '.' stands for a space and '-' for a full stop in names. Empty when
 // there is anything else: the Japanese ones.
-const char* accent(int c) {
-  switch (c) {
-    case 0xba: return "¿";
-    case 0xbb: return "¡";
-    case 0xbc: return "á";
-    case 0xbd: return "é";
-    case 0xbe: return "í";
-    case 0xbf: return "ó";
-    case 0xc0: return "ú";
-    case 0xc2: return "ñ";
-    case 0xc4: return "Á";
-    case 0xc5: return "É";
-    case 0xc7: return "Ó";
-    case 0xca: return "Ñ";
-  }
-  return nullptr;
-}
-
 template <typename Read>
 std::string text(Read read, int size) {
   std::string out;
@@ -138,20 +125,12 @@ std::string sentence(uint list, int id) {
   for (int i = 0; i < 160; ++i) {
     const int c = rom(at + i);
     if (!c) return out;
-    if (c >= 0xe6) out += (char)('A' + c - 0xe6);
-    else if (c >= 0xcc) out += (char)('a' + c - 0xcc);
-    else if (const char* a = accent(c)) out += a;
-    else if (c >= 0x20 && c <= 0x29) out += (char)('0' + c - 0x20);
-    else if (c == 0x50 || c == 0x04) out += ' ';
-    else if (c == 0x19) out += '.';
-    else if (c == 0x1a) out += ',';
-    else if (c == 0x1b) out += '?';
-    else if (c == 0x1c) out += '!';
-    else if (c == 0x36) out += ':';
-    else if (c == 0x39 || c == 0x3a) out += '"';
+    if (c == 0x04) out += ' ';
     else if (c == 0x12) {  // the name of someone
       const uint name = 0xc31608 + rom(at + ++i) * 12;
       out += text([name](int n) { return rom(name + n); }, 12);
+    } else {
+      out += rudra::letter(c);
     }
   }
   return "";  // not a sentence
@@ -189,6 +168,22 @@ extern "C" bool dsnes_rudra_party() {
   return false;
 }
 
+extern "C" int dsnes_rudra_members() {
+  int n = 0;
+  for (int i = 0; i < 4; ++i) n += member(cpu.wram + 0xc00 + i * 0x80);
+  return n;
+}
+
+// Whether there is an enemy standing.
+extern "C" bool dsnes_rudra_fighting() {
+  for (int i = 0; i < kEnemies; ++i) {
+    const uint8* e = cpu.wram + 0xe00 + i * 0x80;
+    const int hp = e[8] | e[9] << 8, most = e[10] | e[11] << 8;
+    if ((e[0] & 0x80) && hp && hp <= most && kindOf(e) >= 0) return true;
+  }
+  return false;
+}
+
 // Lines of fields split by tabs; nothing without a party.
 //   "x"                                       this version's names cannot be read
 //   "o", number, how many, name, description  a thing carried
@@ -196,7 +191,9 @@ extern "C" bool dsnes_rudra_party() {
 //   "d", days                                 those the menu says have passed
 //   "c", character, name, class               one of the party
 //   "m", number, name, element, power, cost, on everyone (0 or 1), what it does   a mantra written
-//   "e", name, level, hit points, the most, element                 an enemy: only in battle
+//   "b", place, number                        a thing where the battle lists it, from 0
+//   "e", name, level, hit points, the most, element, place          an enemy: only in battle
+//   "k", phase, character, row, page          the battle asks for something (battle_hands.h)
 extern "C" void dsnes_rudra_battle(std::string& out) {
   out.clear();
   const uint8* w = cpu.wram;
@@ -260,6 +257,55 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
     field(hp);
     field(most);
     field(e[0x40]);
+    field(i);
     out += '\n';
+  }
+  for (int i = 0; i < 24; ++i) {
+    if (!w[0x900 + i]) continue;
+    out += 'b';
+    field(i);
+    field(w[0x900 + i]);
+    out += '\n';
+  }
+  const rudra::BattleMoment now = rudra::battleMoment(w, dsnes_rudra_fighting(), dsnes_rudra_members());
+  if (!now.phase) return;
+  out += 'k';
+  for (int v : {now.phase, now.who, now.row, now.page}) field(v);
+  out += '\n';
+}
+
+// Names of places: 128, on entering them one is written at $7E:0B98 as it is in the list.
+namespace {
+struct Places { uint at; int size; };
+Places places() { return lettersOfThings() == Letters::kLatin ? Places{0xc36000, 24} : Places{0xc31008, 12}; }
+}  // namespace
+
+// The name written there now, or -1.
+extern "C" int dsnes_place_shown() {
+  const uint8* now = cpu.wram + 0xb98;
+  const Places p = places();
+  if (!now[0]) return -1;
+  for (int k = 1; k < 128; ++k) {
+    for (int i = 0; i < p.size; ++i) {
+      const int c = rom(p.at + k * p.size + i);
+      if (c != now[i]) break;
+      if (!c || i == p.size - 1) return k;
+    }
+  }
+  return -1;
+}
+
+extern "C" void dsnes_place_name(int k, std::string& out) {
+  out.clear();
+  if (k <= 0 || k >= 128) return;
+  const Places p = places();
+  for (int i = 0; i < p.size; ++i) {
+    const int c = rom(p.at + k * p.size + i);
+    if (!c) return;
+    if (p.size == 12) {  // the original's: only the ones without drawings of whole words
+      out = kana([&p, k](int n) { return rom(p.at + k * p.size + n); }, p.size);
+      return;
+    }
+    out += c == 0x2e ? " " : rudra::letter(c);
   }
 }

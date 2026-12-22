@@ -20,6 +20,8 @@
 #include <jni.h>
 
 #include <algorithm>
+#include <sys/stat.h>
+
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -35,8 +37,14 @@
 
 #include "achievements/ra_session.h"
 #include "play_tools.h"
+#include "reserve.h"
+#include "room_store.h"
+#include "rudra_text.h"
+#include "battle_hands.h"
+#include "journal.h"
 #include "map_store.h"
 #include "rudra_stage.h"
+#include "use_item.h"
 #include "side_frame.h"
 #include "target-libretro/libretro.h"
 #ifdef DSNES_SHADERS
@@ -175,6 +183,185 @@ std::vector<uint8_t> g_mapPlaces;
 int g_mapInfo[6] = {0, 0, 0, -1, -1, 0};  // version, width, height, column, row, inside a place
 std::string g_battle;
 
+// ---- the notebook, the rooms, the reserve and the hands of the bottom screen ----
+
+extern "C" bool dsnes_rudra_fighting();
+extern "C" int dsnes_rudra_members();
+extern "C" int dsnes_place_shown();
+extern "C" void dsnes_place_name(int k, std::string& out);
+
+rudra::Journal g_journal;     // emulation thread only, like the next ones
+rudra::RoomStore g_rooms;
+rudra::Reserve g_reserve;
+rudra::BattleHands g_hands;
+uint32_t g_handButtons = 0;
+bool g_fought = false;        // a battle whose last messages are still on screen
+std::atomic<bool> g_autoBattle{false}, g_moreItems{false}, g_autosave{false};
+std::string g_autosavePrefix;             // files "<prefix>0" to "<prefix>2"; set before starting
+std::atomic<bool> g_areaAsked{false};     // the bottom screen is looking at the map of the area
+std::mutex g_handMutex;
+int g_handAsk[4] = {0, 0, 0, 0};          // 1 choose or 2 go back, phase, row, page
+std::string g_journalText;                // by g_mapMutex, like the next ones
+int g_journalVersion = 0;
+std::vector<uint32_t> g_areaPicture;
+int g_areaInfo[6] = {0, 0, 0, -1, -1, 1};
+
+bool saveState(const std::string& path);
+
+// Before each frame: the counts of things and who plays the battle.
+void beforeGameFrame() {
+  g_handButtons = 0;
+  if (g_mapPath.empty()) return;
+  uint8_t* w = dsnes_wram_mut();
+  const int party = dsnes_rudra_members();
+  if (party) g_reserve.tick(w + 0x800, g_moreItems);
+  int ask[4] = {0, 0, 0, 0};
+  {
+    std::lock_guard<std::mutex> lock(g_handMutex);
+    std::swap(ask, g_handAsk);
+  }
+  const bool fighting = party && dsnes_rudra_fighting();
+  if (fighting) g_fought = true;
+  if (!fighting && !g_fought) return;
+  if (g_buttons.load(std::memory_order_relaxed)) return g_hands.drop();  // the player's go first
+  const rudra::BattleMoment now = rudra::battleMoment(w, fighting, party);
+  if (ask[0] == 1 && now.phase == ask[1]) g_hands.choose(ask[1], ask[2], ask[3]);
+  if (ask[0] == 2 && now.phase > 1) g_hands.back();
+  bool alone = g_autoBattle;
+  for (int i = 0; i < 4 && alone; ++i) {  // someone is falling: the player decides
+    const uint8_t* c = w + 0xc00 + i * 0x80;
+    const int hp = c[8] | c[9] << 8, most = c[10] | c[11] << 8;
+    if ((c[0] & 0x80) && hp && hp * 4 < most) alone = false;
+  }
+  g_handButtons = fighting ? g_hands.step(now, alone) : g_autoBattle ? g_hands.turnPage() : 0;
+}
+
+// After each frame: what is being said.
+void followText() {
+  if (g_mapPath.empty()) return;
+  constexpr size_t kMost = 1024;
+  static std::vector<uint8_t> last(kMost);
+  static int wait = 0;
+  const uint8_t* at = dsnes_wram_mut() + 0xc000;
+  if (std::memcmp(at, last.data(), kMost)) {
+    std::copy_n(at, kMost, last.begin());
+    wait = 3;
+    return;
+  }
+  if (wait == 0 || --wait || !dsnes_rudra_party()) return;
+  bool asks = false;
+  const std::string text = rudra::sentence(at, kMost, &asks);
+  int where[8];
+  const uint8_t* grid = nullptr;
+  // The menus write here too, but wait for nothing.
+  if (asks || (!text.empty() && dsnes_map_where(where, &grid))) g_journal.say(text);
+}
+
+std::string placeName(int k) {
+  std::string out;
+  if (k > 0) dsnes_place_name(k, out);
+  return out;
+}
+
+// For the panel, when something is new: see nativeJournal.
+void publishJournal(int scene) {
+  static int version = 0, shownScene = -1;
+  static size_t doors = 0;
+  const rudra::Room* room = scene < rudra::Journal::kWorld ? nullptr : g_rooms.find(scene);
+  const size_t now = room ? room->doors.size() : 0;
+  if (version == g_journal.version() && shownScene == scene && doors == now) return;
+  version = g_journal.version();
+  shownScene = scene;
+  doors = now;
+  const auto here = g_journal.place();
+  std::string out = "w\t" + placeName(here.name) + '\t' + placeName(here.part) + '\n';
+  for (const auto& [at, name] : g_journal.entrances()) {
+    out += "p\t" + std::to_string(at.first) + '\t' + std::to_string(at.second) + '\t' + placeName(name) + '\n';
+  }
+  for (size_t i = 0; i < now; ++i) {
+    const rudra::Door& d = room->doors[i];
+    const auto to = g_journal.placeOf(d.to);
+    const bool world = d.to < rudra::Journal::kWorld;
+    const std::string name = world || d.to == scene ? "" : placeName(to.part >= 0 || to.name == here.name ? to.part : to.name);
+    out += "d\t" + std::to_string(d.x) + '\t' + std::to_string(d.y) + '\t' + (world ? "1" : "0") + '\t' + name + '\n';
+  }
+  for (const auto& s : g_journal.said()) {
+    out += "t\t" + placeName(s.place.name) + '\t' + placeName(s.place.part) + '\t' + rudra::Journal::fold(s.text) + '\n';
+  }
+  for (const auto& [name, line] : g_journal.mantras()) out += "m\t" + line + '\n';
+  for (const auto& word : g_journal.heard()) {
+    if (!g_journal.mantras().count(word)) out += "h\t" + word + '\n';
+  }
+  std::lock_guard<std::mutex> lock(g_mapMutex);
+  g_journalText.swap(out);
+  ++g_journalVersion;
+}
+
+// The scene that is not the world: what has been seen of it and its doors.
+void followRoom(int scene, const int at[8]) {
+  static int before = -1, x = -1, y = -1;
+  static std::vector<uint8_t> drawn;
+  static std::vector<uint32_t> picture;
+  const bool fresh = scene != before;
+  if (scene < rudra::Journal::kWorld) {
+    if (fresh && before >= rudra::Journal::kWorld) g_rooms.door(before, x, y, scene);
+    before = scene;
+    return;
+  }
+  const rudra::Room& room = g_rooms.look(scene, at[0], at[1], at[4], at[5], at[6], at[7]);
+  if (fresh) {
+    if (before >= rudra::Journal::kWorld) g_rooms.door(before, x, y, scene);
+    if (before >= 0) g_rooms.door(scene, at[2], at[3], before);
+  } else if (std::abs(at[2] - x) + std::abs(at[3] - y) > 6) {  // stairs to another part of the same scene
+    g_rooms.door(scene, x, y, scene);
+    g_rooms.door(scene, at[2], at[3], scene);
+  }
+  before = scene;
+  x = at[2];
+  y = at[3];
+  if (!g_areaAsked.exchange(false)) return;
+  static int drawnScene = -1;
+  if (drawnScene != scene || drawn.size() != room.seen.size()) {
+    drawnScene = scene;
+    drawn.assign(room.seen.size(), 0);
+    picture.assign(room.seen.size() * 64, 0);
+  }
+  std::vector<uint8_t> more(room.seen.size());
+  bool any = false;
+  for (size_t i = 0; i < more.size(); ++i) any |= more[i] = room.seen[i] && !drawn[i];
+  if (any) dsnes_map_draw(more.data(), picture.data(), 0);
+  drawn = room.seen;
+  std::lock_guard<std::mutex> lock(g_mapMutex);
+  static int version = 0;
+  if (any || !g_areaInfo[0]) {
+    g_areaPicture = picture;
+    g_areaInfo[0] = ++version;
+  }
+  std::copy(at, at + 4, g_areaInfo + 1);
+}
+
+// Saves by itself now and then, over the oldest of its three files.
+void autosave(int scene) {
+  static int ticks = 0, saved = -1;
+  ++ticks;
+  constexpr int kMinute = 60 * 60 / 10;  // followGame looks every 10 frames
+  if (!g_autosave || g_autosavePrefix.empty() || dsnes_screen_light() < 15) return;
+  if (ticks < (scene != saved ? 1 : 4) * kMinute) return;
+  std::string path;
+  time_t oldest = 0;
+  for (int i = 0; i < 3; ++i) {
+    const std::string p = g_autosavePrefix + std::to_string(i);
+    struct stat info;
+    const time_t when = ::stat(p.c_str(), &info) ? 0 : info.st_mtime;
+    if (path.empty() || when < oldest) { path = p; oldest = when; }
+  }
+  ticks = 0;
+  saved = scene;
+  saveState(path);
+  g_journal.save();
+  g_rooms.save();
+}
+
 // After a frame of the game: notes what it shows of the world, a few times a second.
 void followGame() {
   if (g_mapPath.empty() || --g_mapWait > 0) return;
@@ -183,25 +370,48 @@ void followGame() {
   if (g_panelAsked.exchange(false)) {
     std::string battle;
     dsnes_rudra_battle(battle);
+    if (!battle.empty()) {  // "r", number, how many more there are in the reserve
+      for (size_t at = 0; (at = battle.find("\nm\t", at)) != std::string::npos; ++at) {
+        const size_t name = battle.find('\t', at + 3) + 1;  // without its place in the list
+        g_journal.wrote(battle.substr(name, battle.find('\n', name) - name));
+      }
+      const auto extra = g_reserve.extra(dsnes_wram_mut() + 0x800);
+      for (int i = 0; i < rudra::Reserve::kKinds; ++i) {
+        if (extra[i]) battle += "r\t" + std::to_string(rudra::Reserve::kFirst + i) + '\t' + std::to_string(extra[i]) + '\n';
+      }
+      if (g_autoBattle) battle += "a\n";  // the party fights by itself
+    }
     std::lock_guard<std::mutex> lock(g_mapMutex);
     g_battle.swap(battle);
   }
   int at[8];
   const uint8_t* grid = nullptr;
-  if (!dsnes_map_where(at, &grid)) return;  // a battle, a menu
+  if (!dsnes_rudra_party()) return;
+  if (!dsnes_map_where(at, &grid)) return publishJournal(dsnes_map_number());  // a battle, a menu
   const int number = dsnes_map_number();
+  g_fought = false;
   static bool inside = false;
   if (number >= kWorldMaps || at[0] != kWorldSize || at[1] != kWorldSize) {
     if (!inside && g_worldAt[0] >= 0) g_maps.enter(g_worldAt[0], g_worldAt[1]);
     inside = true;
-    std::lock_guard<std::mutex> lock(g_mapMutex);
+    std::unique_lock<std::mutex> lock(g_mapMutex);
     if (const auto* map = g_maps.map()) g_mapPlaces = rudra::MapStore::places(*map);
     g_mapInfo[3] = g_worldAt[0];
     g_mapInfo[4] = g_worldAt[1];
     g_mapInfo[5] = 1;
-    return;
+    lock.unlock();
+    if (number < kWorldMaps) return;  // a map that is neither
+    g_journal.at(number, g_worldAt[0], g_worldAt[1], dsnes_place_shown());
+    g_journal.settle();
+    followRoom(number, at);
+    publishJournal(number);
+    return autosave(number);
   }
   inside = false;
+  followRoom(number, at);
+  g_journal.at(number, at[2], at[3], dsnes_place_shown());
+  publishJournal(number);
+  autosave(number);
   g_worldAt[0] = at[2];
   g_worldAt[1] = at[3];
   const auto& map = g_maps.look(at[0], at[1], grid, at[4], at[5], at[6], at[7]);
@@ -323,7 +533,8 @@ void leaveStage() {
 
 // ---- save states ----
 
-enum class StateOp { None, Save, Load, Reset };
+enum class StateOp { None, Save, Load, Reset, Use };
+int g_useWhat[2] = {0, 0};  // thing and character
 std::mutex g_stateMutex;
 std::condition_variable g_stateCv;
 StateOp g_stateOp = StateOp::None;
@@ -365,6 +576,57 @@ void loadAchievementProgress(const std::string& statePath) {
   }
 }
 
+// The last picture of the game, 256x224 in RGB565: goes beside each state, in "<state>.pic".
+std::vector<uint16_t> g_lastPicture;  // emulation thread only
+
+void savePicture(const std::string& statePath) {
+  const std::string path = statePath + ".pic";
+  FILE* f = g_lastPicture.empty() ? nullptr : std::fopen(path.c_str(), "wb");
+  if (!f) {
+    std::remove(path.c_str());  // an old one would be of another moment
+    return;
+  }
+  std::fwrite(g_lastPicture.data(), 2, g_lastPicture.size(), f);
+  std::fclose(f);
+}
+
+void keepPicture(const uint8_t* data, unsigned width, unsigned height, size_t pitch) {
+  static int wait = 0;
+  if (--wait > 0 || width < 256 || height < 224 || g_pixelFormat != RETRO_PIXEL_FORMAT_XRGB8888) return;
+  wait = 10;
+  g_lastPicture.resize(256 * 224);
+  const unsigned sx = width / 256, sy = height / 224;
+  for (unsigned y = 0; y < 224; ++y) {
+    const auto* row = reinterpret_cast<const uint32_t*>(data + y * sy * pitch);
+    for (unsigned x = 0; x < 256; ++x) {
+      const uint32_t p = row[x * sx];
+      g_lastPicture[y * 256 + x] = (uint16_t)((p >> 8 & 0xf800) | (p >> 5 & 0x7e0) | (p >> 3 & 0x1f));
+    }
+  }
+}
+
+bool useThing(int id, int slot) {
+  int where[8];
+  const uint8_t* grid = nullptr;
+  if (g_mapPath.empty() || (g_stage && g_stage->active()) || !dsnes_map_where(where, &grid)) return false;
+  rudra::UseHost host;
+  host.save = [](std::vector<uint8_t>& out) {
+    out.resize(retro_serialize_size());
+    return !out.empty() && retro_serialize(out.data(), out.size());
+  };
+  host.load = [](const std::vector<uint8_t>& in) { return retro_unserialize(in.data(), in.size()); };
+  host.run = [](uint32_t buttons) {
+    g_stageButtons = buttons;
+    retro_run();
+  };
+  host.wram = [] { return dsnes_wram_mut(); };
+  g_stageInput = g_skipOutput = true;
+  const bool ok = rudra::useItem(host, id, slot);
+  g_stageInput = g_skipOutput = false;
+  g_stageButtons = 0;
+  return ok;
+}
+
 bool saveState(const std::string& path) {
   size_t size = retro_serialize_size();
   if (size == 0) return false;
@@ -380,6 +642,7 @@ bool saveState(const std::string& path) {
     return false;
   }
   saveAchievementProgress(path);
+  savePicture(path);
   return true;
 }
 
@@ -401,6 +664,12 @@ bool loadState(const std::string& path) {
 void serviceStateRequest() {
   std::lock_guard<std::mutex> lock(g_stateMutex);
   if (g_stateOp == StateOp::None) return;
+  if (g_stateOp == StateOp::Use) {
+    g_stateOk = useThing(g_useWhat[0], g_useWhat[1]);
+    g_stateOp = StateOp::None;
+    g_stateCv.notify_all();
+    return;
+  }
   leaveStage();
   if (g_stateOp == StateOp::Reset) {
     retro_reset();  // like the console's reset button
@@ -797,6 +1066,7 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
     return;
   }
   if (!data || g_skipOutput || g_holdPicture) return;  // duplicate or fast-forward frame: keep the last one
+  keepPicture(static_cast<const uint8_t*>(data), width, height, pitch);
   // Told once and with its final value: the layout reads it at any moment.
   const int side = sideFor(width);
   g_frameW = side ? 256 + 2 * side : (int)width;
@@ -880,7 +1150,7 @@ void inputPoll() {}
 
 int16_t inputState(unsigned port, unsigned device, unsigned, unsigned id) {
   if (port != 0) return 0;
-  const uint32_t b = g_stageInput ? g_stageButtons : g_buttons.load(std::memory_order_relaxed);
+  const uint32_t b = g_stageInput ? g_stageButtons : g_buttons.load(std::memory_order_relaxed) | g_handButtons;
   if (device == RETRO_DEVICE_JOYPAD) {
     if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)(b & 0xffff);
     return id < 16 && (b & (1u << id)) ? 1 : 0;
@@ -925,6 +1195,13 @@ void emuThread(std::string romPath) {
   if (!g_stagePrefix.empty()) makeStage();
   int titleWait = 0;
   g_maps.open(g_mapPath);
+  auto beside = [](const char* end) { return g_mapPath.empty() ? std::string() : g_mapPath + end; };
+  g_journal.open(beside(".diary"));
+  g_rooms.open(beside(".rooms"));
+  g_reserve.open(beside(".reserve"));
+  g_hands.drop();
+  g_fought = false;
+  g_lastPicture.clear();
   g_mapWait = 0;
   g_worldLost = true;
 
@@ -940,6 +1217,11 @@ void emuThread(std::string romPath) {
     serviceStateRequest();
     if (g_paused) {
       if (!wasPaused && g_stream) AAudioStream_requestPause(g_stream);
+      if (!wasPaused) {  // the system may close the app from here on
+        g_maps.save();
+        g_journal.save();
+        g_rooms.save();
+      }
       wasPaused = true;
       dsnes_ra::RaSession::idle();
       std::this_thread::sleep_for(std::chrono::milliseconds(16));
@@ -981,15 +1263,19 @@ void emuThread(std::string romPath) {
       // dropped, so the audio clock still paces one shown frame.
       for (int extra = g_speed - 1; extra > 0; --extra) {
         applyCheats();
+        beforeGameFrame();
         g_skipOutput = true;
         retro_run();
         g_skipOutput = false;
+        followText();
         dsnes_ra::RaSession::afterFrame();  // a real frame: see RaSession::afterFrame
         recordHistory();
         ++frames;
       }
       applyCheats();
+      beforeGameFrame();
       retro_run();
+      followText();
       followGame();
       dsnes_ra::RaSession::afterFrame();
       recordHistory();
@@ -1020,6 +1306,8 @@ void emuThread(std::string romPath) {
   }
 
   g_maps.save();
+  g_journal.save();
+  g_rooms.save();
   if (g_stage) leaveStage();  // battery saves are written from the game, not from the room
   g_stage.reset();
   g_stageInput = false;
@@ -1083,6 +1371,26 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetMapFile(JNIEnv* env, jclass, js
   g_mapPicture.clear();
   g_mapInfo[0] = 0;
   g_battle.clear();
+  g_areaPicture.clear();
+  g_areaInfo[0] = 0;
+  g_journalText.clear();
+}
+
+// Where the states saved by themselves go: "<prefix>0" to "<prefix>2". Before nativeStart.
+JNIEXPORT void JNICALL
+Java_com_sebappz_dsnes_EmulatorActivity_nativeSetAutosavePrefix(JNIEnv* env, jclass, jstring prefix) {
+  const char* c = env->GetStringUTFChars(prefix, nullptr);
+  g_autosavePrefix = c;
+  env->ReleaseStringUTFChars(prefix, c);
+}
+
+// The party fights by itself, more than nine of each thing, states saved by themselves. Any time.
+JNIEXPORT void JNICALL
+Java_com_sebappz_dsnes_EmulatorActivity_nativeSetComforts(JNIEnv*, jclass, jboolean battle, jboolean items,
+                                                          jboolean saves) {
+  g_autoBattle = battle == JNI_TRUE;
+  g_moreItems = items == JNI_TRUE;
+  g_autosave = saves == JNI_TRUE;
 }
 
 // Maps in 16:9 (Rudra no Hihou). Any time.
@@ -1261,22 +1569,25 @@ Java_com_sebappz_dsnes_EmuNative_nativeStage(JNIEnv* env, jclass) {
 // The world seen so far, as 32-bit numbers: version of the picture, width, height, column and
 // row of the character (-1: not known), whether inside a place, and how many places follow
 // (column and row, a byte each). Then RGBA pixels, 8x8 a block, unless `version` is that one.
-// Null before the first map.
+// Null before the first map. With `area`, the same for the place the player is in, with no
+// places; null out in the world.
 JNIEXPORT jbyteArray JNICALL
-Java_com_sebappz_dsnes_EmuNative_nativeMap(JNIEnv* env, jclass, jint version) {
+Java_com_sebappz_dsnes_EmuNative_nativeMap(JNIEnv* env, jclass, jint version, jboolean area) {
   if (g_state.load() != 1) return nullptr;
+  if (area) g_areaAsked = true;
   std::lock_guard<std::mutex> lock(g_mapMutex);
-  if (g_mapPicture.empty()) return nullptr;
+  const std::vector<uint32_t>& picture = area ? g_areaPicture : g_mapPicture;
+  if (picture.empty() || (area && !g_mapInfo[5] && g_mapInfo[0])) return nullptr;
   int32_t head[7];
-  std::copy(g_mapInfo, g_mapInfo + 6, head);
-  head[6] = (int32_t)(g_mapPlaces.size() / 2);
-  const jsize places = (jsize)g_mapPlaces.size();
-  const jsize pixels = version == head[0] ? 0 : (jsize)(g_mapPicture.size() * sizeof(uint32_t));
+  std::copy_n(area ? g_areaInfo : g_mapInfo, 6, head);
+  const jsize places = area ? 0 : (jsize)g_mapPlaces.size();
+  head[6] = places / 2;
+  const jsize pixels = version == head[0] ? 0 : (jsize)(picture.size() * sizeof(uint32_t));
   jbyteArray out = env->NewByteArray((jsize)sizeof(head) + places + pixels);
   if (!out) return nullptr;
   env->SetByteArrayRegion(out, 0, sizeof(head), reinterpret_cast<const jbyte*>(head));
   env->SetByteArrayRegion(out, sizeof(head), places, reinterpret_cast<const jbyte*>(g_mapPlaces.data()));
-  env->SetByteArrayRegion(out, sizeof(head) + places, pixels, reinterpret_cast<const jbyte*>(g_mapPicture.data()));
+  env->SetByteArrayRegion(out, sizeof(head) + places, pixels, reinterpret_cast<const jbyte*>(picture.data()));
   return out;
 }
 
@@ -1287,6 +1598,43 @@ Java_com_sebappz_dsnes_EmuNative_nativeBattle(JNIEnv* env, jclass) {
   g_panelAsked = true;
   std::lock_guard<std::mutex> lock(g_mapMutex);
   return env->NewStringUTF(g_battle.c_str());
+}
+
+// The notebook (journal.h), as lines of fields split by tabs. First the version; the rest only
+// when it is not `version`:
+//   "w", place, part of it                    where the player is; empty out in the world
+//   "p", column, row, name                    an entrance known in the world
+//   "d", column, row, 1 to the world, name    a door gone through in this scene
+//   "t", place, part of it, text              what was said, from old to new ($1F: new line)
+//   "m", name, element, power, cost, on everyone, what it does   a mantra of any of the stories
+//   "h", word                                 a mantra heard of and not written
+JNIEXPORT jstring JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeJournal(JNIEnv* env, jclass, jint version) {
+  if (g_state.load() != 1) return env->NewStringUTF("");
+  std::lock_guard<std::mutex> lock(g_mapMutex);
+  std::string out = std::to_string(g_journalVersion) + '\n';
+  if (version != g_journalVersion) out += g_journalText;
+  return env->NewStringUTF(out.c_str());
+}
+
+// Presses for the player in a battle: goes to a row and page of the phase it is in and accepts,
+// or goes back with phase 0 (see battle_hands.h).
+JNIEXPORT void JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeHand(JNIEnv*, jclass, jint phase, jint row, jint page) {
+  const int ask[4] = {phase ? 1 : 2, phase, row, page};
+  std::lock_guard<std::mutex> lock(g_handMutex);
+  std::copy(ask, ask + 4, g_handAsk);
+}
+
+// Uses a thing of the bag on a character (use_item.h). It takes about a second: not from the
+// main thread. False when it cannot be used now.
+JNIEXPORT jboolean JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeUseItem(JNIEnv*, jclass, jint id, jint slot) {
+  static std::mutex one;
+  std::lock_guard<std::mutex> lock(one);
+  g_useWhat[0] = id;
+  g_useWhat[1] = slot;
+  return requestState(StateOp::Use, std::string()) ? JNI_TRUE : JNI_FALSE;
 }
 
 }  // extern "C"

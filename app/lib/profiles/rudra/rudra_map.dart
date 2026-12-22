@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../ui/app_theme.dart';
+import 'rudra_journal.dart';
 
 /// The world the emulator has seen (nativeMap): 8x8 RGBA pixels a block,
 /// transparent where the player has not been.
@@ -63,12 +64,14 @@ class RudraMapData {
   }
 }
 
-/// The world on parchment, revealed zone by zone as the player travels. A touch
-/// changes between all of it and the surroundings.
+/// The world on parchment, revealed zone by zone as the player travels, or the place the
+/// player is in, as far as it has been seen. A touch changes between all of it and the
+/// surroundings.
 class RudraMap extends StatefulWidget {
-  const RudraMap({super.key, this.channel = const MethodChannel('com.sebappz.dsnes/emu')});
+  const RudraMap({super.key, this.journal = const RudraJournal(), this.channel = const MethodChannel('com.sebappz.dsnes/emu')});
 
   final MethodChannel channel;
+  final RudraJournal journal;
 
   @override
   State<RudraMap> createState() => _RudraMapState();
@@ -80,6 +83,21 @@ class _RudraMapState extends State<RudraMap> {
   ui.Image? _image;
   bool _busy = false;
   bool _all = true;
+
+  /// The place the player is in, instead of the world. Chosen by going in and out.
+  bool _area = false;
+  bool? _inside;
+
+  void _show(bool area) {
+    if (area == _area) return;
+    setState(() {
+      _area = area;
+      _all = !area;
+      _map = null;
+      _image?.dispose();
+      _image = null;
+    });
+  }
 
   @override
   void initState() {
@@ -99,11 +117,22 @@ class _RudraMapState extends State<RudraMap> {
     if (_busy) return;
     _busy = true;
     try {
-      final map = RudraMapData.parse(await widget.channel
-          .invokeMethod<Uint8List>('map', {'version': _image == null ? 0 : _map?.version ?? 0}));
-      if (map == null) return;
+      final inside = widget.journal.place.isNotEmpty || widget.journal.doors.isNotEmpty;
+      if (inside != _inside) {
+        _inside = inside;
+        _show(inside);
+      }
+      final area = _area;
+      final map = RudraMapData.parse(await widget.channel.invokeMethod<Uint8List>(
+          'map', {'version': _image == null ? 0 : _map?.version ?? 0, 'area': area}));
+      if (area != _area) return;
+      if (map == null) {
+        // Nothing drawn of it yet, or the player has gone out.
+        if (area && mounted) _show(false);
+        return;
+      }
       final image = map.pixels == null ? null : await map.image();
-      if (!mounted) return image?.dispose();
+      if (!mounted || area != _area) return image?.dispose();
       final old = image == null ? null : _image;
       setState(() {
         _map = map;
@@ -129,28 +158,35 @@ class _RudraMapState extends State<RudraMap> {
             textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: Snes.muted)),
       );
     }
+    final place = widget.journal.place;
     return Column(children: [
+      if (_inside ?? false)
+        Row(children: [
+          Expanded(child: Text(_area ? place : 'rudra_world'.tr, style: t.titleMedium?.copyWith(color: Snes.lavender))),
+          TextButton(onPressed: () => _show(!_area), child: Text((_area ? 'rudra_world' : 'rudra_here').tr)),
+        ]),
       Expanded(
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => setState(() => _all = !_all),
           child: ClipRect(
-            child: CustomPaint(size: Size.infinite, painter: _MapPainter(map, image, _all)),
+            child: CustomPaint(size: Size.infinite, painter: _MapPainter(map, image, _all, _area, widget.journal)),
           ),
         ),
       ),
       const SizedBox(height: 6),
-      Text((map.at == null ? 'rudra_map_lost' : _all ? 'rudra_map_near' : 'rudra_map_all').tr, style: t.bodySmall),
+      Text((map.at == null ? 'rudra_map_lost' : _all ? 'rudra_map_near' : _area ? 'rudra_area_all' : 'rudra_map_all').tr, style: t.bodySmall),
     ]);
   }
 }
 
 class _MapPainter extends CustomPainter {
-  _MapPainter(this.map, this.image, this.all);
+  _MapPainter(this.map, this.image, this.all, this.area, this.journal);
 
   final RudraMapData map;
   final ui.Image image;
-  final bool all;
+  final bool all, area;
+  final RudraJournal journal;
 
   /// Blocks across the shorter side when showing the surroundings.
   static const near = 40.0;
@@ -162,7 +198,9 @@ class _MapPainter extends CustomPainter {
     final here = map.at;
     final close = !all && here != null;
     final center = close ? here : map.whole.center;
-    final scale = size.shortestSide / (close ? near : map.height);  // logical pixels a block
+    final scale = close
+        ? size.shortestSide / (area ? 24 : near)
+        : math.min(size.width / map.width, size.height / map.height);  // logical pixels a block
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(scale);
     canvas.translate(-center.dx, -center.dy);
@@ -180,8 +218,34 @@ class _MapPainter extends CustomPainter {
     for (final p in map.places) {
       dot(p, 3.5, Snes.gold);
     }
+    // Doors gone through: gold, or green out to the world.
+    if (area) {
+      for (final d in journal.doors) {
+        dot(d.at, 4, d.outside ? const Color(0xFF3DBA6A) : Snes.gold);
+      }
+    }
+    final names = area ? [for (final d in journal.doors) (d.at, d.name)] : journal.entrances;
+    final written = <Rect>[];
+    for (final (at, name) in names) {
+      if (name.isEmpty) continue;
+      final text = TextPainter(
+        text: TextSpan(text: name, style: const TextStyle(fontFamily: 'PixelifySans', fontSize: 13, color: Color(0xFF2B1B08), fontWeight: FontWeight.w700)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      // In the screen's size, beside the mark, and only where there is room for it.
+      final box = Offset(at.dx * scale + 7, at.dy * scale - text.height / 2) & text.size;
+      if (!written.any(box.overlaps)) {
+        written.add(box);
+        canvas.save();
+        canvas.scale(1 / scale);
+        canvas.drawRRect(RRect.fromRectAndRadius(box.inflate(2), const Radius.circular(3)), Paint()..color = const Color(0xCCE8D9B0));
+        text.paint(canvas, box.topLeft);
+        canvas.restore();
+      }
+      text.dispose();
+    }
     if (here == null) return;
-    if (map.inside) {
+    if (map.inside && !area) {
       canvas.drawCircle(
         here,
         10 / scale,
@@ -228,5 +292,5 @@ class _MapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MapPainter old) => old.image != image || old.map != map || old.all != all;
+  bool shouldRepaint(_MapPainter old) => old.image != image || old.map != map || old.all != all || old.area != area || old.journal != journal;
 }

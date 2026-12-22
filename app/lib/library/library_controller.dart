@@ -129,6 +129,8 @@ class LibraryController extends GetxController {
     'emu_quit_message', 'emu_quit_cancel', 'emu_quit_confirm',
     'emu_state_saved', 'emu_state_save_failed', 'emu_state_loaded',
     'emu_state_load_failed', 'emu_back_again',
+    'emu_menu_auto', 'emu_menu_comforts', 'emu_comforts_hint', 'emu_comfort_text', 'emu_comfort_items',
+    'emu_comfort_battle', 'emu_comfort_save',
     'emu_menu_speed', 'emu_menu_cheats', 'emu_cheats_hint',
     'emu_menu_language', 'emu_language_hint',
     'emu_start_play', 'emu_start_settings', 'emu_start_heading', 'emu_start_waiting',

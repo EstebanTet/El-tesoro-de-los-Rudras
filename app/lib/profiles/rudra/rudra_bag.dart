@@ -5,11 +5,14 @@ import '../../ui/app_theme.dart';
 import 'rudra_battle.dart';
 
 class RudraItem {
-  const RudraItem(this.id, this.count, this.name, this.about);
+  const RudraItem(this.id, this.count, this.name, this.about, [this.extra = 0]);
 
   /// The game's number: weapons first, then what is worn, then what is used.
   final int id;
   final int count;
+
+  /// More of them, in the reserve (reserve.h).
+  final int extra;
   final String name, about;
 
   static const firstUsed = 232;
@@ -35,7 +38,7 @@ class RudraPerson {
 
 /// What the game's menu tells, from the emulator (rudra_battle.cpp).
 class RudraBag {
-  const RudraBag({this.items = const [], this.worn = const [], this.mantras = const [], this.people = const {}, this.days, this.readable = true});
+  const RudraBag({this.items = const [], this.worn = const [], this.mantras = const [], this.people = const {}, this.days, this.readable = true, this.order = const {}, this.auto = false});
 
   final List<RudraItem> items;
   final List<RudraWorn> worn;
@@ -43,6 +46,15 @@ class RudraBag {
 
   /// By the character's place, from 0.
   final Map<int, RudraPerson> people;
+
+  /// Things by the place they have in the game's list, from 0.
+  final Map<int, int> order;
+
+  /// The party fights by itself.
+  final bool auto;
+
+  /// False with the Japanese game: its dialogues cannot be read.
+  bool get latin => people.isEmpty || people.values.every((p) => !p.kind.contains(RegExp('[ぁ-ヿ一-龯]')));
 
   /// Days that have passed in the game. Null before a game is loaded.
   final int? days;
@@ -54,25 +66,34 @@ class RudraBag {
     final items = <RudraItem>[];
     final worn = <RudraWorn>[];
     final people = <int, RudraPerson>{};
+    final extra = <int, int>{};
+    final order = <int, int>{};
     int? days;
-    var readable = true;
+    var readable = true, auto = false;
     for (final line in (text ?? '').split('\n')) {
       final f = line.split('\t');
       int n(int i) => int.tryParse(f[i]) ?? 0;
       if (f[0] == 'x') readable = false;
+      if (f[0] == 'a') auto = true;
+      if (f[0] == 'r' && f.length == 3) extra[n(1)] = n(2);
+      if (f[0] == 'b' && f.length == 3) order[n(1)] = n(2);
       if (f[0] == 'd' && f.length == 2) days = int.tryParse(f[1]);
       if (f[0] == 'c' && f.length == 4) people[n(1)] = RudraPerson(f[2], f[3]);
       if (f[0] == 'o' && f.length == 5) items.add(RudraItem(n(1), n(2), f[3], f[4]));
       if (f[0] == 'q' && f.length == 5 && n(2) < RudraWorn.places.length) worn.add(RudraWorn(n(1), n(2), f[3], f[4]));
     }
     return RudraBag(
-        items: items, worn: worn, mantras: RudraMantra.parse(text), people: people, days: days, readable: readable);
+        items: [for (final i in items) RudraItem(i.id, i.count, i.name, i.about, extra[i.id] ?? 0)],
+        order: order, auto: auto, worn: worn, mantras: RudraMantra.parse(text), people: people, days: days, readable: readable);
   }
 }
 
 /// What is carried, with what each thing does: things to use first.
 class RudraItems extends StatelessWidget {
-  const RudraItems({super.key, required this.bag});
+  const RudraItems({super.key, required this.bag, this.onUse});
+
+  /// Asks to use one; null when it cannot be done.
+  final ValueChanged<RudraItem>? onUse;
 
   final RudraBag bag;
 
@@ -87,7 +108,7 @@ class RudraItems extends StatelessWidget {
     }
     final gear = bag.items.where((i) => !i.used);
     return ListView(children: [
-      for (final i in bag.items.where((i) => i.used)) _Item(i),
+      for (final i in bag.items.where((i) => i.used)) _Item(i, onUse: onUse),
       if (gear.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 14),
@@ -99,8 +120,9 @@ class RudraItems extends StatelessWidget {
 }
 
 class _Item extends StatelessWidget {
-  const _Item(this.item);
+  const _Item(this.item, {this.onUse});
   final RudraItem item;
+  final ValueChanged<RudraItem>? onUse;
 
   @override
   Widget build(BuildContext context) {
@@ -117,7 +139,11 @@ class _Item extends StatelessWidget {
           ]),
         ),
         const SizedBox(width: 12),
-        Text('×${item.count}',
+        if (onUse case final use?) ...[
+          OutlinedButton(onPressed: () => use(item), child: Text('rudra_use'.tr)),
+          const SizedBox(width: 12),
+        ],
+        Text('×${item.count + item.extra}',
             style: t.titleLarge?.copyWith(
                 color: Snes.yellow, fontFeatures: const [FontFeature.tabularFigures()])),
       ]),

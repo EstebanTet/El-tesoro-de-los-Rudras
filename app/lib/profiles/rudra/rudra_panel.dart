@@ -8,13 +8,16 @@ import 'package:get/get.dart';
 import '../../ui/app_theme.dart';
 import 'rudra_bag.dart';
 import 'rudra_battle.dart';
+import 'rudra_journal.dart';
 import 'rudra_mantras.dart';
 import 'rudra_map.dart';
 import 'rudra_music.dart';
+import 'rudra_orders.dart';
 
 /// Bottom-screen panel for Rudra no Hihou: what the game's own menu tells (party
 /// and what it wears, things, mantras), the enemies and their weaknesses (shown
-/// by itself when a battle starts), the world seen so far and the soundtrack.
+/// by itself when a battle starts) with its menu to touch, what has been said, the maps seen
+/// so far and the soundtrack.
 class RudraPanel extends StatefulWidget {
   const RudraPanel({
     super.key,
@@ -46,11 +49,14 @@ class RudraPanel extends StatefulWidget {
 class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateMixin {
   static const _battleTab = 3;
 
-  late final _tabs = TabController(length: 6, vsync: this);
+  late final _tabs = TabController(length: 7, vsync: this);
   Timer? _timer;
   String _text = '';
   RudraBattle? _battle;
   RudraBag _bag = const RudraBag();
+  RudraJournal _journal = const RudraJournal();
+  RudraOrder? _order;
+  bool _using = false;
 
   /// Tab to go back to when the battle ends.
   int? _before;
@@ -68,8 +74,40 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
     super.dispose();
   }
 
+  Future<void> _use(RudraItem item) async {
+    final people = _bag.people.entries.toList()..sort((a, b) => a.key - b.key);
+    var slot = people.length == 1 ? people.single.key : null;
+    slot ??= await showDialog<int>(
+      context: context,
+      builder: (context) => SimpleDialog(title: Text('${item.name}: ${'rudra_use_on'.tr}'), children: [
+        for (final p in people)
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, p.key),
+            child: Text('${p.value.name}   ${widget.values['hp.${p.key}'] ?? '?'} / ${widget.values['hp_max.${p.key}'] ?? '?'} ${'rudra_hp'.tr}'),
+          ),
+      ]),
+    );
+    if (slot == null || !mounted) return;
+    setState(() => _using = true);
+    var ok = false;
+    try {
+      ok = await widget.channel.invokeMethod<bool>('useItem', {'id': item.id, 'slot': slot}) ?? false;
+    } on PlatformException {
+      // As if it could not be used.
+    }
+    if (!mounted) return;
+    setState(() => _using = false);
+    if (!ok) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('rudra_use_no'.tr)));
+    }
+  }
+
   Future<void> _refresh() async {
     try {
+      final journal = RudraJournal.parse(
+          await widget.channel.invokeMethod<String>('journal', {'version': _journal.version}), _journal);
+      if (!mounted) return;
+      if (journal != _journal) setState(() => _journal = journal);
       final text = await widget.channel.invokeMethod<String>('battle') ?? '';
       if (!mounted || text == _text) return;
       _text = text;
@@ -85,6 +123,7 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
       setState(() {
         _battle = battle;
         _bag = RudraBag.parse(text);
+        _order = RudraOrder.parse(text);
       });
     } on MissingPluginException {
       _timer?.cancel();  // not in the built-in emulator's app (tests)
@@ -103,7 +142,7 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
           labelPadding: EdgeInsets.zero,
           tabs: [
             for (final k in const [
-              'rudra_party', 'rudra_items', 'rudra_mantras', 'rudra_battle', 'rudra_map', 'rudra_music'
+              'rudra_party', 'rudra_items', 'rudra_mantras', 'rudra_battle', 'rudra_said', 'rudra_map', 'rudra_music'
             ])
               Tab(
                 child: Padding(
@@ -116,11 +155,19 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
         const SizedBox(height: 10),
         Expanded(
           child: TabBarView(controller: _tabs, children: [
-            _Party(values: widget.values, bag: _bag),
-            RudraItems(bag: _bag),
-            _Mantras(mantras: _bag.mantras),
-            RudraBattleView(battle: _battle),
-            RudraMap(channel: widget.channel),
+            _Party(values: widget.values, bag: _bag, journal: _journal, onSaid: () => _tabs.animateTo(4)),
+            RudraItems(bag: _bag, onUse: _battle != null || _using ? null : _use),
+            _Mantras(mantras: _bag.mantras, journal: _journal),
+            RudraBattleView(
+              battle: _battle,
+              auto: _bag.auto,
+              onAuto: (on) => widget.channel.invokeMethod<void>('autoBattle', {'on': on}).catchError((_) {}),
+              orders: _order == null || _battle == null || _bag.auto
+                  ? null
+                  : RudraOrders(order: _order!, bag: _bag, battle: _battle!, channel: widget.channel),
+            ),
+            RudraDialogues(journal: _journal, readable: _bag.latin),
+            RudraMap(channel: widget.channel, journal: _journal),
             const RudraMusic(),
           ]),
         ),
@@ -134,7 +181,9 @@ const _tabular = [ui.FontFeature.tabularFigures()];
 String _n(int? v) => v == null ? '?' : '$v';
 
 class _Party extends StatelessWidget {
-  const _Party({required this.values, required this.bag});
+  const _Party({required this.values, required this.bag, required this.journal, required this.onSaid});
+  final RudraJournal journal;
+  final VoidCallback onSaid;
   final RudraBag bag;
   final Map<String, int?> values;
 
@@ -149,6 +198,8 @@ class _Party extends StatelessWidget {
       );
     }
     return ListView(children: [
+      if (journal.place.isNotEmpty)
+        Text(journal.place, style: t.titleMedium?.copyWith(color: Snes.lavender)),
       Row(children: [
         if (bag.days != null)
           Text('rudra_days'.trParams({'n': '${bag.days}'}),
@@ -160,6 +211,11 @@ class _Party extends StatelessWidget {
         ),
       ]),
       for (final i in party) _Character(slot: i, values: values, person: bag.people[i], worn: [for (final w in bag.worn) if (w.slot == i) w]),
+      if (journal.said.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Text('rudra_last_said'.tr, style: t.titleSmall?.copyWith(color: Snes.lavender)),
+        GestureDetector(onTap: onSaid, child: RudraWords(journal.said.last, lines: 4)),
+      ],
     ]);
   }
 }
@@ -222,18 +278,34 @@ class _Character extends StatelessWidget {
 }
 
 class _Mantras extends StatelessWidget {
-  const _Mantras({required this.mantras});
+  const _Mantras({required this.mantras, required this.journal});
+  final RudraJournal journal;
   final List<RudraMantra> mantras;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final own = {for (final m in mantras) m.name};
+    final others = [for (final m in journal.mantras) if (!own.contains(m.name)) m];
     Widget heading(String key) => Padding(
           padding: const EdgeInsets.only(top: 10, bottom: 6),
           child: Text(key.tr, style: t.titleMedium?.copyWith(color: Snes.lavender)),
         );
     return ListView(children: [
       for (final m in mantras) _Mantra(m),
+      if (others.isNotEmpty) heading('rudra_mantras_others'),
+      for (final m in others) _Mantra(m),
+      if (journal.heard.isNotEmpty) ...[
+        heading('rudra_mantras_heard'),
+        Wrap(spacing: 8, runSpacing: 6, children: [
+          for (final word in journal.heard)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: Snes.panel(color: Snes.surface),
+              child: Text(word, style: t.titleMedium),
+            ),
+        ]),
+      ],
       heading('rudra_opposites'),
       for (final (a, b) in rudraOpposites)
         Padding(

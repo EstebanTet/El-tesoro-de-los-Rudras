@@ -5,7 +5,7 @@ import '../../ui/app_theme.dart';
 import 'rudra_mantras.dart';
 
 class RudraEnemy {
-  const RudraEnemy(this.name, this.level, this.hp, this.hpMax, this.element);
+  const RudraEnemy(this.name, this.level, this.hp, this.hpMax, this.element, this.place);
 
   /// Empty when this version's letters are not known.
   final String name;
@@ -13,6 +13,9 @@ class RudraEnemy {
 
   /// Bit of its element (see [rudraElement]); 0 for none.
   final int element;
+
+  /// Where the game has it, for its cursor.
+  final int place;
 }
 
 class RudraMantra {
@@ -64,7 +67,7 @@ class RudraBattle {
     for (final line in (text ?? '').split('\n')) {
       final f = line.split('\t');
       int n(int i) => int.tryParse(f[i]) ?? 0;
-      if (f[0] == 'e' && f.length == 6) enemies.add(RudraEnemy(f[1], n(2), n(3), n(4), n(5)));
+      if (f[0] == 'e' && f.length == 7) enemies.add(RudraEnemy(f[1], n(2), n(3), n(4), n(5), n(6)));
     }
     return enemies.isEmpty ? null : RudraBattle(enemies, RudraMantra.parse(text));
   }
@@ -82,7 +85,14 @@ class RudraBattle {
 }
 
 class RudraBattleView extends StatelessWidget {
-  const RudraBattleView({super.key, required this.battle});
+  const RudraBattleView({super.key, required this.battle, this.orders, this.auto = false, this.onAuto});
+
+  /// The menu to touch, while the game asks for something.
+  final Widget? orders;
+
+  /// Whether the party fights by itself.
+  final bool auto;
+  final ValueChanged<bool>? onAuto;
 
   final RudraBattle? battle;
 
@@ -97,6 +107,14 @@ class RudraBattleView extends StatelessWidget {
       );
     }
     return ListView(children: [
+      ?orders,
+      if (onAuto != null)
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('rudra_auto'.tr, style: t.bodyLarge),
+          value: auto,
+          onChanged: onAuto,
+        ),
       for (final (i, e) in b.enemies.indexed) _Enemy(number: i + 1, enemy: e, mantras: b.against(e)),
     ]);
   }
