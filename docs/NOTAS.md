@@ -148,6 +148,8 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Comprobado en un PC, en el castillo y sus interiores: las franjas, prolongadas hacia dentro, son
   idénticas a la imagen del juego en 40 columnas de cada lado, con la ROM española y la japonesa. Con un
   diálogo abierto coincide todo menos las líneas de la caja.
+- En el mundo exterior el mar es el fondo 3, con un dibujo que se repite: las franjas lo prolongan fila a fila si
+  se repite, para no copiar cajas de texto.
 - Coste en ese PC: 3 a 4 ms por fotograma. Sin medir en una consola.
 - Los sprites que el juego pone en pantalla también se dibujan en las franjas, pero el juego quita a los
   personajes poco después de salir de la zona 4:3 (visto con el guardia de la biblioteca).

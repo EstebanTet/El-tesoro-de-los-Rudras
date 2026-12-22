@@ -29,8 +29,14 @@ class RudraPanel extends StatefulWidget {
   static const slots = 4;
 
   /// Slots in the party now. Empty before a game is loaded.
-  static List<int> party(Map<String, int?> v) {
-    return [for (var i = 0; i < slots; i++) if ((v['slot_flags.$i'] ?? 0) != 0) i];
+  static List<int> party(Map<String, int?> v) =>
+      [for (var i = 0; i < slots; i++) if ((v['slot_flags.$i'] ?? 0) != 0 && _possible(v, i)) i];
+
+  /// The console starts with noise in its memory: no character has those numbers.
+  /// The same rule is in rudra_battle.cpp.
+  static bool _possible(Map<String, int?> v, int i) {
+    final level = v['level.$i'] ?? 1, max = v['hp_max.$i'] ?? 1;
+    return level >= 1 && level <= 99 && max >= 1 && max <= 9999 && (v['hp.$i'] ?? 0) <= max;
   }
 
   @override

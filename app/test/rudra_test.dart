@@ -17,6 +17,12 @@ void main() {
     expect(RudraPanel.party(const {'slot_flags.0': 128, 'slot_flags.1': 0, 'slot_flags.2': 128}), [0, 2]);
   });
 
+  test('party: the noise the console starts with is nobody', () {
+    const noise = {'slot_flags.0': 128, 'level.0': 212, 'hp.0': 65535, 'hp_max.0': 65535};
+    expect(RudraPanel.party(noise), isEmpty);
+    expect(RudraPanel.party({...noise, 'level.0': 1, 'hp.0': 37, 'hp_max.0': 37}), [0]);
+  });
+
   for (final locale in AppLocales.supported) {
     testWidgets('full party and mantra guide fit, $locale', (tester) async {
       tester.view.physicalSize = const Size(1080, 1240);

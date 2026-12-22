@@ -102,6 +102,17 @@ Layer readLayer(int n, PPUfast::IO::Background& bg) {
   return l;
 }
 
+// Out in the world the third background is the sea: a pattern that repeats along the screen.
+// Tells which of its 32 rows are like that; the text of a box never is.
+void repeatedRows(const PPUfast::IO::Background& bg, bool rows[32]) {
+  const bool world = ((cpu.wram[0xa27] | cpu.wram[0xa28] << 8) & 0x3ff) < 10;
+  for (int ty = 0; ty < 32; ++ty) {
+    const uint16* t = ppufast.vram + ((bg.screenAddress + ty * 32) & 0x7fff);
+    rows[ty] = world && bg.screenSize == 0 && !bg.tileSize;
+    for (int tx = 0; tx < 16 && rows[ty]; ++tx) rows[ty] = t[tx] == t[tx + 16];
+  }
+}
+
 PPUfast::Line* mapLine() {
   for (int y : {112, 60, 170, 30, 200}) {
     auto& line = ppufast.lines[y];
@@ -125,6 +136,9 @@ bool draw(int side, int edge, uint32_t* left, uint32_t* right) {
   if (!layers[0].match && !layers[1].match) return fail();
   g_wasMap = true;
   const Layer& main = layers[0].match ? layers[0] : layers[1];
+
+  bool sea[32];
+  repeatedRows(bgOf(*ref, 2), sea);
 
   static uint16 vram[0x8000];
   static uint32 picture[1024 * 512];
@@ -186,7 +200,7 @@ bool draw(int side, int edge, uint32_t* left, uint32_t* right) {
         auto& bg = bgOf(line, n);
         bg.hoffset += shift;
         // A text box: it stays in the middle.
-        if (n == 2 && !layers[2].match) bg.aboveEnable = bg.belowEnable = false;
+        if (n == 2 && !layers[2].match && !sea[(y + bg.voffset) >> 3 & 31]) bg.aboveEnable = bg.belowEnable = false;
       }
       // The strip continues the last pixel the game shows: inside or outside each window.
       auto& win = line.io.window;

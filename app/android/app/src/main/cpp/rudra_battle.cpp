@@ -176,6 +176,13 @@ int kindOf(const uint8* e) {
 
 }  // namespace
 
+// A character in the party. The console starts with noise in its memory, and no character has
+// those numbers: the same rule is in rudra_panel.dart.
+static bool member(const uint8* c) {
+  const int hp = c[8] | c[9] << 8, most = c[10] | c[11] << 8;
+  return (c[0] & 0x80) && c[5] >= 1 && c[5] <= 99 && most >= 1 && most <= 9999 && hp <= most;
+}
+
 // Lines of fields split by tabs; nothing without a party.
 //   "x"                                       this version's names cannot be read
 //   "o", number, how many, name, description  a thing carried
@@ -189,7 +196,7 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
   const uint8* w = cpu.wram;
   auto field = [&out](int v) { out += '\t'; out += std::to_string(v); };
   bool party = false;
-  for (int i = 0; i < 4; ++i) party |= (w[0xc00 + i * 0x80] & 0x80) != 0;
+  for (int i = 0; i < 4; ++i) party |= member(w + 0xc00 + i * 0x80);
   if (!party) return;
   const Letters names = lettersOfNames(), things = lettersOfThings();
   out += 'd';
@@ -206,7 +213,7 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
   }
   for (int i = 0; i < 4; ++i) {
     const uint8* c = w + 0xc00 + i * 0x80;
-    if (!(c[0] & 0x80)) continue;
+    if (!member(c)) continue;
     const int kind = c[1] & 0x1f;
     out += 'c';
     field(i);
