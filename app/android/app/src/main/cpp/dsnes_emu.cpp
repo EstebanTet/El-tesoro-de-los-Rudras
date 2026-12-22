@@ -175,7 +175,7 @@ void showPicture(const rudra::Picture& picture);
 extern "C" bool dsnes_map_where(int where[8], const uint8_t** grid);
 extern "C" int dsnes_map_number();
 extern "C" void dsnes_map_draw(const uint8_t* seen, uint32_t* out, uint32_t sea);
-std::string dsnes_rudra_battle();
+extern "C" void dsnes_rudra_battle(std::string& out);
 
 constexpr int kWorldMaps = 10, kWorldSize = 96;
 constexpr uint32_t kSea = 0xff9a8668;  // RGBA from the low byte: a greyish blue
@@ -198,7 +198,8 @@ void followGame() {
   g_mapWait = 10;
   if (g_worldLost.exchange(false)) g_worldAt[0] = g_worldAt[1] = -1;
   if (g_panelAsked.exchange(false)) {
-    std::string battle = dsnes_rudra_battle();
+    std::string battle;
+    dsnes_rudra_battle(battle);
     std::lock_guard<std::mutex> lock(g_mapMutex);
     g_battle.swap(battle);
   }

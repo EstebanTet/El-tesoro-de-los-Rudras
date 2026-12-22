@@ -57,8 +57,8 @@ int kindOf(const uint8* e) {
 // Lines of fields split by tabs: "e", name, level, hit points, the most, element for each
 // enemy; "m", number, name, element, power, cost, on everyone (0 or 1) for each mantra that
 // does harm. Empty out of battle.
-std::string dsnes_rudra_battle() {
-  std::string out;
+extern "C" void dsnes_rudra_battle(std::string& out) {
+  out.clear();
   const uint8* w = cpu.wram;
   auto field = [&out](int v) { out += '\t'; out += std::to_string(v); };
   // The names are kana in the original: told by one whose name is known.
@@ -76,7 +76,7 @@ std::string dsnes_rudra_battle() {
     field(e[0x40]);
     out += '\n';
   }
-  if (out.empty()) return out;
+  if (out.empty()) return;
   for (int i = 0; i < kMantras; ++i) {
     const uint8* m = w + 0xe200 + i * 32;
     if (!m[0] || !m[6]) continue;
@@ -90,5 +90,4 @@ std::string dsnes_rudra_battle() {
     field(m[0x19] & 1);
     out += '\n';
   }
-  return out;
 }
