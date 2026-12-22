@@ -85,10 +85,10 @@ class EmulatorMenu(
             }, LinearLayout.LayoutParams(dp(9f).toInt(), dp(9f).toInt()).apply { marginEnd = dp(4f).toInt() })
         }
         title.addView(TextView(context).apply {
-            typeface = GameStyle.font(context)
+            typeface = GameStyle.headingFont(context)
             text = t("emu_menu_title", "Paused")
             setTextColor(TEXT)
-            textSize = 22f
+            textSize = 14f
             setPadding(dp(10f).toInt(), 0, 0, 0)
         })
         card.addView(title)
@@ -101,9 +101,9 @@ class EmulatorMenu(
             setPadding(p, p / 2, p, p / 2)
         }
         slotLabel = TextView(context).apply {
-            typeface = GameStyle.font(context)
+            typeface = GameStyle.headingFont(context)
             setTextColor(GameStyle.SKY)
-            textSize = 18f
+            textSize = 12f
         }
         slotInfo = TextView(context).apply {
             typeface = GameStyle.font(context)
@@ -133,9 +133,9 @@ class EmulatorMenu(
         )
         actions.forEach { a ->
             val row = TextView(context).apply {
-                typeface = GameStyle.font(context)
+                typeface = GameStyle.headingFont(context)
                 text = labels[a]
-                textSize = 18f
+                textSize = 12f
                 val h = dp(18f).toInt()
                 val v = dp(8f).toInt()
                 setPadding(h, v, h, v)
@@ -181,10 +181,10 @@ class EmulatorMenu(
             setPadding(p, p, p, p)
         }
         card.addView(TextView(context).apply {
-            typeface = GameStyle.font(context)
+            typeface = GameStyle.headingFont(context)
             text = t("emu_quit_title", "Close the game?")
             setTextColor(TEXT)
-            textSize = 22f
+            textSize = 14f
         })
         card.addView(TextView(context).apply {
             typeface = GameStyle.font(context)
@@ -198,9 +198,9 @@ class EmulatorMenu(
             t("emu_quit_confirm", "Quit"),
         ).forEachIndexed { i, label ->
             val button = TextView(context).apply {
-                typeface = GameStyle.font(context)
+                typeface = GameStyle.headingFont(context)
                 text = label
-                textSize = 18f
+                textSize = 12f
                 val h = dp(18f).toInt()
                 val v = dp(12f).toInt()
                 setPadding(h, v, h, v)

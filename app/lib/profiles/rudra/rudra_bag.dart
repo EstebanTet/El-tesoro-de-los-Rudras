@@ -112,7 +112,7 @@ class _Item extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(item.name, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            Text(item.name, style: t.titleMedium),
             if (item.about.isNotEmpty) Text(item.about, style: t.bodyMedium?.copyWith(color: Snes.muted)),
           ]),
         ),

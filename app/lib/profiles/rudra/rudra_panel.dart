@@ -269,7 +269,7 @@ class _Mantra extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Text(mantra.label, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              Text(mantra.label, style: t.titleMedium),
               if (element != null) ...[
                 const SizedBox(width: 12),
                 Icon(Icons.circle, size: 12, color: Color(element.color)),
@@ -305,7 +305,7 @@ class _Element extends StatelessWidget {
           decoration: BoxDecoration(color: Color(element.color), shape: BoxShape.circle),
         ),
         const SizedBox(width: 8),
-        Text(element.root ?? '???', style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        Text(element.root ?? '???', style: t.titleMedium),
         const SizedBox(width: 8),
         Expanded(
           child: Text(element.nameKey.tr,

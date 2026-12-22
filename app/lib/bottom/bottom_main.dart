@@ -24,7 +24,7 @@ Future<void> runBottomScreen(List<String> args) async {
   // One screen, upright: the panel sits inside the emulator, under the game.
   final inline = args.length > 1 && args[1] == 'inline';
   Snes.light = config.lightTheme;
-  Snes.font = Snes.gameFont;
+  Snes.pixelFont = true;
   final engine = Get.put(ProfileEngine(await GameProfile.load(), config), permanent: true);
   // Own storage file: the top isolate writes the default container.
   await GetStorage.init(AchievementsController.storageName);

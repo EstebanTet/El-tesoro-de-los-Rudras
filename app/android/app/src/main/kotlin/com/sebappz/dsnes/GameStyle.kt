@@ -25,11 +25,17 @@ object GameStyle {
     const val TEXT = 0xFFF4F4FA.toInt()
     const val MUTED = 0xFFB4B6D6.toInt()
 
-    private var typeface: Typeface? = null
+    private val fonts = HashMap<String, Typeface>()
 
-    /** DotGothic16 (OFL), close to the letters of the game; the panel uses it too. */
-    fun font(context: Context): Typeface = typeface
-        ?: Typeface.createFromAsset(context.assets, "flutter_assets/assets/fonts/DotGothic16.ttf").also { typeface = it }
+    /** Pixel letters like those of the game, for texts; the panel uses the same two fonts. */
+    fun font(context: Context) = font(context, "PixelifySans")
+
+    /** For titles and buttons. As wide as tall: it needs a smaller size. */
+    fun headingFont(context: Context) = font(context, "TitulosPixel")
+
+    private fun font(context: Context, name: String): Typeface = fonts.getOrPut(name) {
+        Typeface.createFromAsset(context.assets, "flutter_assets/assets/fonts/$name.ttf")
+    }
 
     private fun px(context: Context, dp: Float) =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, context.resources.displayMetrics).toInt().coerceAtLeast(1)

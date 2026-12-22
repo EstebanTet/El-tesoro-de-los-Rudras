@@ -12,6 +12,8 @@
 #include <string>
 #include <vector>
 
+#include "side_frame.h"
+
 namespace rudra {
 
 using Bytes = std::vector<uint8_t>;
@@ -41,18 +43,23 @@ class Stage {
   // Frames from power-on. The introduction ends in the still title, which stays for about
   // 45 seconds from frame 8300 before the demo starts.
   static constexpr int kTitleFrame = 8700;
+  // The moon comes up between these frames, later in the translation; from there, when it has
+  // the tower's shadow and when the great stone tower is alone.
+  static constexpr int kMoonFrom = 600, kMoonUntil = 2000, kMoonShadow = 660, kTowerAlone = 1800;
   static constexpr int kStartFrame = 300;
   static constexpr int kRoomFrame = 1100;
 
   explicit Stage(Host host) : host_(std::move(host)) {}
 
-  // Files kept between runs: <prefix>.room and <prefix>.title. Empty = nothing is kept.
+  // Files kept between runs: <prefix>.room, <prefix>.title and <prefix>.side. Empty = nothing is kept.
   void setCache(std::string prefix) { prefix_ = std::move(prefix); }
 
   bool active() const { return song_ >= 0; }
   bool atTitle() const { return title_; }
   int song() const { return song_; }
   const Picture& titlePicture() const { return picture_; }
+  // For the sides of battles and menus (side_frame.h); empty if there is none yet.
+  const std::vector<uint32_t>& side() const { return side_; }
   // Work RAM of the game put away (empty at the title: no game has started).
   const Bytes& gameWram() const { return wram_; }
 
@@ -148,6 +155,7 @@ class Stage {
 
   bool preparePicture(const std::function<void(int)>& progress) {
     if (!picture_.rgba.empty()) return true;
+    readSide();
     Bytes file;
     if (read(prefix_ + ".title", file) && file.size() > 4) {
       const unsigned w = file[0] | file[1] << 8, h = file[2] | file[3] << 8;
@@ -156,15 +164,17 @@ class Stage {
         picture_.height = h;
         picture_.rgba.resize((size_t)w * h);
         std::copy(file.begin() + 4, file.end(), reinterpret_cast<uint8_t*>(picture_.rgba.data()));
-        return true;
       }
     }
-    powerOn();
-    for (int f = 0; f < kTitleFrame; ++f) {
-      if (!host_.keepGoing()) return false;
-      if (f % 50 == 0) progress(f * 100 / kTitleFrame);
-      host_.run(0);
+    if (!picture_.rgba.empty()) {
+      // Title made by an earlier version: only the sides are missing.
+      if (side_.empty() && !introduction(kMoonUntil + kTowerAlone + 1, progress)) {
+        picture_ = {};
+        return false;
+      }
+      return true;
     }
+    if (!introduction(kTitleFrame, progress)) return false;
     if (!host_.picture(picture_.rgba, picture_.width, picture_.height)) return false;
     file.assign({(uint8_t)picture_.width, (uint8_t)(picture_.width >> 8),
                  (uint8_t)picture_.height, (uint8_t)(picture_.height >> 8)});
@@ -172,6 +182,51 @@ class Stage {
     file.insert(file.end(), p, p + picture_.rgba.size() * 4);
     write(prefix_ + ".title", file);
     return true;
+  }
+
+  // Runs the first `frames` from power-on and takes the sides on the way.
+  bool introduction(int frames, const std::function<void(int)>& progress) {
+    Picture moon, tower, shot;
+    int up = -1;
+    powerOn();
+    for (int f = 0; f < frames; ++f) {
+      if (!host_.keepGoing()) return false;
+      if (f % 50 == 0) progress(f * 100 / frames);
+      if (!side_.empty()) {
+        host_.run(0);
+      } else if (up < 0 && f >= kMoonFrom && f < kMoonUntil && f % 10 == 0) {
+        if (host_.picture(shot.rgba, shot.width, shot.height) && moonUp(shot)) up = f;
+      } else if (up >= 0 && f == up + kMoonShadow) {
+        host_.picture(moon.rgba, moon.width, moon.height);
+      } else if (up >= 0 && f == up + kTowerAlone) {
+        host_.picture(tower.rgba, tower.width, tower.height);
+        if (moon.width == tower.width && moon.height == tower.height) {
+          side_ = composeSide(moon.rgba, tower.rgba, moon.width, moon.height);
+        }
+        if (!side_.empty()) {
+          const auto* p = reinterpret_cast<const uint8_t*>(side_.data());
+          write(prefix_ + ".side", Bytes(p, p + side_.size() * 4));
+        }
+      } else {
+        host_.run(0);
+      }
+    }
+    return true;
+  }
+
+  // Whether the middle of the moon is yellow already.
+  static bool moonUp(const Picture& p) {
+    const size_t at = (size_t)40 * p.width + 136 * (p.width / 256);
+    if (at >= p.rgba.size()) return false;
+    const uint32_t c = p.rgba[at], red = c & 0xff, blue = c >> 16 & 0xff;
+    return red > 150 && red * 10 > blue * 18;
+  }
+
+  void readSide() {
+    Bytes file;
+    if (!side_.empty() || !read(prefix_ + ".side", file) || file.size() != (size_t)kSideW * kSideH * 4) return;
+    side_.resize((size_t)kSideW * kSideH);
+    std::copy(file.begin(), file.end(), reinterpret_cast<uint8_t*>(side_.data()));
   }
 
   bool read(const std::string& path, Bytes& out) const {
@@ -200,6 +255,7 @@ class Stage {
   std::string prefix_;
   Bytes room_, game_, wram_, sram_;
   Picture picture_;
+  std::vector<uint32_t> side_;
   bool title_ = false;
   int song_ = -1;
 };

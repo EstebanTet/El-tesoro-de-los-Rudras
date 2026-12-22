@@ -21,9 +21,13 @@ abstract final class Snes {
   /// is rebuilt (`Get.forceAppUpdate`), since widgets read these directly.
   static bool light = false;
 
-  /// Font of the whole app; the lower panel sets one like the game's own.
-  static String? font;
-  static const gameFont = 'DotGothic16';
+  /// The lower panel's pixel letters, like those of the game; the settings keep the system's.
+  static bool pixelFont = false;
+
+  /// Letters of the panel's titles, tabs and names. They are as wide as tall: a smaller size.
+  static TextStyle? _heading(TextStyle? style, FontWeight weight) => pixelFont
+      ? style?.copyWith(fontFamily: 'TitulosPixel', fontSize: (style.fontSize ?? 14) * 0.65, fontWeight: FontWeight.w400)
+      : style?.copyWith(fontWeight: weight);
 
   // Shell.
   static Color get bg => light ? const Color(0xFFF3F2F7) : const Color(0xFF05052E);
@@ -66,6 +70,7 @@ abstract final class Snes {
       );
 
   static ThemeData theme() {
+    final font = pixelFont ? 'PixelifySans' : null;
     final scheme = (light ? ColorScheme.light : ColorScheme.dark)(
       primary: purple,
       onPrimary: Colors.white,
@@ -91,10 +96,10 @@ abstract final class Snes {
     final base = (light ? ThemeData.light() : ThemeData.dark()).textTheme
         .apply(bodyColor: text, displayColor: text, fontFamily: font);
     final tt = base.copyWith(
-      titleLarge: base.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-      titleMedium: base.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-      titleSmall: base.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-      labelLarge: base.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+      titleLarge: _heading(base.titleLarge, FontWeight.w700),
+      titleMedium: _heading(base.titleMedium, FontWeight.w600),
+      titleSmall: _heading(base.titleSmall, FontWeight.w600),
+      labelLarge: _heading(base.labelLarge, FontWeight.w600),
       bodySmall: base.bodySmall?.copyWith(color: muted),
     );
     final buttonShape = WidgetStatePropertyAll<OutlinedBorder>(pill);

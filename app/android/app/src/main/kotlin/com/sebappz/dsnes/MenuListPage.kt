@@ -3,6 +3,7 @@ package com.sebappz.dsnes
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
@@ -15,7 +16,7 @@ import android.widget.TextView
 class MenuListPage(context: Context) : FrameLayout(context) {
     class Item(val label: String, val checked: Boolean)
 
-    private val title = text(22f, TEXT)
+    private val title = text(14f, TEXT, GameStyle.headingFont(context))
     private val note = text(14f, MUTED)
     private val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private val rows = mutableListOf<TextView>()
@@ -45,10 +46,10 @@ class MenuListPage(context: Context) : FrameLayout(context) {
     }
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
-    private fun text(size: Float, color: Int) = TextView(context).apply {
+    private fun text(size: Float, color: Int, font: Typeface = GameStyle.font(context)) = TextView(context).apply {
         textSize = size
         setTextColor(color)
-        typeface = GameStyle.font(context)
+        typeface = font
     }
 
     fun open(heading: String, hint: String, source: () -> List<Item>, pick: (Int) -> Unit) {

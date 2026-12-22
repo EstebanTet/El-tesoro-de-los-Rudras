@@ -66,9 +66,14 @@ flutter:
     - assets/profiles/
     - assets/branding/
   fonts:
-    - family: DotGothic16
+    - family: PixelifySans
       fonts:
-        - asset: assets/fonts/DotGothic16.ttf
+        - asset: assets/fonts/PixelifySans.ttf
+        - asset: assets/fonts/PixelifySans-Bold.ttf
+          weight: 700
+    - family: TitulosPixel
+      fonts:
+        - asset: assets/fonts/TitulosPixel.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

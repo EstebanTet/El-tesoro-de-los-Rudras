@@ -130,8 +130,10 @@ leída). MD5 de nuestra ROM española: `b4af6c70b31b64723ac5971253ded204`. Falta
 ### Mapas en 16:9
 El juego no se modifica. Tras cada fotograma, `cpp/wide_map.cpp` dibuja dos franjas de 44 píxeles leyendo el
 mapa completo que el juego deja en RAM. Solo lo hace si las casillas en pantalla coinciden con ese
-mapa. Si no coinciden (combates, menús), los lados llevan un marco propio (`cpp/side_frame.h`) que sigue los
-fundidos del juego; quedan negros en la portada y antes de haber grupo.
+mapa. Si no coinciden (combates, menús), los lados llevan la luna y la torre de la introducción, que la
+app captura de la ROM al preparar la portada (`rudra_stage.h`, archivo `.side`). La luna sale en el fotograma 1440 en
+español y 1219 en japonés; se detecta por su color. Sin captura se dibuja el marco de `side_frame.h`. Siguen los
+fundidos del juego y quedan negros en la portada y antes de haber grupo.
 
 Estructura de cada fondo n (0 a 2) en `$7E0F00 + $100 * n`:
 

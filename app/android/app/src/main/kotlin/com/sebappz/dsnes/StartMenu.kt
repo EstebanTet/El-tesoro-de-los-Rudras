@@ -71,9 +71,9 @@ class StartMenu(
         options.forEachIndexed { i, (label, _) ->
             val button = TextView(context).apply {
                 text = label
-                textSize = if (upright) 14f else 17f
+                textSize = if (upright) 9.5f else 11.5f
                 maxLines = 1
-                typeface = GameStyle.font(context)
+                typeface = GameStyle.headingFont(context)
                 setPadding(dp(16f), dp(8f), dp(16f), dp(8f))
                 setOnClickListener { index = i; activate() }
             }

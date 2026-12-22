@@ -14,7 +14,7 @@ japonesa. La portada y los temas se generan en tu consola a partir de ella.
 ## Qué hace
 
 - **Mapas en 16:9**: se ve más escenario a los lados, sin estirar la imagen. Los combates y
-  los menús siguen en 4:3, con un marco a los lados al estilo del juego. Se puede quitar en *Imagen*.
+  los menús siguen en 4:3, con la luna y la torre de la introducción a los lados. Se puede quitar en *Imagen*.
 - **El menú del juego, siempre a la vista** en el panel y sin spoilers: el grupo con su nombre, clase, vida, atributos, ataque, defensa y equipo; el dinero y los días pasados; los objetos y los mantras, con lo que hace cada uno.
 - **Combate** en el panel: vida de cada enemigo, su punto débil y cuáles de tus mantras le hacen más daño. Se abre solo al empezar la pelea.
 - **Mapa del mundo** en el panel, que el juego no trae. Se descubre por zonas y marca dónde estás y los sitios en los que has entrado.
@@ -88,7 +88,7 @@ flutter build apk --release --target-platform android-arm64 --android-project-ar
 - Basado en [DSnes](https://github.com/zhelon/DSnes) 0.15.1, de zhelon (Sebappz) y colaboradores. Puedes
   [apoyar su trabajo](https://ko-fi.com/sebappz).
 - Emulación: bsnes y bsnes-hd. Filtros: librashader y slang-shaders. Logros: rcheevos.
-- Letra de los menús: DotGothic16, de Fontworks (licencia OFL).
+- Letras: Press Start 2P (CodeMan38) y Pixelify Sans (Stefie Justprince), con licencia OFL.
 - Trucos: [libretro-database](https://github.com/libretro/libretro-database).
 
 Licencia GPLv3 ([app/LICENSE](app/LICENSE)). Si compartes el APK, comparte también este código.
@@ -102,7 +102,7 @@ Proyecto de aficionados sin relación con Square Enix. *Rudra no Hihou* pertenec
 **It contains no game data, translations, music or logo.** You need your own Japanese ROM
 (CRC32 `5D8CB7AC`). The title screen and the music are made on your device from it.
 
-Maps are shown in 16:9 with more scenery at the sides, never stretched; battles and menus stay in 4:3 with a frame in the game's style. It has a
+Maps are shown in 16:9 with more scenery at the sides, never stretched; battles and menus stay in 4:3 with the introduction's moon and tower at the sides. It has a
 spoiler-free party and mantra panel, what the game's menu holds (party, gear, items, mantras), enemies' hit points and weaknesses, a world map revealed as you travel, a soundtrack player, a Spanish/Japanese selector, picture
 filters (HD pixel, CRT, LCD and more), X2/X3 speed, rewind, save states, 31 cheats and
 RetroAchievements (softcore).

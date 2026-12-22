@@ -122,7 +122,7 @@ class _Enemy extends StatelessWidget {
         decoration: Snes.panel(color: Snes.surface),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Expanded(child: Text(name, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+            Expanded(child: Text(name, style: t.titleMedium)),
             Text('${'rudra_level'.tr} ${enemy.level}', style: t.titleSmall),
           ]),
           const SizedBox(height: 6),
@@ -135,7 +135,7 @@ class _Enemy extends StatelessWidget {
               Text('rudra_weak_to'.tr, style: t.bodyLarge),
               Icon(Icons.circle, size: 14, color: Color(weak.color)),
               Text(weak.nameKey.tr,
-                  style: t.titleMedium?.copyWith(color: Snes.yellow, fontWeight: FontWeight.w700)),
+                  style: t.titleMedium?.copyWith(color: Snes.yellow)),
             ]),
             const SizedBox(height: 4),
             if (mantras.isEmpty)
