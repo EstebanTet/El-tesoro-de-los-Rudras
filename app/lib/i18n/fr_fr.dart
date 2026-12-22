@@ -318,6 +318,8 @@ const Map<String, String> frFR = {
   'rudra_music_preparing': "Préparation de la musique… @n %",
   'game': "Jeu",
   'about_based': "(basé sur DSnes)",
+  'about_translation': "Traduction en espagnol : Lukas",
+  'about_translation_desc': "À partir de la version anglaise de Gideon Zhi (Aeon Genesis).\nNon incluse : il faut son patch.",
   'about_authors': "zhelon - TuGordoBello (Sebappz), avec Helder Reis (btd1337)\ngithub.com/zhelon/DSnes",
   'about_version': "Version @version",
   'home_searching': "Recherche du jeu…",

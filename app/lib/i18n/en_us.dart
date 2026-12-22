@@ -317,6 +317,8 @@ const Map<String, String> enUS = {
   'rudra_music_preparing': "Getting the music ready… @n %",
   'game': "Game",
   'about_based': "(based on DSnes)",
+  'about_translation': "Spanish translation: Lukas",
+  'about_translation_desc': "Made from the English one by Gideon Zhi (Aeon Genesis).\nNot included: you need the patch.",
   'about_authors': "zhelon - TuGordoBello (Sebappz), with Helder Reis (btd1337)\ngithub.com/zhelon/DSnes",
   'about_version': "Version @version",
   'home_searching': "Looking for the game…",

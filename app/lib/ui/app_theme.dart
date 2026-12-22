@@ -46,6 +46,7 @@ abstract final class Snes {
   static Color get muted => light ? const Color(0xFF666274) : const Color(0xFFB4B6D6);
 
   static const radius = 6.0;
+  static const translationUrl = 'https://www.romhacking.net/translations/2207/';
   static const repoUrl = 'https://github.com/zhelon/DSnes';
 
   /// Rounded card surface with a thin border.

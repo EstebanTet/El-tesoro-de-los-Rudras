@@ -2,7 +2,7 @@
 
 ## ROM y parche
 - ROM japonesa: 4 MiB, sin cabecera, CRC32 `5D8CB7AC`, HiROM rápida, 8 KiB de SRAM.
-- Traducción española 1.02 (IPS), aplicada sin cabecera: CRC32 `A097D8B5`.
+- Traducción española 1.02 (IPS), de Lukas (13-04-2014, [ficha](https://www.romhacking.net/translations/2207/)), aplicada sin cabecera: CRC32 `A097D8B5`.
   Título interno `RUDRA AGTP V2.0` (parte de la traducción inglesa de Aeon Genesis)
   y checksum interno correcto (`CC05`).
 - Arranca con bsnes-hd: intro, nombres, primer escenario de Sion y menú, en español.

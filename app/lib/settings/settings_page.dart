@@ -605,6 +605,7 @@ class _About extends GetView<SettingsController> {
           icon: Icons.link_rounded,
           title: 'about_links'.tr,
           children: [
+            link(Icons.translate_rounded, 'about_translation'.tr, Snes.translationUrl, 'about_translation_desc'.tr),
             link(Icons.code_rounded, 'DSnes', Snes.repoUrl, 'about_authors'.tr),
           ],
         ),
