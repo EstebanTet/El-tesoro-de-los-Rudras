@@ -344,12 +344,13 @@ void beforeGameFrame() {
 // After each frame: what is being said.
 void followText() {
   if (g_mapPath.empty()) return;
-  constexpr size_t kMost = 1024;
-  static std::vector<uint8_t> last(kMost);
+  constexpr size_t kMost = 4096;  // a whole conversation can be there at once: the first long one takes 1224
+  static std::vector<uint8_t> last;
   static int wait = 0;
   const uint8_t* at = dsnes_wram_mut() + 0xc000;
-  if (std::memcmp(at, last.data(), kMost)) {
-    std::copy_n(at, kMost, last.begin());
+  const size_t size = std::find(at, at + kMost, 0) - at;  // what comes after the text changes all the time
+  if (size != last.size() || !std::equal(last.begin(), last.end(), at)) {
+    last.assign(at, at + size);
     wait = 3;
     return;
   }

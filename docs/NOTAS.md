@@ -227,6 +227,7 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 
 ### Diálogos y lugar (`rudra_text.h`, `journal.h`)
 - `$7E:C000` tiene la caja hasta un `00`: `04` línea, `05` caja nueva, `06` espera a A. Los menús usan el mismo sitio sin `06`.
+  Una conversación entera se carga de una vez: la de Foxy ocupa 1224 bytes. Tras el `00` hay otros datos que cambian siempre.
 - `$7E0B98`: último nombre de sitio enseñado; tabla en `$C3:6000` (24 bytes) o `$C3:1008` en japonés (12 bytes). Desde el
   96 son partes de un sitio («Planta 2»).
 - En japonés los diálogos llevan kanji y no se leen.
@@ -262,8 +263,11 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   ficha) + bloque × 2, 16 bits. En interiores, `$0200` se entra hacia la derecha, `$0100` hacia la izquierda, `$0400` hacia
   arriba, `$0800` hacia abajo, `$4000` puerta; los dos bits bajos son la altura: de 1 a 2 solo se pasa por una casilla con 0.
   En el mundo, `$0001` se pisa a pie (salvo con `$0020`) y `$8000` es una entrada.
-- Quien juega está en `$7E1200` y los demás desde `$7E1300`, 48 bytes cada uno: `+$00` el siguiente (0, el último), `+$0B` bit 6
-  si se choca con él (gente, cofres, estanterías), `+$0C` columna y `+$0E` fila en 1/256 de bloque.
+- Quien juega está en `$7E1200` y los demás desde `$7E1300`, 48 bytes cada uno: `+$00` el siguiente (0, el último), `+$06` bit 2
+  si ya se ha ido (la ficha se queda donde estaba), `+$0B` bit 6
+  si se choca con él (gente, cofres, estanterías), bit 0 si es un cofre, `+$0C` columna y `+$0E` fila en 1/256 de bloque.
+- En las salas pegadas al borde de su mapa, la posición de la cámara da la vuelta (984 en vez de -40): de las casillas
+  posibles, el toque es la más cercana a quien juega.
 - Un paso dura 16 fotogramas, 8 corriendo (B). El juego lee el mando justo al acabar cada paso, así que la ruta se calcula
   desde el bloque en el que se está entrando.
 - Los cursores se reconocen por sus sprites: la mano son los caracteres 176 y 192 (al revés cuando señala a un enemigo), el

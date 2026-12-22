@@ -19,7 +19,7 @@
 //   are the height, and from 1 to 2 only a block with 0 leads. The world: $0001 can be walked.
 //   $4000 (rooms) and $8000 (world) take somewhere else.
 // The player at $7E1200 and everyone else from $7E1300, 48 bytes each: +$00 the next one, 0
-// for the last; +$0B bit 6 if one can bump into it; +$0C column and +$0E row, in 1/256 of a block.
+// for the last; +$06 bit 2 if they have gone; +$0B bit 6 if one can bump into it, bit 0 for a chest; +$0C column and +$0E row, in 1/256 of a block.
 // A step takes 16 frames, 8 with B, and the game reads the pad for the next one as it ends: so
 // one always thinks from the block that is being entered.
 #pragma once
@@ -164,11 +164,11 @@ class TouchPlay {
   }
   static bool leads(const TouchView& v, const Cell& c) { return rule(v, c) & (v.scene < kWorldScenes ? 0x8000 : 0x4000); }
 
-  static std::vector<Cell> people(const uint8_t* wram, const Cell& me) {
+  static std::vector<Cell> people(const uint8_t* wram, const Cell& me, bool tall = false) {
     std::vector<Cell> out;
     for (int at = 0x1300; at < 0x18d0; at += 0x30) {
       const Cell c{wram[at + 13], wram[at + 15]};
-      if ((wram[at + 11] & 0x40) && c != me) out.push_back(c);
+      if ((wram[at + 11] & 0x40) && !(wram[at + 6] & 4) && c != me && !(tall && (wram[at + 11] & 1))) out.push_back(c);
       if (!(wram[at] | wram[at + 1])) break;
     }
     return out;
@@ -220,11 +220,20 @@ class TouchPlay {
     const Cell me = me_;
     if (!inside(v, me)) return;
     Cell c{(where.first + v.left) >> 4, (where.second + v.top) >> 4};
+    // Beside the edge of the map the camera sees past it, and its place goes round: the block
+    // is the one of those that is near the player. It may be outside, as what is seen there.
+    auto round = [](int at, int near, int size) {
+      while (at - near > size / 2) at -= size;
+      while (near - at > size / 2) at += size;
+      return at;
+    };
+    c = {round(c.first, me.first, v.w), round(c.second, me.second, v.h)};
     // Someone is two blocks tall: a touch on the head is also for them.
-    const auto others = people(wram, me);
-    auto someone = [&](const Cell& x) { return std::find(others.begin(), others.end(), x) != others.end(); };
+    // A chest is only one.
+    const auto others = people(wram, me), tall = people(wram, me, true);
+    auto in = [](const std::vector<Cell>& all, const Cell& x) { return std::find(all.begin(), all.end(), x) != all.end(); };
     const Cell feet{c.first, c.second + 1};
-    if (!someone(c) && someone(feet)) c = feet;
+    if (!in(others, c) && in(tall, feet)) c = feet;
     act_ = !following;
     if (following && c == goal_ && mode_ == Mode::kWalk) return;
     goal_ = c;

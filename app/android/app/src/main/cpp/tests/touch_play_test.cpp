@@ -56,6 +56,24 @@ struct Room {
 };
 
 int main() {
+  {  // the camera past the edge of the map: its place goes round
+    Room a;
+    a.view.left = 16 * 16 - 40;
+    a.view.top = 14 * 16 - 24;
+    a.play.down(40 + 5 * 16 + 8, 24 + 4 * 16 + 8);
+    a.frame();
+    a.play.up();
+    for (int i = 0; i < 600; ++i) a.frame();
+    assert(a.x == 5 * 256 && a.y == 4 * 256);
+  }
+  {  // above a chest is the floor; above someone, their head
+    Room a, b;
+    a.person(6, 6), b.person(6, 6);
+    a.wram[0x130b] |= 1;
+    a.touch(6, 5), b.touch(6, 5);
+    assert(a.x == 6 * 256 && a.y == 5 * 256 && !a.asked);
+    assert(b.asked > 0);
+  }
   {
     Room a;
     a.touch(12, 9);
