@@ -9,6 +9,7 @@
 - **Continuar**, en la primera pantalla, vuelve al momento en que saliste.
 - **Selección directa**: al tocar una opción de los menús del juego ya no se ve el recorrido del cursor.
 - **Un solo menú de opciones** para imagen, comodidades, trucos y archivo de guardado.
+- **Ver guía**, en el menú de pausa: abre en el navegador una guía en inglés de GameFAQs, con el juego en pequeño.
 - **Ventana flotante**: al ir a otra aplicación, el juego sigue en pequeño (imagen en imagen). Se desactiva en *Opciones → Comodidades*.
 - La ilustración propia sale siempre al abrir.
 
@@ -23,6 +24,7 @@ Se instala encima de la versión anterior sin perder partidas. No incluye el jue
 - **Continue**, on the first screen, returns to the moment you left.
 - **Direct selection**: touching an option in the game's menus no longer shows the cursor travelling.
 - **One options menu** for picture, comforts, cheats and save file.
+- **See the guide**, in the pause menu: opens a GameFAQs guide in the browser, with the game in a small window.
 - **Floating window**: when you go to another app, the game stays in a small one (picture in picture). It can be turned off in *Options → Comforts*.
 - The app's own illustration is always shown on opening.
 

@@ -76,7 +76,7 @@ class EmulatorActivity : Activity() {
          *  100 normal, 30 low, 0 silent. */
         const val EXTRA_FF_VOLUME = "fastForwardVolume"
         /** A walkthrough on the web; empty: the menu does not offer any. */
-        const val GUIDE_URL = ""
+        const val GUIDE_URL = "https://gamefaqs.gamespot.com/snes/564407-rudra-no-hihou/faqs/52802"
         const val NOTICE_MS = 2500L
 
         /** States: the player's slots, then those saved by themselves and the one of leaving. */
