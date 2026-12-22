@@ -410,6 +410,29 @@ extern "C" void dsnes_map_draw(const uint8_t* seen, uint32_t* out, uint32_t sea)
   }
 }
 
+// The game darkens the screen for one line where a box of text begins or ends, to change the
+// mode unseen: a black line from side to side. Draws those lines again as the one beside them,
+// the map's if it is one of the two. Before anything reads the frame. How many there were.
+extern "C" int dsnes_mend_lines() {
+  if (ppufast.latch.hd || ppufast.latch.ss || ppufast.latch.interlace) return 0;
+  const auto light = [](int y) {
+    const auto& line = ppufast.lines[y];
+    return line.y != (uint)y ? -1 : line.io.displayDisable ? 0 : (int)line.io.displayBrightness;
+  };
+  int count = 0;
+  for (int y = 2; y < kLines; ++y) {
+    const int above = light(y - 1), here = light(y), below = light(y + 1);
+    if (here < 0 || min(above, below) < 3 || here * 3 > min(above, below)) continue;
+    const auto& from = ppufast.lines[ppufast.lines[y + 1].io.bgMode != 1 && ppufast.lines[y - 1].io.bgMode == 1 ? y - 1 : y + 1];
+    auto& line = ppufast.lines[y];
+    memcpy(&line.io, &from.io, sizeof(line.io));
+    memcpy(line.cgram, from.cgram, sizeof(line.cgram));
+    line.render(0);
+    ++count;
+  }
+  return count;
+}
+
 extern "C" bool dsnes_wide_map(int side, uint32_t* left, uint32_t* right) {
   return draw(side, kEdge, left, right);
 }

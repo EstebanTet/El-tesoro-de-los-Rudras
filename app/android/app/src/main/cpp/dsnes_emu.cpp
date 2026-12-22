@@ -1119,6 +1119,7 @@ Presenter g_presenter;
 
 
 extern "C" bool dsnes_wide_map(int side, uint32_t* left, uint32_t* right);  // wide_map.cpp
+extern "C" int dsnes_mend_lines();
 
 // One XRGB8888 pixel of the core as RGBA (memory order).
 inline uint32_t toPicture(uint32_t p) {
@@ -1164,6 +1165,7 @@ unsigned widen(std::vector<uint32_t>& picture, unsigned width, unsigned height, 
 int sideFor(unsigned width) { return width == 256 || width == 512 ? g_wideSide.load() : 0; }
 
 void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitch) {
+  if (data && (g_captureTo || (!g_skipOutput && !g_holdPicture))) dsnes_mend_lines();
   if (data && g_captureTo) {
     g_captureTo->width = width;
     g_captureTo->height = height;
