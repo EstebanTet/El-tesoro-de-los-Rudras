@@ -4,7 +4,7 @@
 //                  in the way: goes beside it, looks at it and presses A. A finger that stays
 //                  is followed.
 //   With a cursor  (menus, shops, names, battle) takes the game's own cursor to what is touched
-//                  and presses A, or Y with a long touch. A swipe is a push of the pad that way.
+//                  and presses A, or Y with a long touch. Nobody sees it go (hurry, in dsnes_emu.cpp). A swipe is a push of the pad that way.
 //   Its keyboard   (names and mantras) types each key at once, however fast they come: the
 //                  cursor jumps there. $7E0BBD is the key, or the option at the right with
 //                  $7E0BBE at 1.
@@ -60,6 +60,8 @@ class TouchPlay {
   void menu() { menu_ = true; }
   void drop() { *this = TouchPlay(); }
   bool walking() const { return mode_ == Mode::kWalk; }
+  // The cursor is on its way to what was touched: those frames need not be seen.
+  bool pointing() const { return mode_ == Mode::kPoint; }
 
   // Buttons for this frame.
   uint32_t step(const TouchView& now, uint8_t* wram, bool fighting) {

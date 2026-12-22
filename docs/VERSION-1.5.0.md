@@ -1,0 +1,34 @@
+# 1.5.0
+
+## Español
+
+*Rudra no Hihou* (SNES) en Android, **en español, inglés y japonés**. Totalmente táctil, para móviles y consolas de una o dos pantallas.
+
+- **Guardar en cualquier momento**: un disquete semitransparente, arriba a la izquierda, abre *Guardar estado* y *Cargar estado*, con seis ranuras, imagen y fecha. Avisa en grande de lo que ha hecho y pregunta antes de sustituir una ranura.
+- **No se sale sin preguntar**: *Guardar y salir*, *Salir sin guardar* o *Seguir jugando*. También se guarda solo al pasar la aplicación a segundo plano.
+- **Continuar**, en la primera pantalla, vuelve al momento en que saliste.
+- **Selección directa**: al tocar una opción de los menús del juego ya no se ve el recorrido del cursor.
+- **Un solo menú de opciones** para imagen, comodidades, trucos y archivo de guardado.
+- La ilustración propia sale siempre al abrir.
+
+Se instala encima de la versión anterior sin perder partidas. No incluye el juego.
+
+## English
+
+*Rudra no Hihou* (SNES) on Android, **in English, Spanish and Japanese**. Fully touch-driven, for phones and handhelds with one or two screens.
+
+- **Save at any moment**: a see-through floppy disk at the upper left opens *Save state* and *Load state*, with six slots, picture and date. It says clearly what it has done, and asks before replacing a slot.
+- **It never exits without asking**: *Save and exit*, *Exit without saving* or *Keep playing*. It also saves by itself when the app goes to the background.
+- **Continue**, on the first screen, returns to the moment you left.
+- **Direct selection**: touching an option in the game's menus no longer shows the cursor travelling.
+- **One options menu** for picture, comforts, cheats and save file.
+- The app's own illustration is always shown on opening.
+
+It installs over the previous version and keeps your saves. The game is not included.
+
+## Créditos / Credits
+
+- Port: **EstebanTet**, con Claude / with Claude
+- English: [Aeon Genesis](https://aeongenesis.net/projects/rnh) (Gideon Zhi, Ian Kelley, NinjaC64, satsu, Klarth, MKendora, Moriyosi)
+- Español: [Lukas](https://www.romhacking.net/translations/2207/)
+- Basado en / based on [DSnes](https://github.com/zhelon/DSnes), de / by zhelon (Sebappz)

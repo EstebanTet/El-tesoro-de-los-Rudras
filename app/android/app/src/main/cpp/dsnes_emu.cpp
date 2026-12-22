@@ -215,6 +215,7 @@ int g_areaInfo[6] = {0, 0, 0, -1, -1, 1};
 
 // The finger on the picture. What Kotlin sends waits here for the emulation thread.
 extern "C" void dsnes_touch_view(rudra::TouchView* v);
+extern "C" void dsnes_blind(bool on);
 struct TouchEvent { int what; float x, y; };  // 0 down, 1 move, 2 up, 3 the menu button, 4 forget it
 std::mutex g_touchMutex;
 std::vector<TouchEvent> g_touchEvents;    // by g_touchMutex
@@ -509,8 +510,6 @@ void followGame() {
 }
 
 void dropQueuedSound();
-extern "C" void dsnes_blind(bool on);
-
 void makeStage() {
   rudra::Host host;
   host.save = [](rudra::Bytes& out) {
@@ -724,6 +723,17 @@ bool useThing(int id, int slot) {
   return ok;
 }
 
+// The game's own saves at that moment, in "<state>.sram": loading a state puts them back, so
+// the app only offers to go on from it while they are still the same (EmulatorActivity.kt).
+void saveSram(const std::string& statePath) {
+  unsigned size = 0;
+  const unsigned char* data = dsnes_sram(&size);
+  FILE* f = data && size ? std::fopen((statePath + ".sram").c_str(), "wb") : nullptr;
+  if (!f) return;
+  std::fwrite(data, 1, size, f);
+  std::fclose(f);
+}
+
 bool saveState(const std::string& path) {
   size_t size = retro_serialize_size();
   if (size == 0) return false;
@@ -740,6 +750,7 @@ bool saveState(const std::string& path) {
   }
   saveAchievementProgress(path);
   savePicture(path);
+  saveSram(path);
   return true;
 }
 
@@ -1256,6 +1267,34 @@ int16_t inputState(unsigned port, unsigned device, unsigned, unsigned id) {
   return 0;
 }
 
+// A frame of the game that is neither seen nor heard.
+void hiddenFrame(bool blind) {
+  applyCheats();
+  beforeGameFrame();
+  g_skipOutput = true;
+  dsnes_blind(blind);
+  retro_run();
+  dsnes_blind(false);
+  g_skipOutput = false;
+  followText();
+  dsnes_ra::RaSession::afterFrame();  // a real frame: see RaSession::afterFrame
+  recordHistory();
+}
+
+// The game's cursor goes step by step to what was touched. All that fits while there is
+// sound queued is run here, and the picture stays until it has arrived: it seems to jump.
+int hurry() {
+  using clock = std::chrono::steady_clock;
+  const auto end = clock::now() + std::chrono::milliseconds(8);
+  int frames = 0;
+  while ((g_touch.pointing() || g_hands.going()) &&
+         (clock::now() < end || (g_audioOk && ringFill() > kTargetFrames / 3))) {
+    hiddenFrame(true);
+    ++frames;
+  }
+  return frames;
+}
+
 void emuThread(std::string romPath) {
   retro_set_environment(environment);
   retro_set_video_refresh(videoRefresh);
@@ -1363,19 +1402,15 @@ void emuThread(std::string romPath) {
       // Fast-forward x2 / x3: extra frames whose picture and sound are
       // dropped, so the audio clock still paces one shown frame.
       for (int extra = g_speed - 1; extra > 0; --extra) {
-        applyCheats();
-        beforeGameFrame();
-        g_skipOutput = true;
-        retro_run();
-        g_skipOutput = false;
-        followText();
-        dsnes_ra::RaSession::afterFrame();  // a real frame: see RaSession::afterFrame
-        recordHistory();
+        hiddenFrame(false);
         ++frames;
       }
+      frames += hurry();
       applyCheats();
       beforeGameFrame();
+      g_holdPicture = g_touch.pointing() || g_hands.going();
       retro_run();
+      g_holdPicture = false;
       followText();
       followGame();
       dsnes_ra::RaSession::afterFrame();

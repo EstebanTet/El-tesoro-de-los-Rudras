@@ -84,7 +84,7 @@ Letras de la ROM japonesa: hiragana desde `$2A`, `$7A` es `ー`, katakana desde 
 ## Funciones pedidas
 | Función | Estado |
 |---|---|
-| Estados de guardado | Hechos: 4 ranuras en el menú de pausa (L2) |
+| Estados de guardado | Hechos: 6 ranuras, con el disquete o en el menú de pausa (L2). `.exit`: el de salir o pasar a segundo plano, para *Continuar* |
 | Velocidad X1 / X2 / X3 | Hecha: fija en el menú; R2 sube un paso mientras se mantiene |
 | Rebobinado | Hecho: mantener L3. Un estado cada 6 fotogramas, 96 MB como máximo |
 | Trucos | Hechos: 34, en el menú de pausa |
@@ -137,7 +137,8 @@ leída). MD5 de nuestra ROM española: `b4af6c70b31b64723ac5971253ded204`. Falta
 - La portada es el fotograma 8200 de la introducción (ya está completa en el 8100). Prepararla sin dibujar lo que no se ve
   (`dsnes_blind`) cuesta 13 s en un PC en vez de 30, con la misma imagen; luego se guarda en `cache/rudra-titles`, para todas
   las versiones de la app. La sala, que es un estado del núcleo, se rehace en cada versión.
-- La carátula se ve al menos 3 s al abrir, sin música.
+- La ilustración (`tools/dibujo_portada.py`) se ve al menos 3 s al abrir, sin música.
+- *Continuar* solo sale si el `.srm` es igual al que había al guardar `.exit` (`.exit.sram`): cargarlo desharía un guardado posterior.
 - Al salir de la sala se recupera la partida: 120 fotogramas después la imagen es idéntica.
 
 El logo en español (`cpp/title_logo.h`) deja «Rudras» y compone «El Tesoro de los» con las letras rojas de «Treasure

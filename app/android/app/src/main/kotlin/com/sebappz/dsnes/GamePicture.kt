@@ -15,13 +15,15 @@ import android.view.ViewGroup
  * The game's picture, played with a finger on it (cpp/touch_play.h), and its floating buttons:
  * on a map, the one that opens the game's own menu; where there is a cursor, an arrow at the
  * lower right that goes back. Held, either opens the pause menu. They go away while a gamepad
- * is being used and come back with a touch.
+ * is being used and come back with a touch. The disk, at the upper left, is always there.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class GamePicture(
     context: Context,
     /** What (see TouchEvent in dsnes_emu.cpp) and where, from 0 to 1 across the picture. */
     private val onTouch: (Int, Float, Float) -> Unit,
+    /** The disk: save or load a state. */
+    onSave: () -> Unit,
     onPause: () -> Unit,
 ) : ViewGroup(context) {
     val surface = SurfaceView(context)
@@ -31,6 +33,11 @@ class GamePicture(
         visibility = GONE
     }
     private val back = BackBox(context) { onTouch(MENU, 0f, 0f) }.apply {
+        setOnLongClickListener { onPause(); true }
+        visibility = GONE
+    }
+    private val disk = DiskButton(context).apply {
+        setOnClickListener { onSave() }
         setOnLongClickListener { onPause(); true }
         visibility = GONE
     }
@@ -48,6 +55,7 @@ class GamePicture(
     private fun showButtons() {
         button.visibility = if (begun && fingers && place == ON_MAP) VISIBLE else GONE
         back.visibility = if (begun && fingers && place == WITH_CURSOR) VISIBLE else GONE
+        disk.visibility = if (begun && diskOpacity > 0) VISIBLE else GONE
     }
 
     /** How much the button shows, in percent; it is always whole while it is touched. */
@@ -56,6 +64,14 @@ class GamePicture(
             field = value
             button.rest = value / 100f
             back.rest = value / 100f
+        }
+
+    /** The same for the disk; 0 takes it away. */
+    var diskOpacity = 100
+        set(value) {
+            field = value
+            disk.rest = value / 100f
+            showButtons()
         }
 
     /** Width of the frames in the game's pixels: 256, more with the maps in 16:9. */
@@ -72,6 +88,7 @@ class GamePicture(
         addView(surface)
         addView(button)
         addView(back)
+        addView(disk)
     }
 
     /** The game has begun: before, there is nothing to open. */
@@ -92,6 +109,7 @@ class GamePicture(
         surface.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
         val side = MeasureSpec.makeMeasureSpec(dp(BUTTON), MeasureSpec.EXACTLY)
         button.measure(side, side)
+        disk.measure(side, side)
         back.measure(MeasureSpec.makeMeasureSpec(dp(BackBox.WIDTH), MeasureSpec.EXACTLY), side)
     }
 
@@ -106,6 +124,7 @@ class GamePicture(
         val margin = dp(10f)
         val left = if (x >= side + 2 * margin) (x - side) / 2 else margin
         button.layout(left, h - margin - side, left + side, h - margin)
+        disk.layout(left, margin, left + side, margin + side)
         val wide = back.measuredWidth
         val right = if (x >= wide + 2 * margin) w - (x - wide) / 2 else w - margin
         back.layout(right - wide, h - margin - side, right, h - margin)
@@ -159,9 +178,9 @@ class GamePicture(
         return true
     }
 
-    /** Three lines on a window of the game's. */
-    private class MenuButton(context: Context) : View(context) {
-        private val paint = Paint().apply { color = GameStyle.TEXT }
+    /** A drawing in squares on a window of the game's. */
+    private abstract class PixelButton(context: Context) : View(context) {
+        protected val paint = Paint().apply { color = GameStyle.TEXT }
 
         init {
             background = GameStyle.box(context)
@@ -178,6 +197,13 @@ class GamePicture(
             super.setPressed(pressed)
             alpha = if (pressed) 1f else rest
         }
+    }
+
+    /** Three lines. */
+    private class MenuButton(context: Context) : PixelButton(context) {
+        init {
+            contentDescription = "≡"
+        }
 
         override fun onDraw(canvas: Canvas) {
             val u = width / 11f
@@ -185,7 +211,37 @@ class GamePicture(
         }
     }
 
+    private class DiskButton(context: Context) : PixelButton(context) {
+        init {
+            contentDescription = "💾"
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            val u = width / (DISK.size + 8f)
+            DISK.forEachIndexed { y, line ->
+                line.forEachIndexed { x, c ->
+                    if (c != '#') return@forEachIndexed
+                    canvas.drawRect((x + 4) * u, (y + 4) * u, (x + 5) * u, (y + 5) * u, paint)
+                }
+            }
+        }
+    }
+
     companion object {
+        private val DISK = listOf(
+            "###########.",
+            "#.#....#..##",
+            "#.#....#...#",
+            "#.#....#...#",
+            "#.######...#",
+            "#..........#",
+            "#.########.#",
+            "#.#......#.#",
+            "#.#.####.#.#",
+            "#.#......#.#",
+            "#.#.####.#.#",
+            "############",
+        )
         private const val ON_MAP = 1
         private const val WITH_CURSOR = 2
         const val DOWN = 0

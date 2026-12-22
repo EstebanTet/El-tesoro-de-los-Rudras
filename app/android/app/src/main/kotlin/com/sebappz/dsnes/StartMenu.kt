@@ -25,10 +25,8 @@ class StartMenu(
     heading: String,
     /** One screen held upright: the options go in rows over the picture. */
     private val upright: Boolean = false,
-    /** The player's box art, shown while the title picture is made. */
+    /** Shown while the title picture is made. It has no title on it: [heading] goes over it. */
     cover: Bitmap? = null,
-    /** [cover] is the app's own drawing, which has no title on it. */
-    untitled: Boolean = false,
 ) : FrameLayout(context) {
     class Language(val label: String, val chosen: Boolean, val pick: () -> Unit)
 
@@ -75,17 +73,15 @@ class StartMenu(
     init {
         if (art != null) {
             content.addView(art, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            if (untitled) {
-                name.textSize = if (upright) 18f else 26f
-                name.setTextColor(GameStyle.GOLD)
-                name.setShadowLayer(1f, dp(2f).toFloat(), dp(2f).toFloat(), Color.BLACK)
-                name.setLineSpacing(0f, 1.4f)
-                name.maxWidth = resources.displayMetrics.widthPixels / 2
-                content.addView(name, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
-                    marginStart = dp(24f)
-                    topMargin = dp(if (upright) 72f else 64f)
-                })
-            }
+            name.textSize = if (upright) 18f else 26f
+            name.setTextColor(GameStyle.GOLD)
+            name.setShadowLayer(1f, dp(2f).toFloat(), dp(2f).toFloat(), Color.BLACK)
+            name.setLineSpacing(0f, 1.4f)
+            name.maxWidth = resources.displayMetrics.widthPixels / 2
+            content.addView(name, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
+                marginStart = dp(24f)
+                topMargin = dp(if (upright) 72f else 64f)
+            })
             waiting.background = GameStyle.box(context)
             waiting.setPadding(dp(14f), dp(7f), dp(14f), dp(7f))
         } else {
@@ -170,7 +166,7 @@ class StartMenu(
         name.visibility = if (message == null) GONE else VISIBLE
         val now = SystemClock.uptimeMillis()
         if (opened == 0L) opened = now
-        // The title may be there at once: the box art is still seen for a moment.
+        // The title may be there at once: the drawing is still seen for a moment.
         covered = message != null || (art != null && now - opened < ART_MS)
         art?.visibility = if (covered) VISIBLE else GONE
         if (art != null) name.visibility = art.visibility

@@ -11,13 +11,6 @@ import java.io.File
 object OwnGame {
     private const val DIR = "juego"
 
-    /** The box art inside, if there is one. */
-    fun keepCover(context: Context): Boolean {
-        val image = context.assets.list(DIR).orEmpty().firstOrNull(CoverArt::isImage) ?: return false
-        context.assets.open("$DIR/$image").use { CoverArt(context).keep(it) }
-        return true
-    }
-
     /** Puts the game where the emulator can open it. The same fields as a library scan, or null. */
     fun describe(context: Context): Map<String, Any?>? {
         val names = context.assets.list(DIR).orEmpty()
@@ -25,7 +18,6 @@ object OwnGame {
         names.filter(RudraVersions::isPatchName).forEach { patch ->
             versions.keepPatch(patch, context.assets.open("$DIR/$patch").use { it.readBytes() })
         }
-        keepCover(context)
         val name = names.firstOrNull { RomFile.extension(it) in setOf("sfc", "smc") } ?: return null
         // Not in the backup of the device: it stays in this app.
         val rom = File(context.noBackupFilesDir, name)

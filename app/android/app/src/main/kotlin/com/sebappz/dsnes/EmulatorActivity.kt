@@ -27,12 +27,12 @@ import java.util.zip.CRC32
 
 /**
  * Runs the game (libdsnes_emu.so, see src/main/cpp) on the top screen, with its
- * title screen ([StartMenu]) and pause menu ([EmulatorMenu], with L2 or Back).
+ * title screen ([StartMenu]) and pause menu ([EmulatorMenu], with L2). Back asks before leaving.
  *
  * Sound plays through AAudio (see dsnes_emu.cpp). The bottom screen is shown
  * as a Presentation owned by this activity unless the overlay service already
- * shows it; its engine reads work RAM through [EmuNative]. Hold SELECT + START
- * to leave at once.
+ * shows it; its engine reads work RAM through [EmuNative]. SELECT + START also
+ * asks to leave.
  *
  * It is played with a finger on the picture ([GamePicture]) or with a gamepad. A swipe along
  * the right side makes the game and its panel change places ([changeScreens]).
@@ -75,7 +75,12 @@ class EmulatorActivity : Activity() {
         /** Volume in percent while fast-forwarding (Settings → Emulator):
          *  100 normal, 30 low, 0 silent. */
         const val EXTRA_FF_VOLUME = "fastForwardVolume"
-        const val BACK_EXIT_WINDOW_MS = 2000L
+        const val NOTICE_MS = 2500L
+
+        /** States: the player's slots, then those saved by themselves and the one of leaving. */
+        const val SLOTS = 6
+        const val AUTO_SLOTS = 3
+        const val EXIT_SLOT = SLOTS + AUTO_SLOTS
 
         /** One screen: there is a panel, under the game upright and in its place on its side. */
         const val EXTRA_INLINE_PANEL = "inlinePanel"
@@ -195,9 +200,10 @@ class EmulatorActivity : Activity() {
     /** Upright layout of a [w] x [h] window: see [PortraitLayout]. */
     private fun portraitLayout(w: Int, h: Int, v: View) = PortraitLayout.of(w, h, cutoutTop(v), panel = inlinePanel)
 
-    private fun newPicture(context: Context) = GamePicture(context, ::nativeTouch) { openMenu() }.also { p ->
+    private fun newPicture(context: Context) = GamePicture(context, ::nativeTouch, ::openSaves) { openMenu() }.also { p ->
         p.baseWidth = frameBaseW
         p.buttonOpacity = PictureMode(this).buttonOpacity
+        p.diskOpacity = PictureMode(this).diskOpacity
         p.surface.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(holder: SurfaceHolder) {
                 if (playing === p) nativeSetSurface(holder.surface)
@@ -215,7 +221,7 @@ class EmulatorActivity : Activity() {
      */
     private fun changeScreens(up: Boolean): Boolean {
         val table = BottomScreenController.table
-        if (dealing || up == raised || start != null || menu.isOpen || (!inlinePanel && table == null)) return false
+        if (dealing || up == raised || start != null || stopped || (!inlinePanel && table == null)) return false
         dealing = true
         nativeTouch(GamePicture.FORGET, 0f, 0f)
         CardDeal.shoot(playing) { game ->
@@ -280,9 +286,6 @@ class EmulatorActivity : Activity() {
         CardDeal.show(picture, true)
     }
 
-    /** Time of the first back gesture; a second one within 2 s exits. */
-    private var lastBack = 0L
-
     /** Height of the camera cutout at the top, if the picture would go under it. */
     private fun cutoutTop(v: View): Int =
         if (Build.VERSION.SDK_INT >= 28) v.rootWindowInsets?.displayCutout?.safeInsetTop ?: 0 else 0
@@ -306,6 +309,22 @@ class EmulatorActivity : Activity() {
     private var start: StartMenu? = null
     private lateinit var musicNote: TextView
     private lateinit var hint: TextView
+    private lateinit var notice: TextView
+    private val hideNotice = Runnable { notice.visibility = View.GONE }
+
+    /** Lists and questions over the game, without the pause menu. */
+    private lateinit var quick: MenuListPage
+
+    /** The game waits for the player to choose something. */
+    private val stopped get() = menu.isOpen || quick.isOpen
+
+    /** What has just been done, where it cannot be missed. */
+    private fun tell(message: String) {
+        main.removeCallbacks(hideNotice)
+        notice.text = message
+        notice.visibility = View.VISIBLE
+        main.postDelayed(hideNotice, NOTICE_MS)
+    }
 
     private fun note(message: String) = TextView(this).apply {
         text = message
@@ -332,7 +351,7 @@ class EmulatorActivity : Activity() {
     private var speed = 1
 
     private fun updateFast() {
-        val held = (r2Key || r2Axis) && !menu.isOpen
+        val held = (r2Key || r2Axis) && !stopped
         val next = if (held) minOf(fixedSpeed + 1, MAX_SPEED) else fixedSpeed
         if (next != speed) {
             speed = next
@@ -382,16 +401,33 @@ class EmulatorActivity : Activity() {
         {
             Comforts.Kind.entries.map { MenuListPage.Item(text(it.key, it.fallback), comforts[it]) } +
                 MenuListPage.Item(text("emu_plain_swap", "Turn off the animation when the screens change"), PictureMode(this).plainSwap) +
-                MenuListPage.Item("${text("emu_button_opacity", "Opacity of the ≡ button")}: ${PictureMode(this).buttonOpacity} %", null)
+                MenuListPage.Item("${text("emu_button_opacity", "Opacity of the ≡ button")}: ${PictureMode(this).buttonOpacity} %") +
+                MenuListPage.Item("${text("emu_disk_opacity", "Opacity of the disk button")}: ${PictureMode(this).diskOpacity} %")
         },
     ) { i ->
         when (val kind = Comforts.Kind.entries.getOrNull(i)) {
-            null -> if (i == Comforts.Kind.entries.size) PictureMode(this).run { plainSwap = !plainSwap } else nextButtonOpacity()
+            null -> when (i - Comforts.Kind.entries.size) {
+                0 -> PictureMode(this).run { plainSwap = !plainSwap }
+                1 -> nextButtonOpacity()
+                else -> nextDiskOpacity()
+            }
             else -> setComfort(kind, !comforts[kind])
         }
     }
 
-    private fun listPage() = start?.page ?: menu.page
+    private fun listPage() = start?.page ?: if (menu.isOpen) menu.page else quick
+
+    /** All that the port adds, in one place: the same from the first page and from the pause menu. */
+    private fun openOptions() {
+        val options = buildList {
+            add(text("emu_menu_picture", "Picture") to ::openPictures)
+            if (isRudra) add(text("emu_menu_comforts", "Comforts") to { openComforts() })
+            if (cheats.isNotEmpty()) add(text("emu_menu_cheats", "Cheats") to { openCheats() })
+            if (isRudra) add(text("emu_menu_savefile", "Save file") to { openSaveFile() })
+            if (start != null) add(text("emu_start_settings", "App settings") to { leaveGame(MainActivity.TO_SETTINGS) })
+        }
+        listPage().open(text("emu_menu_options", "Options"), "", { options.map { MenuListPage.Item(it.first) } }) { options[it].second() }
+    }
 
     private fun openCheats() = listPage().open(
         text("emu_menu_cheats", "Cheats"),
@@ -429,6 +465,13 @@ class EmulatorActivity : Activity() {
         mode.buttonOpacity = PictureMode.OPACITIES.let { it[(it.indexOf(mode.buttonOpacity) + 1) % it.size] }
         picture.buttonOpacity = mode.buttonOpacity
         below?.buttonOpacity = mode.buttonOpacity
+    }
+
+    private fun nextDiskOpacity() {
+        val mode = PictureMode(this)
+        mode.diskOpacity = (listOf(0) + PictureMode.OPACITIES).let { it[(it.indexOf(mode.diskOpacity) + 1) % it.size] }
+        picture.diskOpacity = mode.diskOpacity
+        below?.diskOpacity = mode.diskOpacity
     }
 
     private fun setWideMaps(on: Boolean) {
@@ -491,7 +534,7 @@ class EmulatorActivity : Activity() {
     private fun playIn(language: RudraRom.Language, file: File) {
         if (file.path == intent.getStringExtra(EXTRA_ROM) || stateBusy) return
         RudraVersions(this).remember(language)
-        startAgain(file)
+        if (start != null) startAgain(file) else keepPlace { startAgain(file) }  // what was being played is not lost
     }
 
     /** English, Español and 日本語, those that are ready: the first screen's own choice. */
@@ -715,6 +758,8 @@ class EmulatorActivity : Activity() {
                 menu.layout(0, 0, w, fullH)
                 start?.layout(0, 0, w, fullH)
                 musicNote.layout((w - musicNote.measuredWidth) / 2, 0, (w + musicNote.measuredWidth) / 2, musicNote.measuredHeight)
+                quick.layout(0, 0, w, fullH)
+                notice.layout((w - notice.measuredWidth) / 2, areas.gameTop + notice.measuredHeight / 2, (w + notice.measuredWidth) / 2, areas.gameTop + notice.measuredHeight * 3 / 2)
                 hint.layout((w - hint.measuredWidth) / 2, areas.gameTop, (w + hint.measuredWidth) / 2, areas.gameTop + hint.measuredHeight)
                 deal?.layout(0, 0, w, fullH)
             }
@@ -735,33 +780,32 @@ class EmulatorActivity : Activity() {
         menu = EmulatorMenu(
             this,
             texts,
-            stateFile = ::stateFile,
             hidden = buildSet {
-                if (!ShaderNative.nativeAvailable() && !isRudra) add(EmulatorMenu.Action.PICTURE)
-                if (cheats.isEmpty()) add(EmulatorMenu.Action.CHEATS)
-                if (!isRudra) addAll(listOf(EmulatorMenu.Action.COMFORTS, EmulatorMenu.Action.SAVE_FILE))
                 if (languages < 2) add(EmulatorMenu.Action.LANGUAGE)
             },
             speedLabel = { "X$fixedSpeed" },
             onAction = ::onMenuAction,
         )
         root.addView(menu, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        quick = MenuListPage(this).apply { onLeave = ::goOn }
+        root.addView(quick, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        notice = note("").apply {
+            setTextColor(GameStyle.GOLD)
+            textSize = 20f
+        }
         musicNote = note(text("emu_music_note", "♪ Playing the soundtrack. The game is waiting."))
         hint = note(text("emu_touch_hint", "Touch where to go, whom to talk to or what to choose. ≡ opens the game's menu; hold it for the pause menu."))
-        for (v in listOf(musicNote, hint)) {
+        for (v in listOf(musicNote, hint, notice)) {
             root.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         if (isRudra) {
-            val cover = CoverArt(this).load()
+            CoverArt.forgetOld(this)
             start = StartMenu(this, buildList {
+                if (canGoOn(rom = romFile)) add(text("emu_start_continue", "Continue") to ::goOnFromLast)
                 add(text("emu_start_play", "Play") to ::leaveTitle)
-                add(text("emu_menu_picture", "Picture") to ::openPictures)
-                add(text("emu_menu_comforts", "Comforts") to { openComforts() })
-                add(text("emu_menu_cheats", "Cheats") to { openCheats() })
-                add(text("emu_menu_savefile", "Save file") to { openSaveFile() })
-                add(text("emu_start_settings", "Settings") to { leaveGame(MainActivity.TO_SETTINGS) })
+                add(text("emu_menu_options", "Options") to ::openOptions)
             }, if (languages > 1) languageChoice() else emptyList(), text("emu_start_heading", "El Tesoro de los Rudras"),
-                portrait, cover ?: CoverArt.drawn(this), untitled = cover == null).also {
+                portrait, CoverArt.drawn(this)).also {
                 root.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             }
             main.post(stageTick)
@@ -885,6 +929,24 @@ class EmulatorActivity : Activity() {
         showHint()
     }
 
+    /**
+     * Whether the state saved on leaving can be offered: only while the game's own saves are
+     * still those it has inside, because loading it would undo a later one.
+     */
+    private fun canGoOn(rom: File?): Boolean {
+        stateName = rom?.nameWithoutExtension ?: return false
+        val last = stateFile(EXIT_SLOT)
+        val then = File("${last.path}.sram")
+        if (!last.exists() || !then.exists()) return false
+        val now = saveFile()
+        return !now.exists() || now.readBytes().contentEquals(then.readBytes())
+    }
+
+    private fun goOnFromLast() {
+        leaveTitle()
+        saveOrLoad(false, EXIT_SLOT)
+    }
+
     /** Gamepad input on the title screen. */
     private fun startKey(view: StartMenu, event: KeyEvent): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN) return true
@@ -923,12 +985,18 @@ class EmulatorActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (!menu.isOpen) nativePause(false)
+        if (!stopped) nativePause(false)
     }
 
     override fun onPause() {
         nativePause(true)
         super.onPause()
+    }
+
+    /** Android may close the app from here on without saying so. */
+    override fun onStop() {
+        if (!isFinishing && start == null) keepPlace()
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -956,10 +1024,8 @@ class EmulatorActivity : Activity() {
 
     /**
      * From Android 13 the back gesture (a swipe from a side edge) no longer
-     * arrives as KEYCODE_BACK, and the system closed the game on it; a thumb
-     * on the D-pad could do it by mistake. Now the first gesture only says
-     * to do it again, and a second one within 2 seconds exits. With the menu
-     * open, the gesture closes the menu.
+     * arrives as KEYCODE_BACK, and the system closed the game on it; a thumb could do it by
+     * mistake. It goes back from whatever is open, and in the game it asks.
      */
     private fun registerBackGesture() {
         if (Build.VERSION.SDK_INT < 33) return
@@ -969,30 +1035,133 @@ class EmulatorActivity : Activity() {
     }
 
     private fun onBackGesture() {
-        if (start?.page?.close() == true) return
-        if (menu.isOpen) {
-            closeMenu()
-            return
+        when {
+            stateBusy || start?.page?.close() == true || quick.close() -> Unit
+            menu.isOpen -> closeMenu()
+            raised -> changeScreens(false)
+            else -> askToLeave(::quitApp)
         }
-        if (raised) {
-            changeScreens(false)
-            return
+    }
+
+    /** Nothing closes the game without this question. */
+    private fun askToLeave(leave: () -> Unit) {
+        if (stateBusy) return
+        val title = start != null  // nothing has been played yet
+        if (!title && !stopped) stopGame()
+        val page = listPage()
+        val answers = buildList {
+            if (!title) add(text("emu_quit_save", "Save and exit") to {
+                keepPlace { ok -> if (ok) leave() else tell(text("emu_state_save_failed", "Could not save the state")) }
+            })
+            add((if (title) text("emu_quit_confirm", "Exit") else text("emu_quit_lose", "Exit without saving")) to leave)
+            add(text("emu_quit_cancel", "Keep playing") to { page.close(); Unit })
         }
-        val now = android.os.SystemClock.uptimeMillis()
-        if (now - lastBack < BACK_EXIT_WINDOW_MS) {
-            leaveGame()
-            return
+        page.open(
+            text("emu_quit_title", "Exit the game?"),
+            if (title) "" else text("emu_quit_message", "If you save, next time \"Continue\" brings you back to this very moment."),
+            { answers.map { MenuListPage.Item(it.first) } },
+        ) { answers[it].second() }
+        updateFast()
+    }
+
+    // ---- states ----
+
+    /** The disk: two choices, and then the slots. */
+    private fun openSaves() {
+        if (start != null || stopped || dealing || stateBusy) return
+        stopGame()
+        quick.open(
+            text("emu_saves_title", "Save or load"),
+            "",
+            { listOf(MenuListPage.Item(text("emu_menu_save", "Save state")), MenuListPage.Item(text("emu_menu_load", "Load state"))) },
+        ) { openSlots(save = it == 0) }
+        updateFast()
+    }
+
+    private fun slotName(slot: Int) = when {
+        slot < SLOTS -> "${text("emu_menu_slot", "Slot")} ${slot + 1}"
+        slot < EXIT_SLOT -> "${text("emu_menu_auto", "Automatic")} ${slot - SLOTS + 1}"
+        else -> text("emu_menu_last", "On leaving")
+    }
+
+    private fun openSlots(save: Boolean) {
+        val slots = if (save) (0 until SLOTS).toList() else (0..EXIT_SLOT).filter { stateFile(it).exists() }
+        val rows = slots.map { slot ->
+            val file = stateFile(slot)
+            val about = if (file.exists()) {
+                java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+                    .format(java.util.Date(file.lastModified()))
+            } else {
+                text("emu_menu_empty", "Empty")
+            }
+            MenuListPage.Item("${slotName(slot)}\n$about", picture = StatePicture.of(file))
         }
-        lastBack = now
-        Toast.makeText(this, text("emu_back_again", "Do it once more to exit"), Toast.LENGTH_SHORT).show()
+        listPage().open(
+            if (save) text("emu_menu_save", "Save state") else text("emu_menu_load", "Load state"),
+            when {
+                save -> text("emu_save_hint", "Choose where to save this moment.")
+                rows.isEmpty() -> text("emu_load_none", "There is nothing saved yet.")
+                else -> text("emu_load_hint", "The game goes back to that moment: what you have not saved is lost.")
+            },
+            { rows },
+        ) { i ->
+            if (save && stateFile(slots[i]).exists()) askToReplace(slots[i]) else saveOrLoad(save, slots[i])
+        }
+    }
+
+    private fun askToReplace(slot: Int) {
+        val page = listPage()
+        page.open(
+            "${text("emu_replace_title", "Replace what is there?")} ${slotName(slot)}",
+            "",
+            { listOf(MenuListPage.Item(text("emu_replace_yes", "Yes, save here")), MenuListPage.Item(text("emu_replace_no", "No, choose another"))) },
+        ) { if (it == 0) saveOrLoad(true, slot) else page.close() }
+    }
+
+    private fun saveOrLoad(save: Boolean, slot: Int) {
+        if (stateBusy) return
+        stateBusy = true
+        val path = stateFile(slot).absolutePath
+        Thread {
+            val ok = if (save) nativeSaveState(path) else nativeLoadState(path)
+            main.post {
+                stateBusy = false
+                val message = when {
+                    save && ok -> text("emu_state_saved", "State saved")
+                    save -> text("emu_state_save_failed", "Could not save the state")
+                    ok -> text("emu_state_loaded", "State loaded")
+                    else -> text("emu_state_load_failed", "Could not load the state")
+                }
+                tell(if (ok) "$message · ${slotName(slot)}" else message)
+                if (save && ok) DsnesBackup.autoBackup(this)
+                if (ok && stopped) goOn()
+            }
+        }.start()
+    }
+
+    /** Saves this moment for "Continue", and then tells [done] how it went. */
+    private fun keepPlace(done: (Boolean) -> Unit = {}) {
+        if (stateBusy) return
+        stateBusy = true
+        val path = stateFile(EXIT_SLOT).absolutePath
+        Thread {
+            val ok = nativeSaveState(path)
+            main.post {
+                stateBusy = false
+                done(ok)
+            }
+        }.start()
     }
 
     // ---- pause menu ----
 
-    /** The slots after the player's are the ones saved by themselves. */
     private fun stateFile(slot: Int) = File(
         statesDir ?: File(filesDir, "emu/states"),
-        if (slot < EmulatorMenu.SLOTS) "$stateName.state${slot + 1}" else "$stateName.auto${slot - EmulatorMenu.SLOTS}",
+        when {
+            slot < SLOTS -> "$stateName.state${slot + 1}"
+            slot < EXIT_SLOT -> "$stateName.auto${slot - SLOTS}"
+            else -> "$stateName.exit"
+        },
     )
 
     /**
@@ -1004,24 +1173,33 @@ class EmulatorActivity : Activity() {
         val now = android.os.SystemClock.uptimeMillis()
         if (now - lastMenuToggle < 400) return
         lastMenuToggle = now
-        if (menu.isOpen) closeMenu() else openMenu()
+        if (quick.isOpen) onBackGesture() else if (menu.isOpen) closeMenu() else openMenu()
     }
 
     private fun openMenu() {
-        if (menu.isOpen || start != null) return
+        if (stopped || start != null) return
+        stopGame()
+        menu.open()
+        updateFast()
+    }
+
+    private fun closeMenu() {
+        if (!menu.isOpen || stateBusy || menu.page.close()) return
+        goOn()
+    }
+
+    private fun stopGame() {
         nativeTouch(GamePicture.FORGET, 0f, 0f)
         setRewind(false)
         keyBits = 0
         axisBits = 0
         pushButtons()
         nativePause(true)
-        menu.open()
-        updateFast()
     }
 
-    private fun closeMenu() {
-        if (!menu.isOpen || stateBusy) return
-        if (menu.cancelConfirm()) return
+    /** Closes whatever is open and goes on playing. */
+    private fun goOn() {
+        quick.closeAll()
         menu.close()
         updateFast()
         nativePause(false)
@@ -1058,21 +1236,17 @@ class EmulatorActivity : Activity() {
         tasks.forEach { it.finishAndRemoveTask() }
     }
 
-    private fun onMenuAction(action: EmulatorMenu.Action, slot: Int) {
+    private fun onMenuAction(action: EmulatorMenu.Action) {
         when (action) {
             EmulatorMenu.Action.RESUME -> closeMenu()
-            // Not while a state is being saved: closing would cut it short.
-            EmulatorMenu.Action.EXIT -> if (!stateBusy) leaveGame()
-            EmulatorMenu.Action.QUIT -> if (!stateBusy) quitApp()
+            EmulatorMenu.Action.EXIT -> askToLeave { leaveGame() }
+            EmulatorMenu.Action.QUIT -> askToLeave(::quitApp)
             EmulatorMenu.Action.SPEED -> {
                 fixedSpeed = fixedSpeed % MAX_SPEED + 1
                 updateFast()
                 menu.refresh()
             }
-            EmulatorMenu.Action.PICTURE -> openPictures()
-            EmulatorMenu.Action.CHEATS -> openCheats()
-            EmulatorMenu.Action.COMFORTS -> openComforts()
-            EmulatorMenu.Action.SAVE_FILE -> openSaveFile()
+            EmulatorMenu.Action.OPTIONS -> openOptions()
             EmulatorMenu.Action.LANGUAGE -> openLanguages()
             EmulatorMenu.Action.RESET -> {
                 if (stateBusy) return
@@ -1088,44 +1262,24 @@ class EmulatorActivity : Activity() {
                     }
                 }.start()
             }
-            EmulatorMenu.Action.SAVE, EmulatorMenu.Action.LOAD -> {
-                if (stateBusy) return
-                stateBusy = true
-                val save = action == EmulatorMenu.Action.SAVE
-                val path = stateFile(slot).absolutePath
-                Thread {
-                    val ok = if (save) nativeSaveState(path) else nativeLoadState(path)
-                    main.post {
-                        stateBusy = false
-                        val msg = when {
-                            save && ok -> text("emu_state_saved", "State saved")
-                            save -> text("emu_state_save_failed", "Could not save the state")
-                            ok -> text("emu_state_loaded", "State loaded")
-                            else -> text("emu_state_load_failed", "Could not load the state")
-                        }
-                        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
-                        if (save && ok) DsnesBackup.autoBackup(this)
-                        menu.refresh()
-                        if (ok) closeMenu()
-                    }
-                }.start()
-            }
+            EmulatorMenu.Action.SAVE -> openSlots(save = true)
+            EmulatorMenu.Action.LOAD -> openSlots(save = false)
         }
     }
 
-    /** Gamepad input while the menu is open. */
+    private fun moveChoice(delta: Int) = if (quick.isOpen) quick.move(delta) else menu.move(delta)
+
+    /** Gamepad input while the menu or a list is open. */
     private fun menuKey(event: KeyEvent): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN) return true
         when (event.keyCode) {
-            KeyEvent.KEYCODE_DPAD_UP -> menu.move(-1)
-            KeyEvent.KEYCODE_DPAD_DOWN -> menu.move(1)
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_BUTTON_L1 -> menu.changeSlot(-1)
-            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_BUTTON_R1 -> menu.changeSlot(1)
+            KeyEvent.KEYCODE_DPAD_UP -> moveChoice(-1)
+            KeyEvent.KEYCODE_DPAD_DOWN -> moveChoice(1)
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER ->
-                if (event.repeatCount == 0) menu.activate()
+                if (event.repeatCount == 0) (if (quick.isOpen) quick.activate() else menu.activate())
             KeyEvent.KEYCODE_BUTTON_L2 -> if (event.repeatCount == 0) toggleMenuFromL2()
             KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK,
-            KeyEvent.KEYCODE_BUTTON_START -> if (event.repeatCount == 0) closeMenu()
+            KeyEvent.KEYCODE_BUTTON_START -> if (event.repeatCount == 0) onBackGesture()
         }
         return true
     }
@@ -1140,7 +1294,7 @@ class EmulatorActivity : Activity() {
             return true
         }
         start?.let { return startKey(it, event) }
-        if (menu.isOpen) return menuKey(event)
+        if (stopped) return menuKey(event)
         // Left stick pressed in: rewind while held.
         if (event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBL) {
             setRewind(event.action != KeyEvent.ACTION_UP)
@@ -1151,7 +1305,7 @@ class EmulatorActivity : Activity() {
             return true
         }
         if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && !(raised && changeScreens(false))) openMenu()
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) onBackGesture()
             return true
         }
         val bit = keyMap[event.keyCode] ?: return super.dispatchKeyEvent(event)
@@ -1165,7 +1319,7 @@ class EmulatorActivity : Activity() {
         }
         pushButtons()
         val exit = (1 shl SELECT) or (1 shl START)
-        if (keyBits and exit == exit) leaveGame()
+        if (keyBits and exit == exit) askToLeave { leaveGame() }
         return true
     }
 
@@ -1198,14 +1352,12 @@ class EmulatorActivity : Activity() {
             if (pressed and ((1 shl RIGHT) or (1 shl DOWN)) != 0) it.move(1)
             return true
         }
-        if (menu.isOpen) {
+        if (stopped) {
             // Hat / stick moves the menu once per push.
             val pressed = bits and menuHat.inv()
             menuHat = bits
-            if (pressed and (1 shl UP) != 0) menu.move(-1)
-            if (pressed and (1 shl DOWN) != 0) menu.move(1)
-            if (pressed and (1 shl LEFT) != 0) menu.changeSlot(-1)
-            if (pressed and (1 shl RIGHT) != 0) menu.changeSlot(1)
+            if (pressed and (1 shl UP) != 0) moveChoice(-1)
+            if (pressed and (1 shl DOWN) != 0) moveChoice(1)
             return true
         }
         menuHat = bits

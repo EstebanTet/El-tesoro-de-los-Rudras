@@ -51,7 +51,8 @@ dentro del APK, gracias a [sus autores](#créditos-y-licencia).
 - **Formato**: mapas en 16:9 o el 4:3 original.
 - **Logo en español**, hecho en tu dispositivo con las letras del propio logo del juego.
 - **Exportar e importar el archivo de guardado** (`.srm`), para llevar la partida a otro dispositivo o emulador.
-- **Velocidad** X1, X2 y X3, **rebobinado** y 4 ranuras de guardado rápido con imagen y fecha.
+- **Velocidad** X1, X2 y X3, **rebobinado** y 6 ranuras para guardar en cualquier momento, con imagen y fecha.
+- **Sin salidas por error**: al ir atrás pregunta si quieres guardar y salir, y *Continuar* te devuelve al mismo momento.
 - **34 trucos** que se activan uno a uno, entre ellos doble experiencia, la mitad de daño y la mitad de combates.
 - **RetroAchievements** con tu cuenta, en modo *softcore*.
 
@@ -61,8 +62,6 @@ dentro del APK, gracias a [sus autores](#créditos-y-licencia).
    procesador ARM de 64 bits.
 2. Pon en una carpeta la ROM japonesa sin modificar (CRC32 `5D8CB7AC`).
    No hace falta aplicarle ningún parche.
-   Al abrir se ve una ilustración hecha para esta aplicación. Si prefieres la carátula del juego, añade también su imagen (`.jpg`, `.png` o `.webp`), con el nombre
-   `caratula` si hay más imágenes en la carpeta. La aplicación no la incluye.
 3. Abre la aplicación y elige esa carpeta. Encuentra el juego aunque el archivo tenga otro nombre.
    La primera vez, la portada tarda un poco en prepararse.
 
@@ -72,7 +71,7 @@ Si tenías la versión anterior, llamada Hihou, instala esta encima: conserva pa
 
 | Botón | Acción |
 |---|---|
-| L2 | Menú de pausa: guardar, cargar, velocidad, imagen, comodidades, trucos e idioma |
+| L2 | Menú de pausa: guardar, cargar, velocidad, opciones (imagen, comodidades, trucos, archivo de guardado) e idioma |
 | R2 (mantener) | Un paso más de velocidad |
 | L3 (mantener) | Rebobinar |
 
@@ -85,6 +84,7 @@ Si tenías la versión anterior, llamada Hihou, instala esta encima: conserva pa
 | Dejar el dedo sobre una opción | Botón Y (copiar un mantra) |
 | Deslizar dentro de un menú | Pasar de página o cambiar un valor |
 | Tocar durante un diálogo | Seguir |
+| Disquete, arriba a la izquierda | Guardar o cargar, en cualquier momento |
 | Botón flotante ≡, en los mapas | Menú del juego. Mantenido: menú de pausa |
 | Casilla con la flecha, en los menús | Atrás. Mantenida: menú de pausa |
 | Deslizar por el lateral derecho | Arriba: el panel viene a la pantalla del juego. Abajo: vuelve |
@@ -97,7 +97,7 @@ Si tenías la versión anterior, llamada Hihou, instala esta encima: conserva pa
 
 Los mapas en 16:9 funcionan con la pantalla en horizontal, tengas una o dos.
 
-Los botones flotantes se esconden al usar un mando, y su opacidad se cambia en *Comodidades*. Allí también se puede desactivar la animación del cambio de pantallas.
+Los botones ≡ y atrás se esconden al usar un mando. Su opacidad y la del disquete se cambian en *Opciones → Comodidades*; el disquete también se puede quitar. Allí también se puede desactivar la animación del cambio de pantallas.
 
 ## Qué se ha probado
 
@@ -170,7 +170,9 @@ music are made on your device from it.
 - **Dialogue log** with the last 200 lines (English and Spanish) and a **mantra notebook**.
 - **Comforts**, each with its switch: fast text, more than nine of each item, automatic battle and autosave.
 - **Picture**: the original, or a retouched one with light, shadows and redrawn outlines, plus HD pixel, CRT and LCD filters.
-- **X2 and X3 speed, rewind**, save states, and save file export and import (`.srm`).
+- **Save at any moment** with the floppy disk at the upper left: six slots with picture and date. The app asks before exiting, and
+  *Continue* brings you back to the same moment.
+- **X2 and X3 speed, rewind**, and save file export and import (`.srm`).
 - **34 cheats**, one by one: double experience, half damage, half the random battles...
 - **Soundtrack player** and **RetroAchievements** (softcore).
 

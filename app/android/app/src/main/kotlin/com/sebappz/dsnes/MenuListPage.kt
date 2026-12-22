@@ -1,9 +1,11 @@
 package com.sebappz.dsnes
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
@@ -12,17 +14,27 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-/** A list over the pause menu (cheats, languages): up / down moves, A picks, B or the arrow goes back. */
+/**
+ * A list over the game or the pause menu: up / down moves, A picks, B or the arrow goes back,
+ * to the list from which it was opened if there was one.
+ */
 class MenuListPage(context: Context) : FrameLayout(context) {
     /** [checked] null: something to do, not a choice. */
-    class Item(val label: String, val checked: Boolean?)
+    class Item(val label: String, val checked: Boolean? = null, val picture: Bitmap? = null)
+
+    private class Page(val heading: String, val hint: String, val source: () -> List<Item>, val pick: (Int) -> Unit, var index: Int = 0)
+
+    /** The lists behind this one. */
+    private val behind = ArrayDeque<Page>()
+    private var page = Page("", "", { emptyList() }, {})
+
+    /** The last list was closed with the arrow or B, not by what was picked. */
+    var onLeave: () -> Unit = {}
 
     private val title = text(14f, TEXT, GameStyle.headingFont(context))
     private val note = text(14f, MUTED)
     private val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private val rows = mutableListOf<TextView>()
-    private var items: () -> List<Item> = { emptyList() }
-    private var onPick: (Int) -> Unit = {}
     private var index = 0
     private var before = 0
 
@@ -46,15 +58,17 @@ class MenuListPage(context: Context) : FrameLayout(context) {
                 addView(list)
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(12f) })
         }
-        addView(card, LayoutParams(dp(480f), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER).apply {
+        // Only as tall as it needs; the arrow stays in its corner while the rows scroll.
+        val width = minOf(dp(480f), resources.displayMetrics.widthPixels - dp(16f))
+        addView(FrameLayout(context).apply {
+            addView(card, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(BackBox(context) { close() }, LayoutParams(dp(BackBox.WIDTH), dp(BackBox.HEIGHT), Gravity.BOTTOM or Gravity.END).apply {
+                marginEnd = dp(20f)
+                bottomMargin = dp(20f)
+            })
+        }, LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER).apply {
             topMargin = dp(16f)
             bottomMargin = dp(16f)
-        })
-        addView(FrameLayout(context).apply {
-            addView(BackBox(context) { close() }, LayoutParams(dp(BackBox.WIDTH), dp(BackBox.HEIGHT), Gravity.BOTTOM or Gravity.END))
-        }, LayoutParams(dp(480f - 40f), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER).apply {
-            topMargin = dp(16f)
-            bottomMargin = dp(16f + 20f)
         })
     }
 
@@ -66,31 +80,48 @@ class MenuListPage(context: Context) : FrameLayout(context) {
     }
 
     fun open(heading: String, hint: String, source: () -> List<Item>, pick: (Int) -> Unit) {
-        title.text = heading
-        note.text = hint
-        items = source
-        onPick = pick
-        index = 0
+        if (isOpen) behind.addLast(page.also { it.index = index })
+        show(Page(heading, hint, source, pick))
+    }
+
+    private fun show(new: Page) {
+        page = new
+        title.text = new.heading
+        note.text = new.hint
+        note.visibility = if (new.hint.isEmpty()) GONE else VISIBLE
+        index = new.index
         rows.clear()
         list.removeAllViews()
-        source().forEachIndexed { i, _ ->
+        new.source().forEachIndexed { i, item ->
             val row = text(17f, TEXT).apply {
                 setPadding(dp(18f), dp(8f), dp(18f), dp(8f))
+                item.picture?.let {
+                    gravity = Gravity.CENTER_VERTICAL
+                    compoundDrawablePadding = dp(14f)
+                    setCompoundDrawables(BitmapDrawable(resources, it).apply { setBounds(0, 0, dp(80f), dp(60f)) }, null, null, null)
+                }
                 setOnClickListener { index = i; activate() }
                 lightAtOnce({ before = index; index = i; refresh() }) { index = before; refresh() }
             }
             rows += row
-            list.addView(row)
+            list.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         refresh()
         visibility = VISIBLE
     }
 
-    /** Returns true when it was open. */
+    /** Goes back. Returns true when it was open. */
     fun close(): Boolean {
         if (!isOpen) return false
+        behind.removeLastOrNull()?.let { show(it); return true }
         visibility = GONE
+        onLeave()
         return true
+    }
+
+    fun closeAll() {
+        behind.clear()
+        visibility = GONE
     }
 
     fun move(delta: Int) {
@@ -102,11 +133,11 @@ class MenuListPage(context: Context) : FrameLayout(context) {
 
     fun activate() {
         if (index !in rows.indices) return
-        onPick(index)
+        page.pick(index)
         refresh()
     }
 
-    private fun refresh() = items().forEachIndexed { i, item ->
+    private fun refresh() = page.source().forEachIndexed { i, item ->
         val row = rows.getOrNull(i) ?: return@forEachIndexed
         row.text = when (item.checked) {
             null -> item.label

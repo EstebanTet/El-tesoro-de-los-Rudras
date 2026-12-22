@@ -1,52 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../ui/app_theme.dart';
 import 'settings_controller.dart';
 import 'shader_catalog.dart';
 
-/// "Sombreadores": shader presets for the built-in emulator (both screens).
-class ShaderSettings extends StatefulWidget {
-  const ShaderSettings({super.key});
+/// A picture filter of the player's own; those of the app are in the game, in Options.
+class ShaderImport extends StatefulWidget {
+  const ShaderImport({super.key});
 
   @override
-  State<ShaderSettings> createState() => _ShaderSettingsState();
+  State<ShaderImport> createState() => _ShaderImportState();
 }
 
-class _ShaderSettingsState extends State<ShaderSettings> {
+class _ShaderImportState extends State<ShaderImport> {
   final _bridge = ShaderCatalogBridge();
   final _controller = Get.find<SettingsController>();
-  ShaderCatalog _catalog = const ShaderCatalog();
-  bool _loaded = false;
   bool _importing = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _reload();
-  }
-
-  Future<void> _reload() async {
-    final catalog = await _bridge.list();
-    if (!mounted) return;
-    setState(() {
-      _catalog = catalog;
-      _loaded = true;
-    });
-  }
-
-  static const _other = '__other__';
-
-  /* Turning shaders on with nothing chosen would do nothing: start with the first of the list. */
-  void _enable(bool on) {
-    final first = _catalog.defaultId;
-    if (on && _controller.config.shaderId == null && first != null) {
-      _controller.setShaderId(first);
-    } else {
-      _controller.setShaderEnabled(on);
-    }
-  }
-
   Future<void> _import() async {
+    if (_importing) return;
     _importing = true;
     try {
       final r = await _bridge.importFolder();
@@ -76,8 +49,8 @@ class _ShaderSettingsState extends State<ShaderSettings> {
         );
         return;
       }
-      await _reload();
       _controller.setShaderId(id);
+      Get.snackbar('shaders'.tr, 'shaders_enable_desc'.tr, snackPosition: SnackPosition.BOTTOM);
     } finally {
       _importing = false;
     }
@@ -101,78 +74,25 @@ class _ShaderSettingsState extends State<ShaderSettings> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('shaders_desc'.tr),
-        const SizedBox(height: 4),
-        Text('shaders_slang_only'.tr, style: theme.textTheme.bodySmall),
-        if (_loaded && !_catalog.available)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              'shaders_unavailable'.tr,
-              style: TextStyle(color: theme.colorScheme.error),
-            ),
+    final t = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+      decoration: Snes.panel(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('shaders'.tr, style: t.titleMedium),
+          const SizedBox(height: 6),
+          Text('shaders_desc'.tr, style: t.bodySmall?.copyWith(color: Snes.muted)),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _import,
+            icon: const Icon(Icons.auto_awesome_rounded),
+            label: Text('shaders_other'.tr),
           ),
-        Obx(() {
-          final c = _controller.settings.config.value;
-          return SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: c.shaderEnabled,
-            onChanged: _catalog.available ? _enable : null,
-            title: Text('shaders_enable'.tr),
-            subtitle: Text('shaders_enable_desc'.tr),
-          );
-        }),
-        const SizedBox(height: 16),
-        Obx(() {
-          final c = _controller.settings.config.value;
-          final known = _catalog.items.any((e) => e.id == c.shaderId);
-          /* Not recreated when the choice changes: a new widget would drop the focus, and the
-             focus would fall on the left menu, which opens the section it lands on. */
-          return InputDecorator(
-            decoration: InputDecoration(labelText: 'shaders_choose'.tr),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: known ? c.shaderId : null,
-                isExpanded: true,
-                isDense: true,
-                items: [
-                  for (final e in _catalog.items)
-                    DropdownMenuItem(value: e.id, child: Text(e.name)),
-                  DropdownMenuItem(
-                    value: _other,
-                    child: Text('shaders_other'.tr),
-                  ),
-                ],
-                /* Stays enabled during an import, which ignores the choice: a disabled
-                   list would drop the focus as well. */
-                onChanged: !_catalog.available
-                    ? null
-                    : (v) {
-                        if (_importing) return;
-                        v == _other ? _import() : _controller.setShaderId(v);
-                      },
-              ),
-            ),
-          );
-        }),
-        const SizedBox(height: 16),
-        Obx(() {
-          final c = _controller.settings.config.value;
-          return SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: c.shaderBottom,
-            onChanged: _catalog.available ? _controller.setShaderBottom : null,
-            title: Text('shaders_bottom'.tr),
-            subtitle: Text('shaders_bottom_desc'.tr),
-          );
-        }),
-        const SizedBox(height: 8),
-        Text('shaders_import_help'.tr, style: theme.textTheme.bodySmall),
-      ],
+        ],
+      ),
     );
   }
 }

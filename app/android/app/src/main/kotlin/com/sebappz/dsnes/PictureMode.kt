@@ -38,6 +38,11 @@ class PictureMode(context: Context) {
         get() = prefs.getInt(BUTTON, 35)
         set(percent) = prefs.edit().putInt(BUTTON, percent).apply()
 
+    /** The same for the disk that saves and loads; 0: it is not shown. */
+    var diskOpacity: Int
+        get() = prefs.getInt(DISK, 35)
+        set(percent) = prefs.edit().putInt(DISK, percent).apply()
+
     /** The two screens change places at once, without the cards. */
     var plainSwap: Boolean
         get() = prefs.getBoolean(PLAIN_SWAP, false)
@@ -45,6 +50,7 @@ class PictureMode(context: Context) {
 
     companion object {
         val OPACITIES = listOf(10, 20, 35, 50, 75, 100)
+        private const val DISK = "diskOpacity"
         private const val PLAIN_SWAP = "plainSwap"
         private const val BUTTON = "buttonOpacity"
         private const val FACES = "redrawnFaces"

@@ -29,13 +29,6 @@ void main() {
     messenger.setMockMethodCallHandler(
       shaders,
       (call) async => switch (call.method) {
-        'list' => {
-            'available': true,
-            'items': [
-              {'id': 'bundled/a', 'name': 'Shader A', 'bundled': true},
-              {'id': 'bundled/b', 'name': 'Shader B', 'bundled': true},
-            ],
-          },
         // The folder picker stays open for a while.
         'import' => await Future.delayed(const Duration(seconds: 1), () => {
               'presets': ['imported/x/c.slangp'],
@@ -54,10 +47,8 @@ void main() {
       home: const SettingsPage(),
     ));
     await tester.pump();
-    final graphics = find.text('graphics'.tr);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -600));
-    await tester.pumpAndSettle();
-    await tester.tap(graphics);
+    final section = find.text('game'.tr);
+    await tester.tap(section.first);
     await tester.pumpAndSettle();
     expect(c.section.value, isNot(0));
     return c;
@@ -68,34 +59,16 @@ void main() {
     Get.delete<SettingsController>(force: true);
   }
 
-  Future<void> openList(WidgetTester tester) async {
-    final list = find.byType(DropdownButton<String>);
-    await tester.ensureVisible(list);
-    await tester.pumpAndSettle();
-    await tester.tap(list);
-    await tester.pumpAndSettle();
-  }
-
-  testWidgets('a tap on the menu after closing the shader list opens that section',
-      (tester) async {
-    final c = await open(tester);
-    await openList(tester);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('about'.tr));
-    await tester.pumpAndSettle();
-    expect(c.section.value, isNot(0));
-    expect(find.text('about'.tr), findsWidgets);
-    await close(tester);
-  });
-
   testWidgets('importing a shader stays in its section', (tester) async {
     final c = await open(tester);
     final before = c.section.value;
-    await openList(tester);
-    await tester.tap(find.text('shaders_other'.tr).last);
+    final add = find.text('shaders_other'.tr);
+    await tester.ensureVisible(add);
+    await tester.pumpAndSettle();
+    await tester.tap(add);
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     expect(c.config.shaderId, 'imported/x/c.slangp');
     expect(c.section.value, before);

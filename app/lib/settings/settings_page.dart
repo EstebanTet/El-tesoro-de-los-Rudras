@@ -26,7 +26,6 @@ const _sections = <_SectionDef>[
   _SectionDef('controls', Icons.gamepad_rounded, _ControlsSettings()),
   _SectionDef('bottom_screen', Icons.splitscreen_rounded, _BottomScreenCard()),
   _SectionDef('retroachievements', Icons.emoji_events_rounded, _RetroAchievementsSettings()),
-  _SectionDef('graphics', Icons.auto_awesome_rounded, ShaderSettings()),
   _SectionDef('about', Icons.info_rounded, _About()),
 ];
 
@@ -291,29 +290,49 @@ class _GameSettings extends GetView<SettingsController> {
                 const SizedBox(height: 6),
                 Text('ff_sound_desc'.tr,
                     style: t.bodySmall?.copyWith(color: Snes.muted)),
-                RadioGroup<FastForwardSound>(
-                  groupValue: config.fastForwardSound,
-                  onChanged: (v) {
-                    if (v != null) controller.setFastForwardSound(v);
-                  },
-                  child: Column(
-                    children: [
-                      for (final v in FastForwardSound.values)
-                        RadioListTile<FastForwardSound>(
-                          contentPadding: EdgeInsets.zero,
-                          value: v,
-                          title: Text('ff_sound_${v.name}'.tr),
-                        ),
-                    ],
+                // Its own ink: the box would cover it.
+                Material(
+                  type: MaterialType.transparency,
+                  child: RadioGroup<FastForwardSound>(
+                    groupValue: config.fastForwardSound,
+                    onChanged: (v) {
+                      if (v != null) controller.setFastForwardSound(v);
+                    },
+                    child: Column(
+                      children: [
+                        for (final v in FastForwardSound.values)
+                          RadioListTile<FastForwardSound>(
+                            contentPadding: EdgeInsets.zero,
+                            value: v,
+                            title: Text('ff_sound_${v.name}'.tr),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 16),
+          const ShaderImport(),
         ],
       );
     });
   }
+}
+
+/// Whether the panel gets the picture filter of the game.
+class _PanelFilter extends GetView<SettingsController> {
+  const _PanelFilter();
+
+  @override
+  Widget build(BuildContext context) => Obx(() => SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: controller.settings.config.value.shaderBottom,
+        onChanged: controller.setShaderBottom,
+        title: Text('shaders_bottom'.tr),
+        subtitle: Text('shaders_bottom_desc'.tr),
+      ));
 }
 
 String _displayDetails(DisplayInfo x) {
@@ -414,6 +433,7 @@ class _BottomScreenCard extends GetView<SettingsController> {
             onChanged: controller.setAutoShowBottom,
             title: Text('auto_show_bottom'.tr),
           ),
+          const _PanelFilter(),
           const SizedBox(height: 12),
           Text('display_mode'.tr, style: Theme.of(context).textTheme.labelLarge),
           RadioGroup<DisplayMode>(

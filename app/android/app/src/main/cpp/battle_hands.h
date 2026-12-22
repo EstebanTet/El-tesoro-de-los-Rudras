@@ -30,6 +30,7 @@ class BattleHands {
   void choose(int phase, int row, int page) { goal_ = {phase, 0, row, page}; left_ = kPatience; }
   void back() { press(kB); left_ = 0; }
   void drop() { left_ = hold_ = rest_ = 0; }
+  bool going() const { return left_ > 0; }  // to what was chosen
   bool busy() const { return left_ > 0 || hold_ > 0 || rest_ > 0; }
 
   // Buttons for this frame. With `alone` the party attacks by itself.

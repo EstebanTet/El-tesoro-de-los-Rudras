@@ -172,7 +172,6 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   void setLightTheme(bool light) => settings.update(config.copyWith(lightTheme: light));
 
 
-  void setShaderEnabled(bool v) => settings.update(config.copyWith(shaderEnabled: v));
   void setShaderBottom(bool v) => settings.update(config.copyWith(shaderBottom: v));
 
   /// Picks the preset and turns shaders on, since choosing one means wanting it. Null forgets the choice.

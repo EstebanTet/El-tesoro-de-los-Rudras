@@ -124,7 +124,6 @@ class ShaderStore(private val activity: Activity) {
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "list" -> background(result) { list() }
             "import" -> pickFolder(result)
             "setCustom" -> {
                 val id = call.argument<String>("id") ?: return result.error("bad_args", null, null)
@@ -135,32 +134,11 @@ class ShaderStore(private val activity: Activity) {
         }
     }
 
-    private fun list(): Map<String, Any?> {
-        val items = BUNDLED_PRESETS.map {
-            mapOf("id" to "$BUNDLED/${it.first}", "name" to it.second, "bundled" to true, "folder" to null)
-        }.toMutableList()
-        /* Only the last preset loaded from a file is kept in the list. */
-        val custom = customId()
-        if (custom != null) {
-            items.add(
-                mapOf(
-                    "id" to custom,
-                    "name" to custom.removePrefix("$IMPORTED/").removeSuffix(".slangp"),
-                    "bundled" to false,
-                    "folder" to null,
-                ),
-            )
-        }
-        return mapOf("available" to ShaderNative.nativeAvailable(), "items" to items)
-    }
-
     private fun presetsIn(folder: File): List<File> =
         folder.walkTopDown().filter { it.isFile && it.extension.equals("slangp", true) }
             .take(MAX_PRESETS).sortedBy { it.path }.toList()
 
     private fun marker() = marker(activity)
-
-    private fun customId(): String? = customId(activity)
 
     private fun pendingDir() = File(File(activity.filesDir, ROOT), "pending")
 
