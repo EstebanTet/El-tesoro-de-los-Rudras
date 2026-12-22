@@ -17,19 +17,19 @@ const Map<String, String> enUS = {
   'show_bottom': 'Show bottom screen',
   'hide_bottom': 'Hide bottom screen',
   'no_secondary_display': 'No secondary display found',
-  'bottom_phone': "This phone has one screen. Played upright, the game's panel shows under the game, between it and the on-screen controller.",
+  'bottom_phone': "This phone has one screen. Upright, the game's panel goes under the game; sideways, swipe up along the right side to see it and down to go back.",
   'bottom_phone_panel': "Show the game's panel",
-  'bottom_phone_panel_desc': "Upright, under the game. Off: the game and the controller use the space.",
-  'bottom_phone_panel_sideways': "Only upright (Settings → General → Phone layout).",
+  'bottom_phone_panel_desc': "Under the game.",
+  'bottom_phone_panel_sideways': "Swipe up along the right side to see it; down brings the game back.",
   'single_screen_title': 'One screen',
-  'single_screen_body': "It is made for handhelds with two screens, but it also works on a phone. How do you want to play?\n\nUpright: the game on top, its panel (map, items…) and the on-screen controller below, like a dual-screen handheld.\nSideways: the game fills the screen with the controller on its sides, without the panel.\n\nThe on-screen controller shows when no gamepad is connected. You can change this later in Settings → General.",
+  'single_screen_body': "It is made for handhelds with two screens, but it also works on a phone. How do you want to play?\n\nUpright: the game on top and its panel (map, items…) below, like a dual-screen handheld.\nSideways: the game fills the screen; swipe up along the right side to see the panel and down to go back.\n\nYou play by touching the picture or with a gamepad. You can change this later in Settings → General.",
   'phone_layout': "Phone layout",
   'phone_layout_portrait': "Upright",
   'phone_layout_landscape': "Sideways",
   'phone_layout_desc': "For phones with one screen: how the game is shown.",
   'phone_layout_dual': "This device has two screens: the game goes on the top screen and its panel on the bottom one. This option is only for phones with one screen.",
-  'phone_layout_portrait_desc': "The game on top; its panel and the on-screen controller below.",
-  'phone_layout_landscape_desc': "The game fills the screen in landscape; the controller on its sides, no panel.",
+  'phone_layout_portrait_desc': "The game on top and its panel below.",
+  'phone_layout_landscape_desc': "The game fills the screen in landscape; the panel comes with a swipe up along the right side.",
   'panel_display': 'Panel screen',
   'panel_display_help': "The game goes on another screen. If the panel shows up on the game's screen, pick the other screen here.",
   'panel_display_auto': 'Automatic (the screen that is not the main one)',
@@ -190,22 +190,13 @@ const Map<String, String> enUS = {
   'controls_open': 'Set up controls',
   'controls_help':
       'Press the buttons on your console: they light up on the pad. Tap a button on the pad to change which physical button does it.',
-  'touch_layout':
-      'Adjust position',
-  'touch_layout_desc': "Phone held upright: move the game and the on-screen controls where they suit you. The controls can sit over the game.",
-  'touch_layout_custom':
-      'Custom position',
-  'touch_layout_hint':
-      'Drag the game or the controls up or down. The controls can sit over the game.',
-  'touch_layout_restore':
-      'Restore',
+  'touch_play': "Playing with a finger",
+  'touch_play_desc': "• Map: touch a place to walk there, or someone (chests and signs too) to go up to them and talk. Keep the finger down and you are followed.\n• Menus, shops, battle and keyboards: touch what you want to choose. Hold it for the Y button (copying a mantra). Swipe to turn the page or change a value.\n• Dialogues: touch to go on.\n• Floating button: opens the game's menu, or goes back inside it. Hold it for the pause menu (save, speed…).\n• Right side: swipe up to bring the panel to the game's screen, and down to send it back.\n\nThe gamepad works as always; while you use it the floating button hides.",
+  'emu_button_opacity': 'Opacity of the ≡ button',
+  'emu_touch_hint': "Touch where to go, whom to talk to or what to choose. The ≡ button opens the game's menu; hold it for the pause menu. Swipe up along the right side to bring the panel.",
   'emu_back_again':
       'Do it once more to exit',
-  'touch_diagonals': 'D-pad diagonals',
-  'touch_diagonals_desc':
-      'On-screen controls only (with no controller connected): arrows between the D-pad\'s directions, and diagonals that are easier to hit, for quick motions like down, down-forward, forward in fighting games.',
-  'controls_help_no_gamepad':
-      'Connect a controller or keyboard (USB or Bluetooth) to reassign buttons. The on-screen touch controls can\'t be reassigned.',
+  'controls_help_no_gamepad': "Connect a controller or keyboard (USB or Bluetooth) to reassign buttons. Without one, you play by touching the picture.",
   'controls_press_for':
       'Press the button you want for @button…  (tap it again to cancel)',
   'controls_last_key_label': "Last button pressed",
@@ -362,6 +353,6 @@ const Map<String, String> enUS = {
   'about_authors': "zhelon - TuGordoBello (Sebappz), with Helder Reis (btd1337)\ngithub.com/zhelon/DSnes",
   'about_version': "Version @version",
   'home_searching': "Looking for the game…",
-  'home_welcome': "Choose the folder with your Rudra no Hihou ROM (.sfc, .smc or .zip). To play a translation, put its .ips or .bps patch there too, with “rudra” in its name: you don't need to apply it.",
+  'home_welcome': "Choose the folder with your Rudra no Hihou ROM (.sfc, .smc or .zip). To play a translation, put its .ips or .bps patch there too, with “rudra” in its name: you don't need to apply it. To see the box art while the title screen is made, add its image there with the name \"cover\".",
   'home_not_found': "Rudra no Hihou is not in that folder. Find a .sfc, .smc or .zip file with the game and choose the folder it is in.",
 };

@@ -1,11 +1,13 @@
 package com.sebappz.dsnes
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -20,6 +22,8 @@ class StartMenu(
     heading: String,
     /** One screen held upright: the options go in rows over the picture. */
     private val upright: Boolean = false,
+    /** The player's box art, shown while the title picture is made. */
+    cover: Bitmap? = null,
 ) : FrameLayout(context) {
     /** Rows (top, bottom) the title may use; null = the whole height. */
     var area: Pair<Int, Int>? = null
@@ -30,7 +34,7 @@ class StartMenu(
 
     /** Shown until the title picture is ready, only the first time. */
     private val waiting = TextView(context).apply {
-        setTextColor(MUTED)
+        setTextColor(if (cover == null) MUTED else GameStyle.TEXT)
         textSize = 15f
         typeface = GameStyle.font(context)
         gravity = Gravity.CENTER
@@ -45,28 +49,43 @@ class StartMenu(
         visibility = GONE
     }
 
+    private val art = cover?.let {
+        ImageView(context).apply {
+            setImageBitmap(it)
+            scaleType = if (upright) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+            visibility = GONE
+        }
+    }
+
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
     init {
-        val middle = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            addView(name)
-            addView(waiting)
+        if (art != null) {
+            content.addView(art, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            waiting.background = GameStyle.box(context)
+            waiting.setPadding(dp(14f), dp(7f), dp(14f), dp(7f))
+        } else {
+            content.addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                addView(name)
+                addView(waiting)
+            }, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         }
-        content.addView(middle, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         // The options do not fit side by side, and less upright (a phone).
         val first = if (upright) minOf(3, options.size) else 4  // in the first row; then, upright, two in each
         val rows = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
+        // Over the art the message goes with the options, not in the middle of it.
+        if (art != null) rows.addView(waiting, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val line = List(if (upright) 1 + (options.size - first + 1) / 2 else if (options.size > first) 2 else 1) {
             // The gap is the line's: a margin on centred buttons would cut their lower edge.
             LinearLayout(context).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(4f), 0, 0)
-            }.also(rows::addView)
+            }.also { rows.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)) }
         }
         options.forEachIndexed { i, (label, _) ->
             val button = TextView(context).apply {
@@ -112,6 +131,8 @@ class StartMenu(
         waiting.text = message
         waiting.visibility = shown
         name.visibility = shown
+        art?.visibility = shown
+        if (message == null) art?.setImageDrawable(null)
     }
 
     fun move(delta: Int) {

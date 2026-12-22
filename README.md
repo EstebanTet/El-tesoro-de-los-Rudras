@@ -17,6 +17,9 @@ japonesa. La portada y los temas se generan en tu consola a partir de ella.
   los menús siguen en 4:3, con la luna y la torre de la introducción a los lados. Se puede quitar en *Imagen*.
 - **El menú del juego, siempre a la vista** en el panel y sin spoilers: el grupo con su retrato (original o retocado: se cambia al tocarlo), nombre, clase, vida, atributos, ataque, defensa y equipo; el dinero y los días pasados; los objetos y los mantras, con lo que hace cada uno.
 - **Combate** en el panel: vida de cada enemigo, su punto débil y cuáles de tus mantras le hacen más daño. Se abre solo al empezar la pelea.
+- **Se juega con el dedo o con mando**, sin botones dibujados en pantalla: tocas un sitio y el personaje va hasta allí;
+  tocas a alguien y le habla; tocas una opción, un enemigo o una letra y la elige.
+- **Las pantallas se cambian como cartas**: desliza hacia arriba por el lateral derecho para traer el panel a la pantalla del juego.
 - **Menú de combate táctil** en el panel: atacar, mantras, objetos, defender y a quién. Se puede mezclar con los botones.
 - **Usar objetos** desde el panel, sin abrir el menú del juego.
 - **Diálogos**: los últimos 200, con quién habla y dónde, por si te pierdes algo. Solo en español.
@@ -43,6 +46,8 @@ japonesa. La portada y los temas se generan en tu consola a partir de ella.
 2. Pon en una carpeta la ROM japonesa sin modificar (CRC32 `5D8CB7AC`).
 3. Para jugar traducido, añade a esa carpeta el parche `.ips` o `.bps`. Su nombre debe contener
    `rudra`. No hace falta aplicarlo.
+   Si quieres ver la carátula mientras se prepara la portada, añade también su imagen (`.jpg`, `.png` o `.webp`)
+   con el nombre `caratula`. La aplicación no la incluye.
 4. Abre la aplicación y elige esa carpeta. Encuentra el juego aunque el archivo tenga otro nombre.
    La primera vez, la portada tarda un poco en prepararse.
 
@@ -56,15 +61,27 @@ Si tenías la versión anterior, llamada Hihou, instala esta encima: conserva pa
 | R2 (mantener) | Un paso más de velocidad |
 | L3 (mantener) | Rebobinar |
 
+| Con el dedo | Acción |
+|---|---|
+| Tocar un sitio del mapa | Ir hasta allí, rodeando obstáculos |
+| Tocar a alguien, un cofre o un cartel | Acercarse y hablar o abrir |
+| Dejar el dedo en el mapa | El personaje lo sigue |
+| Tocar una opción, un enemigo o una letra | Elegirla |
+| Dejar el dedo sobre una opción | Botón Y (copiar un mantra) |
+| Deslizar dentro de un menú | Pasar de página o cambiar un valor |
+| Tocar durante un diálogo | Seguir |
+| Botón flotante ≡ | Menú del juego; dentro de uno, atrás. Mantenido: menú de pausa |
+| Deslizar por el lateral derecho | Arriba: el panel viene a la pantalla del juego. Abajo: vuelve |
+
 ## Una o dos pantallas
 
-- **Dos pantallas** (AYN Thor y similares): el juego arriba y el panel abajo.
-- **Una pantalla en vertical**: el juego arriba; debajo, el panel y los botones táctiles.
-- **Una pantalla en horizontal**: el juego a pantalla completa, sin panel.
+- **Dos pantallas** (AYN Thor y similares): el juego arriba y el panel abajo. Al deslizar se intercambian, y el juego se sigue tocando abajo.
+- **Una pantalla en vertical**: el juego arriba; debajo, el panel.
+- **Una pantalla en horizontal**: el juego a pantalla completa; el panel ocupa su lugar al deslizar por el lateral derecho.
 
 Los mapas en 16:9 funcionan con la pantalla en horizontal, tengas una o dos.
 
-Los botones táctiles desaparecen al usar un mando.
+El botón flotante se esconde al usar un mando, y su opacidad se cambia en *Imagen*.
 
 ## Qué se ha probado
 
@@ -123,7 +140,7 @@ RetroAchievements (softcore).
    with `rudra` in the file name. You don't need to apply it.
 3. Open the app and choose that folder.
 
-L2 opens the menu, holding R2 speeds up and holding L3 rewinds. It has run on a virtual
+You play by touching the picture (where to go, whom to talk to, what to choose) or with a gamepad; there is no on-screen pad. Swiping up along the right side brings the panel to the game's screen. L2 opens the menu, holding R2 speeds up and holding L3 rewinds. It has run on a virtual
 Android 13 device, not on real handhelds yet. 16:9 beyond the first areas and in
 battles is untested. License: GPLv3.
 

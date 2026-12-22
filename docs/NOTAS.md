@@ -97,6 +97,8 @@ Letras de la ROM japonesa: hiragana desde `$2A`, `$7A` es `ー`, katakana desde 
 | Objetos, equipo y mantras | Hecho (`cpp/rudra_battle.cpp`, `rudra_bag.dart`): lo que enseña el menú del juego |
 | Combate | Hecho (`cpp/rudra_battle.cpp`, `rudra_battle.dart`): vida, debilidad y mantras útiles |
 | Una pantalla | Hecha, con la portada adaptada |
+| Jugar con el dedo | Hecho (`cpp/touch_play.h`): sustituye a los botones en pantalla |
+| Cambiar las pantallas | Hecho (`CardDeal.kt`): deslizar por el lateral derecho |
 
 Hecho significa programado y con pruebas. En un Android 13 virtual (x86_64, sin aceleración) se ha
 visto: elegir la carpeta, portada, cambio de idioma, de imagen y de tema, menú de pausa, carga de un
@@ -241,11 +243,20 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   solo el grupo y la bolsa. Tarda en torno a un segundo.
 - Guardado automático: tres archivos por turnos, al cambiar de mapa si pasó un minuto o cada cuatro.
 
-### Por dónde se puede andar (sin usar todavía)
-- `$7F8400` + los tiles de la capa (`+$19` de su ficha) + bloque × 2, 16 bits. En interiores, `$0200` se entra hacia la
-  derecha, `$0100` hacia la izquierda, `$0400` hacia arriba, `$0800` hacia abajo, `$4000` puerta. En el mundo, `$0001` se pisa a pie y
-  `$8000` es una entrada. En interiores los dos bits bajos son la altura: de 1 a 2 solo se pasa por una casilla con 0.
-  Sacado de 816 pasos en tres mapas. Bastaría para mover al grupo tocando la pantalla.
+### Jugar con el dedo (`touch_play.h`)
+- Convierte toques en botones, sin tocar la RAM. Las normas de paso están en `$7F8400` + los tiles de la capa (`+$19` de su
+  ficha) + bloque × 2, 16 bits. En interiores, `$0200` se entra hacia la derecha, `$0100` hacia la izquierda, `$0400` hacia
+  arriba, `$0800` hacia abajo, `$4000` puerta; los dos bits bajos son la altura: de 1 a 2 solo se pasa por una casilla con 0.
+  En el mundo, `$0001` se pisa a pie (salvo con `$0020`) y `$8000` es una entrada.
+- Quien juega está en `$7E1200` y los demás desde `$7E1300`, 48 bytes cada uno: `+$00` el siguiente (0, el último), `+$0B` bit 6
+  si se choca con él (gente, cofres, estanterías), `+$0C` columna y `+$0E` fila en 1/256 de bloque.
+- Un paso dura 16 fotogramas, 8 corriendo (B). El juego lee el mando justo al acabar cada paso, así que la ruta se calcula
+  desde el bloque en el que se está entrando.
+- Los cursores se reconocen por sus sprites: la mano son los caracteres 176 y 192 (al revés cuando señala a un enemigo), el
+  marco de los teclados el 184, y las flechas de página el 186 y el 202. La mano se lleva paso a paso hacia el dedo; si un
+  paso no acerca, se deshace. En combate parpadea: se recuerda 14 fotogramas.
+- Kotlin: `GamePicture` (imagen, toques y botón flotante), `EdgeSwipe` (deslizar por el lateral) y `CardDeal` (la baraja).
+  Con dos pantallas, `BottomScreenController.raise` lleva el panel a la ventana del juego y pone el juego en la de abajo.
 
 ### Aspecto
 Los menús imitan las ventanas del juego con código propio (`GameStyle.kt`, `GameWindow` en `app_theme.dart`).

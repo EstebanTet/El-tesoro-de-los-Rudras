@@ -7,6 +7,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.view.Display
+import android.view.View
 import android.view.ViewGroup
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngine
@@ -45,6 +46,48 @@ object BottomScreenController {
     /** True while the engine runs for a panel inside the emulator (one
      *  screen, upright): the Dart side scales the panel to fit. */
     private var engineInline = false
+
+    // ---- the two screens change places (CardDeal) ----
+
+    /** The panel while it is in the game's window, and the box there. */
+    private var raised: Pair<BottomScreenView, ViewGroup>? = null
+    private var onLost: (() -> Unit)? = null
+
+    /** The lower window's content; null with one screen. */
+    val table: SwipeFrame? get() = presentation?.table
+
+    /** Whether the panel has something to show, wherever it is. */
+    val panelReady: Boolean get() = (raised?.first?.ready ?: presentation?.ready) != false
+
+    /** Moves the panel to [box] and gives its place to [game]. [lost]: the lower window has closed. */
+    fun raise(box: ViewGroup, game: View, lost: () -> Unit): Boolean {
+        val window = presentation ?: return false
+        val table = window.table ?: return false
+        val eng = engine ?: return false
+        if (raised != null) return false
+        window.setFocusable(false)
+        window.showPanel(false)
+        table.addView(game, 0, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        raised = BottomScreenView(box.context).also { it.putIn(box, eng) } to box
+        onLost = lost
+        return true
+    }
+
+    /** Puts the panel back in its window, instead of [game]. */
+    fun lower(game: View) {
+        takeRaised()
+        presentation?.table?.removeView(game)
+        presentation?.showPanel(true)
+    }
+
+    private fun takeRaised(): Boolean {
+        val (view, box) = raised ?: return false
+        raised = null
+        onLost = null
+        view.detach()
+        box.removeView(view.root)
+        return true
+    }
 
     /** Latest AppConfig JSON from Dart (entry-point arg for a new engine). */
     var lastConfig: String = "{}"
@@ -186,8 +229,7 @@ object BottomScreenController {
     }
 
     /**
-     * One screen, upright: shows the panel in [container], a view of the
-     * emulator's layout under the game.
+     * One screen: shows the panel in [container], a view of the emulator's layout.
      */
     fun showInline(container: ViewGroup) {
         if (presentation != null) hide()
@@ -259,7 +301,7 @@ object BottomScreenController {
                 "setFocusable" -> {
                     // A text field on the panel needs the keyboard (see BottomWindow.setFocusable).
                     val on = call.arguments as? Boolean ?: false
-                    main.post { presentation?.setFocusable(on) }
+                    main.post { if (raised == null) presentation?.setFocusable(on) }
                     result.success(null)
                 }
                 "hideSelf" -> {
@@ -288,6 +330,8 @@ object BottomScreenController {
     }
 
     private fun destroyEngine() {
+        val lost = onLost
+        if (takeRaised()) lost?.invoke()
         bottomChannel = null
         engine?.destroy()
         engine = null

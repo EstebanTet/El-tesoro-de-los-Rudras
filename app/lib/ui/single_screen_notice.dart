@@ -48,14 +48,14 @@ class SingleScreenNotice extends StatelessWidget {
     actionsOverflowButtonSpacing: 8,
     actions: [
       OutlinedButton.icon(
-        onPressed: () => Get.back(result: PhoneLayout.landscape),
-        icon: const Icon(Icons.stay_current_landscape_rounded),
-        label: Text('phone_layout_landscape'.tr),
-      ),
-      FilledButton.icon(
         onPressed: () => Get.back(result: PhoneLayout.portrait),
         icon: const Icon(Icons.stay_current_portrait_rounded),
         label: Text('phone_layout_portrait'.tr),
+      ),
+      FilledButton.icon(
+        onPressed: () => Get.back(result: PhoneLayout.landscape),
+        icon: const Icon(Icons.stay_current_landscape_rounded),
+        label: Text('phone_layout_landscape'.tr),
       ),
     ],
   );

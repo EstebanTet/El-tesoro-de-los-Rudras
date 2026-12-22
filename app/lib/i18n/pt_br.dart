@@ -17,19 +17,19 @@ const Map<String, String> ptBR = {
   'show_bottom': 'Mostrar tela de baixo',
   'hide_bottom': 'Ocultar tela de baixo',
   'no_secondary_display': 'Nenhuma tela secundária encontrada',
-  'bottom_phone': "Este celular tem uma só tela. Na vertical, o painel do jogo aparece embaixo do jogo, entre ele e o controle na tela.",
+  'bottom_phone': "Este celular tem uma só tela. Na vertical, o painel do jogo fica embaixo do jogo; na horizontal, deslize para cima pela lateral direita para vê-lo e para baixo para voltar.",
   'bottom_phone_panel': "Mostrar o painel do jogo",
-  'bottom_phone_panel_desc': "Na vertical, embaixo do jogo. Desligado: o jogo e o controle usam o espaço.",
-  'bottom_phone_panel_sideways': "Só na vertical (Configurações → Geral → Modo no celular).",
+  'bottom_phone_panel_desc': "Embaixo do jogo.",
+  'bottom_phone_panel_sideways': "Deslize para cima pela lateral direita para vê-lo; para baixo, o jogo volta.",
   'single_screen_title': 'Uma só tela',
-  'single_screen_body': "Foi feito para portáteis com duas telas, mas também funciona em um celular. Como você quer jogar?\n\nVertical: o jogo em cima e, embaixo, o painel dele (mapa, itens…) e o controle na tela, como um portátil de duas telas.\nHorizontal: o jogo ocupa a tela com o controle nas laterais, sem painel.\n\nO controle na tela aparece quando não há um controle conectado. Você pode mudar isso depois em Configurações → Geral.",
+  'single_screen_body': "Foi feito para portáteis com duas telas, mas também funciona em um celular. Como você quer jogar?\n\nVertical: o jogo em cima e o painel dele (mapa, itens…) embaixo, como um portátil de duas telas.\nHorizontal: o jogo ocupa a tela; deslize para cima pela lateral direita para ver o painel e para baixo para voltar.\n\nJoga-se tocando na imagem ou com um controle. Você pode mudar isso depois em Configurações → Geral.",
   'phone_layout': "Modo no celular",
   'phone_layout_portrait': "Vertical",
   'phone_layout_landscape': "Horizontal",
   'phone_layout_desc': "Para celulares com uma só tela: como o jogo aparece.",
   'phone_layout_dual': "Este aparelho tem duas telas: o jogo vai na tela de cima e o painel dele na de baixo. Esta opção é só para celulares com uma só tela.",
-  'phone_layout_portrait_desc': "O jogo em cima; embaixo o painel dele e o controle na tela.",
-  'phone_layout_landscape_desc': "O jogo ocupa a tela na horizontal; o controle nas laterais, sem painel.",
+  'phone_layout_portrait_desc': "O jogo em cima e o painel dele embaixo.",
+  'phone_layout_landscape_desc': "O jogo ocupa a tela na horizontal; o painel vem deslizando para cima pela lateral direita.",
   'panel_display': 'Tela do painel',
   'panel_display_help': 'O jogo vai em outra tela. Se o painel aparecer na tela do jogo, escolha a outra tela aqui.',
   'panel_display_auto': 'Automática (a tela que não é a principal)',
@@ -191,22 +191,13 @@ const Map<String, String> ptBR = {
   'controls_open': 'Configurar controles',
   'controls_help':
       'Aperte os botões do seu console: eles acendem no controle. Toque em um botão do controle para trocar qual botão físico o aciona.',
-  'touch_layout':
-      'Ajustar posição',
-  'touch_layout_desc': "Celular na vertical: mova o jogo e os controles de toque para onde ficar melhor. Os controles podem ficar sobre o jogo.",
-  'touch_layout_custom':
-      'Posição personalizada',
-  'touch_layout_hint':
-      'Arraste o jogo ou os controles para cima ou para baixo. Os controles podem ficar sobre o jogo.',
-  'touch_layout_restore':
-      'Restaurar',
+  'touch_play': "Jogar com o dedo",
+  'touch_play_desc': "• Mapa: toque em um lugar para ir até lá, ou em alguém (baús e placas também) para chegar perto e falar. Deixe o dedo na tela e ele é seguido.\n• Menus, lojas, combate e teclados: toque no que quer escolher. Segure para o botão Y (copiar um mantra). Deslize para mudar de página ou de valor.\n• Diálogos: toque para continuar.\n• Botão flutuante: abre o menu do jogo, ou volta dentro dele. Segure para o menu de pausa (salvar, velocidade…).\n• Lateral direita: deslize para cima para trazer o painel à tela do jogo, e para baixo para devolvê-lo.\n\nO controle funciona como sempre; ao usá-lo, o botão flutuante se esconde.",
+  'emu_button_opacity': 'Opacidade do botão ≡',
+  'emu_touch_hint': "Toque aonde quer ir, com quem falar ou o que escolher. O botão ≡ abre o menu do jogo; segure para o de pausa. Deslize para cima pela lateral direita para trazer o painel.",
   'emu_back_again':
       'Faça mais uma vez para sair',
-  'touch_diagonals': 'Diagonais no direcional',
-  'touch_diagonals_desc':
-      'Só nos controles de toque (sem um controle conectado): setas entre as direções do direcional, e diagonais mais fáceis de acertar, para movimentos rápidos como baixo, baixo-frente, frente em jogos de luta.',
-  'controls_help_no_gamepad':
-      'Conecte um controle ou um teclado (USB ou Bluetooth) para reatribuir os botões. Os controles de toque na tela não podem ser reatribuídos.',
+  'controls_help_no_gamepad': "Conecte um controle ou um teclado (USB ou Bluetooth) para reatribuir os botões. Sem ele, joga-se tocando na imagem.",
   'controls_press_for':
       'Aperte o botão que você quer para @button…  (toque de novo para cancelar)',
   'controls_last_key_label': "Último botão pressionado",
@@ -363,6 +354,6 @@ const Map<String, String> ptBR = {
   'about_authors': "zhelon - TuGordoBello (Sebappz), com Helder Reis (btd1337)\ngithub.com/zhelon/DSnes",
   'about_version': "Versão @version",
   'home_searching': "Procurando o jogo…",
-  'home_welcome': "Escolha a pasta onde está a sua ROM de Rudra no Hihou (.sfc, .smc ou .zip). Para jogar traduzido, coloque lá também o patch .ips ou .bps, com “rudra” no nome: não precisa aplicá-lo.",
+  'home_welcome': "Escolha a pasta onde está a sua ROM de Rudra no Hihou (.sfc, .smc ou .zip). Para jogar traduzido, coloque lá também o patch .ips ou .bps, com “rudra” no nome: não precisa aplicá-lo. Para ver a capa enquanto a tela de título é preparada, coloque a imagem dela com o nome \"cover\".",
   'home_not_found': "Rudra no Hihou não está nessa pasta. Procure um arquivo .sfc, .smc ou .zip com o jogo e escolha a pasta onde ele está.",
 };

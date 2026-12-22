@@ -7,7 +7,6 @@ import 'bottom/bottom_main.dart';
 import 'controls/controls_page.dart';
 import 'controls/controls_service.dart';
 import 'controls/controls_shortcuts.dart';
-import 'controls/touch_layout_page.dart';
 import 'core/display_bridge.dart';
 import 'core/settings_service.dart';
 import 'i18n/app_translations.dart';
@@ -59,10 +58,6 @@ Future<void> main() async {
           name: '/settings', page: () => const SettingsPage(), binding: SettingsBinding()),
       GetPage(
           name: '/controls', page: () => const ControlsPage(), binding: ControlsBinding()),
-      GetPage(
-          name: '/controls/layout',
-          page: () => const TouchLayoutPage(),
-          binding: TouchLayoutBinding()),
     ],
   ));
 

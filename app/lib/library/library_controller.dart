@@ -139,7 +139,7 @@ class LibraryController extends GetxController {
     'emu_menu_speed', 'emu_menu_cheats', 'emu_cheats_hint',
     'emu_menu_language', 'emu_language_hint',
     'emu_start_play', 'emu_start_settings', 'emu_start_heading', 'emu_start_waiting',
-    'emu_music_note',
+    'emu_music_note', 'emu_touch_hint', 'emu_button_opacity',
     'emu_menu_picture', 'emu_picture_hint', 'emu_picture_none', 'emu_picture_wide', 'emu_picture_square', 'emu_picture_light', 'emu_picture_pixel',
     'emu_picture_crt', 'emu_picture_smooth', 'emu_picture_lcd', 'emu_picture_own',
     'ra_warn_offline', 'ra_warn_rom', 'ra_warn_server',
@@ -149,8 +149,8 @@ class LibraryController extends GetxController {
   Future<String?> playInternal(GameEntry g) async {
     if (launching.value) return null;
     launching.value = true;
-    // One screen (a phone): the layout chosen for it, and in portrait the
-    // game's panel under the game.
+    // One screen (a phone): the layout chosen for it, with the game's panel
+    // under the game (portrait) or in its place (landscape).
     final single = display.displays.isNotEmpty && !display.hasSecondaryDisplay;
     final layout = single ? config.phoneLayout : null;
     try {
@@ -159,13 +159,10 @@ class LibraryController extends GetxController {
         errorText: 'emu_load_failed'.tr,
         showBottom: config.autoShowBottom && display.hasSecondaryDisplay,
         phoneLayout: layout?.name,
-        inlinePanel: layout == PhoneLayout.portrait && config.autoShowBottom,
+        inlinePanel: single && config.autoShowBottom,
         config: config.encode(),
         texts: {for (final k in emuMenuKeys) k: k.tr},
         fastForwardVolume: config.fastForwardSound.volume,
-        touchDiagonals: config.touchDiagonals,
-        gameTop: config.portraitGameTop,
-        padTop: config.portraitPadTop,
         shader: config.shaderEnabled ? config.shaderId : null,
         shaderBottom: config.shaderBottom,
         keys: Get.isRegistered<ControlsService>()

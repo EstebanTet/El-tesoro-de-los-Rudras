@@ -79,9 +79,6 @@ class LibraryBridge {
     String? phoneLayout,
     bool inlinePanel = false,
     int fastForwardVolume = 100,
-    bool touchDiagonals = true,
-    double? gameTop,
-    double? padTop,
     String? shader,
     bool shaderBottom = true,
   }) =>
@@ -96,9 +93,6 @@ class LibraryBridge {
         'phoneLayout': phoneLayout,
         'inlinePanel': inlinePanel,
         'fastForwardVolume': fastForwardVolume,
-        'touchDiagonals': touchDiagonals,
-        'gameTop': gameTop ?? -1.0,
-        'padTop': padTop ?? -1.0,
         'shader': shader,
         'shaderBottom': shaderBottom,
       });

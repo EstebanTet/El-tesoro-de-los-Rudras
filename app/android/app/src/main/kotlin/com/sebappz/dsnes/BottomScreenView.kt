@@ -57,7 +57,15 @@ class BottomScreenView(private val context: Context) {
         }
     } ?: flutter
 
-    fun attach(engine: FlutterEngine) {
+    /** Whether it has drawn something. */
+    val ready: Boolean get() = image != null || flutter.hasRenderedFirstFrame()
+
+    fun putIn(box: ViewGroup, engine: FlutterEngine) {
+        box.addView(root, 0, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        attach(engine)
+    }
+
+    private fun attach(engine: FlutterEngine) {
         this.engine = engine
         flutter.attachToFlutterEngine(engine)
         // No activity drives this engine's lifecycle: tell it to render.

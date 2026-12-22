@@ -13,14 +13,11 @@ class AppConfig {
     this.romFolderLabel,
     this.autoShowBottom = true,
     this.panelDisplayId = autoPanelDisplay,
-    this.phoneLayout = PhoneLayout.portrait,
+    this.phoneLayout = PhoneLayout.landscape,
     this.fastForwardSound = FastForwardSound.low,
-    this.touchDiagonals = true,
     this.shaderEnabled = false,
     this.shaderId,
     this.shaderBottom = false,
-    this.portraitGameTop,
-    this.portraitPadTop,
     this.raUser,
     this.raApiKey,
   });
@@ -32,16 +29,6 @@ class AppConfig {
 
   /// Light colours instead of the default dark ones (AMOLED).
   final bool lightTheme;
-
-  /// On-screen D-pad: arrows between the directions, and wider diagonals
-  /// (for motions like down, down-forward, forward in fighting games).
-  final bool touchDiagonals;
-
-  /// Phone held upright, built-in emulator: tops of the picture and of the
-  /// on-screen pad as fractions of the screen height, set in Settings →
-  /// Controls → Adjust position. null: the default layout.
-  final double? portraitGameTop;
-  final double? portraitPadTop;
 
   final DisplayMode displayMode;
 
@@ -97,13 +84,10 @@ class AppConfig {
     int? pollHz,
     String? localeTag,
     bool? lightTheme,
-    bool? touchDiagonals,
     bool? shaderEnabled,
     String? shaderId,
     bool clearShaderId = false,
     bool? shaderBottom,
-    double? portraitGameTop,
-    double? portraitPadTop,
     DisplayMode? displayMode,
     String? romTreeUri,
     String? romFolderLabel,
@@ -116,12 +100,9 @@ class AppConfig {
         pollHz: pollHz ?? this.pollHz,
         localeTag: localeTag ?? this.localeTag,
         lightTheme: lightTheme ?? this.lightTheme,
-        touchDiagonals: touchDiagonals ?? this.touchDiagonals,
         shaderEnabled: shaderEnabled ?? this.shaderEnabled,
         shaderId: clearShaderId ? null : shaderId ?? this.shaderId,
         shaderBottom: shaderBottom ?? this.shaderBottom,
-        portraitGameTop: portraitGameTop ?? this.portraitGameTop,
-        portraitPadTop: portraitPadTop ?? this.portraitPadTop,
         displayMode: displayMode ?? this.displayMode,
         romTreeUri: romTreeUri ?? this.romTreeUri,
         romFolderLabel: romFolderLabel ?? this.romFolderLabel,
@@ -152,20 +133,13 @@ class AppConfig {
         'romFolderLabel': label,
       });
 
-  /// Back to the default upright layout (picture and pad).
-  AppConfig withDefaultPortraitLayout() =>
-      AppConfig.fromJson({...toJson(), 'portraitGameTop': null, 'portraitPadTop': null});
-
   Map<String, dynamic> toJson() => {
         'pollHz': pollHz,
         'locale': localeTag,
         'lightTheme': lightTheme,
-        'touchDiagonals': touchDiagonals,
         'shaderEnabled': shaderEnabled,
         'shaderId': shaderId,
         'shaderBottom': shaderBottom,
-        'portraitGameTop': portraitGameTop,
-        'portraitPadTop': portraitPadTop,
         'displayMode': displayMode.name,
         'romTreeUri': romTreeUri,
         'romFolderLabel': romFolderLabel,
@@ -177,12 +151,6 @@ class AppConfig {
         'raApiKey': raApiKey,
       };
 
-  /// A stored fraction of the screen height, or null if missing or bad.
-  static double? _fraction(Object? v) {
-    final d = (v as num?)?.toDouble();
-    return d == null || d.isNaN || d < 0 || d > 1 ? null : d;
-  }
-
   factory AppConfig.fromJson(Map<String, dynamic> j) {
     const d = AppConfig();
     return AppConfig(
@@ -190,12 +158,9 @@ class AppConfig {
           .clamp(minPollHz, maxPollHz),
       localeTag: j['locale'] as String? ?? d.localeTag,
       lightTheme: j['lightTheme'] as bool? ?? d.lightTheme,
-      touchDiagonals: j['touchDiagonals'] as bool? ?? d.touchDiagonals,
       shaderEnabled: j['shaderEnabled'] as bool? ?? d.shaderEnabled,
       shaderId: j['shaderId'] as String?,
       shaderBottom: j['shaderBottom'] as bool? ?? d.shaderBottom,
-      portraitGameTop: _fraction(j['portraitGameTop']),
-      portraitPadTop: _fraction(j['portraitPadTop']),
       displayMode: DisplayMode.values.firstWhere(
           (m) => m.name == j['displayMode'],
           orElse: () => d.displayMode),
@@ -249,12 +214,12 @@ enum DisplayMode {
 
 /// Phones with one screen: how the built-in emulator lays out a game.
 enum PhoneLayout {
-  /// Upright: the game on top, the game's panel and the on-screen
-  /// controller below it, like a dual-screen handheld on one screen.
+  /// Upright: the game on top and its panel below, like a dual-screen
+  /// handheld on one screen.
   portrait,
 
-  /// Sideways: the game fills the screen, the on-screen controller on its
-  /// sides, no panel.
+  /// Sideways: the game fills the screen, and its panel takes the place of
+  /// the game with a swipe along the right side.
   landscape,
 }
 

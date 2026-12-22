@@ -47,6 +47,7 @@
 #include "rudra_stage.h"
 #include "use_item.h"
 #include "side_frame.h"
+#include "touch_play.h"
 #include "target-libretro/libretro.h"
 #ifdef DSNES_SHADERS
 #include "shaders/shader_output.h"
@@ -209,6 +210,46 @@ int g_journalVersion = 0;
 std::vector<uint32_t> g_areaPicture;
 int g_areaInfo[6] = {0, 0, 0, -1, -1, 1};
 
+// The finger on the picture. What Kotlin sends waits here for the emulation thread.
+extern "C" void dsnes_touch_view(rudra::TouchView* v);
+struct TouchEvent { int what; float x, y; };  // 0 down, 1 move, 2 up, 3 the menu button, 4 forget it
+std::mutex g_touchMutex;
+std::vector<TouchEvent> g_touchEvents;    // by g_touchMutex
+rudra::TouchPlay g_touch;                 // emulation thread only
+uint32_t g_touchButtons = 0;
+int g_touchFrames = 0;                    // frames it still has to be asked
+
+// The part of the finger in this frame.
+void playTouch(bool fighting) {
+  g_touchButtons = 0;
+  std::vector<TouchEvent> events;
+  {
+    std::lock_guard<std::mutex> lock(g_touchMutex);
+    events.swap(g_touchEvents);
+  }
+  if (g_buttons.load(std::memory_order_relaxed)) {  // whoever holds a pad plays with it
+    g_touch.drop();
+    g_touchFrames = 0;
+    return;
+  }
+  for (const auto& e : events) {
+    const int w = std::max(256, g_frameW.load()), h = std::max(224, g_frameH.load());
+    const int wide = w == 512 ? 256 : w;  // hires: two points for each
+    const int x = (int)(e.x * wide) - (wide - 256) / 2, y = (int)(e.y * h) - (h - 224) / 2;
+    if (e.what == 0) g_touch.down(x, y);
+    if (e.what == 1) g_touch.move(x, y);
+    if (e.what == 2) g_touch.up();
+    if (e.what == 3) g_touch.menu();
+    if (e.what == 4) g_touch.drop();
+    g_touchFrames = 60 * 60;
+  }
+  if (g_touchFrames <= 0) return;
+  --g_touchFrames;
+  static rudra::TouchView view;
+  dsnes_touch_view(&view);
+  g_touchButtons = g_touch.step(view, dsnes_wram(), fighting);
+}
+
 void saveBattery();
 
 int g_journalShown = -1;                  // version published; emulation thread only
@@ -217,7 +258,7 @@ bool saveState(const std::string& path);
 
 // Before each frame: the counts of things and who plays the battle.
 void beforeGameFrame() {
-  g_handButtons = 0;
+  g_handButtons = g_touchButtons = 0;
   if (g_mapPath.empty()) return;
   uint8_t* w = dsnes_wram_mut();
   const int party = dsnes_rudra_members();
@@ -229,8 +270,9 @@ void beforeGameFrame() {
   }
   const bool fighting = party && dsnes_rudra_fighting();
   if (fighting) g_fought = true;
+  playTouch(fighting);
   if (!fighting && !g_fought) return;
-  if (g_buttons.load(std::memory_order_relaxed)) return g_hands.drop();  // the player's go first
+  if (g_buttons.load(std::memory_order_relaxed) || g_touchButtons) return g_hands.drop();  // the player's go first
   const rudra::BattleMoment now = rudra::battleMoment(w, fighting, party);
   if (ask[0] == 1 && now.phase == ask[1]) g_hands.choose(ask[1], ask[2], ask[3]);
   if (ask[0] == 2 && now.phase > 1) g_hands.back();
@@ -688,6 +730,7 @@ bool loadState(const std::string& path) {
   std::fclose(f);
   if (buf.empty() || !retro_unserialize(buf.data(), buf.size())) return false;
   g_worldLost = true;
+  g_touch.drop();
   loadAchievementProgress(path);
   return true;
 }
@@ -1182,7 +1225,7 @@ void inputPoll() {}
 
 int16_t inputState(unsigned port, unsigned device, unsigned, unsigned id) {
   if (port != 0) return 0;
-  const uint32_t b = g_stageInput ? g_stageButtons : g_buttons.load(std::memory_order_relaxed) | g_handButtons;
+  const uint32_t b = g_stageInput ? g_stageButtons : g_buttons.load(std::memory_order_relaxed) | g_handButtons | g_touchButtons;
   if (device == RETRO_DEVICE_JOYPAD) {
     if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)(b & 0xffff);
     return id < 16 && (b & (1u << id)) ? 1 : 0;
@@ -1233,6 +1276,7 @@ void emuThread(std::string romPath) {
   g_reserve.open(beside(".reserve"));
   g_journalShown = -1;
   g_hands.drop();
+  g_touch.drop();
   g_fought = false;
   g_lastPicture.clear();
   g_mapWait = 0;
@@ -1527,6 +1571,14 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetFastForwardVolume(JNIEnv*, jcla
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeSetButtons(JNIEnv*, jclass, jint mask) {
   g_buttons = (uint32_t)mask;
+}
+
+// A finger on the picture, from 0 to 1 across all of it: see TouchEvent.
+JNIEXPORT void JNICALL
+Java_com_sebappz_dsnes_EmulatorActivity_nativeTouch(JNIEnv*, jclass, jint what, jfloat x, jfloat y) {
+  std::lock_guard<std::mutex> lock(g_touchMutex);
+  if (what == 1 && !g_touchEvents.empty() && g_touchEvents.back().what == 1) g_touchEvents.pop_back();
+  if (g_touchEvents.size() < 64) g_touchEvents.push_back({what, x, y});
 }
 
 JNIEXPORT jboolean JNICALL

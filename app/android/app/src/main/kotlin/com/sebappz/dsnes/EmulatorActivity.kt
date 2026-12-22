@@ -1,18 +1,19 @@
 package com.sebappz.dsnes
 
+import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Build
-import android.view.Gravity
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.SurfaceHolder
-import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -32,8 +33,11 @@ import java.util.zip.CRC32
  * as a Presentation owned by this activity unless the overlay service already
  * shows it; its engine reads work RAM through [EmuNative]. Hold SELECT + START
  * to leave at once.
+ *
+ * It is played with a finger on the picture ([GamePicture]) or with a gamepad. A swipe along
+ * the right side makes the game and its panel change places ([changeScreens]).
  */
-class EmulatorActivity : Activity(), SurfaceHolder.Callback {
+class EmulatorActivity : Activity() {
 
     companion object {
         internal var running: EmulatorActivity? = null
@@ -70,14 +74,9 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         /** Volume in percent while fast-forwarding (Settings → Emulator):
          *  100 normal, 30 low, 0 silent. */
         const val EXTRA_FF_VOLUME = "fastForwardVolume"
-        const val EXTRA_TOUCH_DIAGONALS = "touchDiagonals"
-
-        /** Upright: picture and pad tops as fractions of the height (-1: default). */
-        const val EXTRA_GAME_TOP = "gameTop"
         const val BACK_EXIT_WINDOW_MS = 2000L
-        const val EXTRA_PAD_TOP = "padTop"
 
-        /** Portrait: show the game's panel under the game. */
+        /** One screen: there is a panel, under the game upright and in its place on its side. */
         const val EXTRA_INLINE_PANEL = "inlinePanel"
         /** Path of a Slang preset (.slangp) for the top screen; absent = no shader. */
         const val EXTRA_SHADER = "shader"
@@ -128,6 +127,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         @JvmStatic private external fun nativePause(paused: Boolean)
         @JvmStatic private external fun nativeSetSurface(surface: android.view.Surface?)
         @JvmStatic private external fun nativeSetButtons(mask: Int)
+        /** A finger on the picture: see [GamePicture]. */
+        @JvmStatic private external fun nativeTouch(what: Int, x: Float, y: Float)
         /** Frames per shown frame: 1 to 3. */
         @JvmStatic private external fun nativeSetSpeed(speed: Int)
         @JvmStatic private external fun nativeSetRewind(on: Boolean)
@@ -145,6 +146,9 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         private const val MAX_SPEED = 3
         private const val REQUEST_EXPORT_SAVE = 4301
         private const val REQUEST_IMPORT_SAVE = 4302
+        private const val HINT_PREFS = "hints"
+        private const val HINT_TOUCH = "touch"
+        private const val HINT_MS = 14000L
         private const val CHEAT_PREFS = "cheats"
         private const val CHEATS_ON = "rudra"
         @JvmStatic private external fun nativeSetFastForwardVolume(percent: Int)
@@ -161,7 +165,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
     private val main = Handler(Looper.getMainLooper())
     private var unlockBanner: RaUnlockBanner? = null
-    private lateinit var surface: SurfaceView
+    private lateinit var picture: GamePicture
     private lateinit var menu: EmulatorMenu
     private var keyBits = 0
 
@@ -169,24 +173,109 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     private var frameBaseW = 256
     private var root: ViewGroup? = null
 
-    /** On-screen controller, shown while no gamepad is connected. */
-    private lateinit var touch: TouchControls
-    private var touchBits = 0
-    private var touchFast = false
-
-    /** One screen, upright: game on top, then the panel, then the pad. */
+    /** One screen, upright: game on top, then the panel. */
     private var portrait = false
     private var inlinePanel = false
     private lateinit var panelBox: FrameLayout
 
+    /** The game's picture in the lower window, while the two screens have changed places. */
+    private var below: GamePicture? = null
+    private val playing get() = below ?: picture
+
+    /** The panel is where the game was. */
+    private var raised = false
+    private var deal: CardDeal? = null
+    private var dealing = false
+    private var lastGame: Bitmap? = null
+    private var lastPanel: Bitmap? = null
+
     /** Upright layout of a [w] x [h] window: see [PortraitLayout]. */
-    private fun portraitLayout(w: Int, h: Int, v: View) = PortraitLayout.of(
-        w, h, cutoutTop(v),
-        padShown = touch.visibility == View.VISIBLE,
-        panel = inlinePanel,
-        gameTop = intent.getFloatExtra(EXTRA_GAME_TOP, -1f),
-        padTop = intent.getFloatExtra(EXTRA_PAD_TOP, -1f),
-    )
+    private fun portraitLayout(w: Int, h: Int, v: View) = PortraitLayout.of(w, h, cutoutTop(v), panel = inlinePanel)
+
+    private fun newPicture(context: Context) = GamePicture(context, ::nativeTouch) { openMenu() }.also { p ->
+        p.baseWidth = frameBaseW
+        p.buttonOpacity = PictureMode(this).buttonOpacity
+        p.surface.holder.addCallback(object : SurfaceHolder.Callback {
+            override fun surfaceCreated(holder: SurfaceHolder) {
+                if (playing === p) nativeSetSurface(holder.surface)
+            }
+            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = surfaceCreated(holder)
+            override fun surfaceDestroyed(holder: SurfaceHolder) {
+                if (playing === p) nativeSetSurface(null)
+            }
+        })
+    }
+
+    /**
+     * The panel comes to the game's screen, dealt like a card, or goes back. With two screens
+     * the game goes to the other one, and is still played there.
+     */
+    private fun changeScreens(up: Boolean): Boolean {
+        val table = BottomScreenController.table
+        if (dealing || up == raised || start != null || menu.isOpen || (!inlinePanel && table == null)) return false
+        dealing = true
+        nativeTouch(GamePicture.FORGET, 0f, 0f)
+        CardDeal.shoot(playing) { game ->
+            CardDeal.shoot(if (raised || inlinePanel) panelBox else table) { panel ->
+                if (!isFinishing) dealCards(up, game ?: lastGame, panel ?: lastPanel)
+            }
+        }
+        return true
+    }
+
+    private fun dealCards(up: Boolean, game: Bitmap?, panel: Bitmap?) {
+        lastGame = game
+        lastPanel = panel
+        val table = BottomScreenController.table
+        val here = CardDeal(this, if (up) game else panel, if (up) panel else game, up)
+        val there = table?.let { CardDeal(it.context, if (up) panel else game, if (up) game else panel, up) }
+        deal = here
+        val fill = { FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) }
+        root?.addView(here, fill())
+        if (there != null) table.addView(there, fill())
+        // Under the cards, once they cover it all.
+        here.post {
+            placeScreens(up)
+            val ready = { BottomScreenController.panelReady }
+            there?.run { there.leave(ready) {} }
+            here.run {
+                here.leave(ready) {
+                    deal = null
+                    dealing = false
+                }
+            }
+        }
+    }
+
+    private fun placeScreens(up: Boolean) {
+        if (inlinePanel) {
+            raised = up
+            CardDeal.show(picture, !up)
+            CardDeal.show(panelBox, up || portrait)
+        } else if (up) {
+            val table = BottomScreenController.table ?: return
+            nativeSetSurface(null)
+            val game = newPicture(table.context).also { it.begin() }
+            below = game
+            panelBox.visibility = View.VISIBLE
+            CardDeal.show(picture, false)
+            raised = BottomScreenController.raise(panelBox, game, ::pictureBack)
+            if (!raised) pictureBack()
+        } else {
+            nativeSetSurface(null)
+            val game = below
+            pictureBack()
+            game?.let(BottomScreenController::lower)
+        }
+        root?.requestLayout()
+    }
+
+    private fun pictureBack() {
+        below = null
+        raised = false
+        panelBox.visibility = View.GONE
+        CardDeal.show(picture, true)
+    }
 
     /** Time of the first back gesture; a second one within 2 s exits. */
     private var lastBack = 0L
@@ -213,6 +302,26 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     /** The title screen's options; null once the game has started. */
     private var start: StartMenu? = null
     private lateinit var musicNote: TextView
+    private lateinit var hint: TextView
+
+    private fun note(message: String) = TextView(this).apply {
+        text = message
+        setTextColor(Color.WHITE)
+        background = GameStyle.box(context)
+        typeface = GameStyle.font(context)
+        textSize = 15f
+        setPadding(28, 14, 28, 14)
+        visibility = View.GONE
+    }
+
+    /** How to play with a finger, the first time only. */
+    private fun showHint() {
+        val seen = getSharedPreferences(HINT_PREFS, MODE_PRIVATE)
+        if (seen.getBoolean(HINT_TOUCH, false)) return
+        seen.edit().putBoolean(HINT_TOUCH, true).apply()
+        hint.visibility = View.VISIBLE
+        main.postDelayed({ hint.visibility = View.GONE }, HINT_MS)
+    }
     private var cheats: List<Cheat> = emptyList()
     private val cheatsOn = mutableSetOf<String>()
     private var r2Key = false
@@ -220,7 +329,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     private var speed = 1
 
     private fun updateFast() {
-        val held = (r2Key || r2Axis || touchFast) && !menu.isOpen
+        val held = (r2Key || r2Axis) && !menu.isOpen
         val next = if (held) minOf(fixedSpeed + 1, MAX_SPEED) else fixedSpeed
         if (next != speed) {
             speed = next
@@ -296,9 +405,23 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                     MenuListPage.Item(text("emu_picture_square", "Screen: original 4:3"), !PictureMode(this).wideMaps),
                     MenuListPage.Item(text("emu_picture_wide", "Screen: maps in 16:9"), PictureMode(this).wideMaps),
                 )) +
+                    MenuListPage.Item("${text("emu_button_opacity", "Opacity of the ≡ button")}: ${PictureMode(this).buttonOpacity} %", null) +
                     modes.map { MenuListPage.Item(pictureLabel(it), it.id == pictureId) }
             },
-        ) { i -> if (i < wide) setWideMaps(i == 1) else setPicture(modes[i - wide].id) }
+        ) { i ->
+            when {
+                i < wide -> setWideMaps(i == 1)
+                i == wide -> nextButtonOpacity()
+                else -> setPicture(modes[i - wide - 1].id)
+            }
+        }
+    }
+
+    private fun nextButtonOpacity() {
+        val mode = PictureMode(this)
+        mode.buttonOpacity = PictureMode.OPACITIES.let { it[(it.indexOf(mode.buttonOpacity) + 1) % it.size] }
+        picture.buttonOpacity = mode.buttonOpacity
+        below?.buttonOpacity = mode.buttonOpacity
     }
 
     private fun setWideMaps(on: Boolean) {
@@ -309,8 +432,13 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     private fun applyWideMaps() {
         val on = isRudra && !portrait && PictureMode(this).wideMaps
         nativeSetWideMaps(on)
-        frameBaseW = if (on) WIDE_WIDTH else 256
-        root?.requestLayout()
+        setBaseWidth(if (on) WIDE_WIDTH else 256)
+    }
+
+    private fun setBaseWidth(width: Int) {
+        frameBaseW = width
+        picture.baseWidth = width
+        below?.baseWidth = width
     }
 
     private fun pictureLabel(mode: ShaderStore.Companion.Mode): String {
@@ -337,6 +465,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         ShaderNative.setPreset(path)
         // Between a shader and none, another renderer draws the window: it needs a new surface.
         if (takesOver) {
+            val surface = playing.surface
             surface.visibility = View.GONE
             surface.post { surface.visibility = View.VISIBLE }
         }
@@ -483,10 +612,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                     // lay the picture out wider.
                     val fw = s[3].toInt()
                     val base = if (fw in 257..511) fw else 256
-                    if (base != frameBaseW) {
-                        frameBaseW = base
-                        root?.requestLayout()
-                    }
+                    if (base != frameBaseW) setBaseWidth(base)
                 }
             }
             main.postDelayed(this, 500)
@@ -501,82 +627,70 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         pictureId = intent.getStringExtra(EXTRA_SHADER_ID)
         ShaderNative.setPreset(intent.getStringExtra(EXTRA_SHADER))  // before the surface exists
         ShaderNative.bottomEnabled = intent.getBooleanExtra(EXTRA_SHADER_BOTTOM, true)
-        surface = SurfaceView(this)
-        surface.holder.addCallback(this)
+        picture = newPicture(this)
         nativeSetFastForwardVolume(intent.getIntExtra(EXTRA_FF_VOLUME, 100))
         portrait = intent.getStringExtra(EXTRA_PHONE_LAYOUT) == "portrait"
-        inlinePanel = portrait && intent.getBooleanExtra(EXTRA_INLINE_PANEL, false)
+        inlinePanel = intent.getStringExtra(EXTRA_PHONE_LAYOUT) != null && intent.getBooleanExtra(EXTRA_INLINE_PANEL, false)
         when (intent.getStringExtra(EXTRA_PHONE_LAYOUT)) {
             "portrait" -> requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
             "landscape" -> requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         }
         panelBox = FrameLayout(this)
         val root = object : FrameLayout(this) {
-            // Upright, the panel and the pad get their own areas: measure
-            // them at that size (the panel's FlutterView lays out its
-            // surface from its measured size).
+            private val swipe = EdgeSwipe(this, ::changeScreens)
+
+            override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+                if (hint.visibility == View.VISIBLE && ev.actionMasked == MotionEvent.ACTION_DOWN) hint.visibility = View.GONE
+                return swipe.follow(ev)
+            }
+
+            @SuppressLint("ClickableViewAccessibility")
+            override fun onTouchEvent(event: MotionEvent): Boolean {
+                swipe.follow(event)
+                return true
+            }
+
+            /** Tops and bottoms of the picture and of the panel. */
+            private fun areas(w: Int, h: Int): PortraitLayout {
+                val l = if (portrait) portraitLayout(w, h, this) else PortraitLayout(0, h, 0, h)
+                return if (raised) l.copy(panelTop = 0, panelBottom = h) else l
+            }
+
+            // They are measured at the size of their areas: the panel's FlutterView lays out
+            // its surface from its measured size.
             override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-                if (!portrait) return
                 val w = measuredWidth
                 val h = measuredHeight
-                val r = portraitLayout(w, h, this)
+                val r = areas(w, h)
                 val exact = { v: Int -> MeasureSpec.makeMeasureSpec(maxOf(v, 0), MeasureSpec.EXACTLY) }
+                picture.measure(exact(w), exact(r.gameBottom - r.gameTop))
                 panelBox.measure(exact(w), exact(r.panelBottom - r.panelTop))
-                touch.measure(exact(w), exact(r.padBottom - r.padTop))
-                start?.let {
+                if (portrait) start?.let {
                     it.area = r.gameTop to r.gameBottom
                     it.measure(exact(w), exact(h))
                 }
             }
 
-            // Keep the picture 4:3 and centered.
             override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
                 val w = r - l
                 val fullH = b - t
-                val regions = if (portrait) portraitLayout(w, fullH, this) else null
-                // Upright, the picture goes in its own area only.
-                val gameTop = regions?.gameTop ?: 0
-                val h = regions?.let { it.gameBottom - it.gameTop } ?: fullH
-                // The whole picture is 4:3, wider with the maps in 16:9.
-                val aspect = 4f / 3f * frameBaseW / 256f
-                var sw = w
-                var sh = (w / aspect).toInt()
-                if (sh > h) {
-                    sh = h
-                    sw = (h * aspect).toInt()
-                }
-                val x = (w - sw) / 2
-                val y = gameTop + (h - sh) / 2
-                surface.layout(x, y, x + sw, y + sh)
-                if (regions != null) {
-                    panelBox.layout(0, regions.panelTop, w, regions.panelBottom)
-                    touch.layout(0, regions.padTop, w, regions.padBottom)
-                    touch.overlay = regions.padOverlaps
-                } else {
-                    panelBox.layout(0, 0, 0, 0)
-                    touch.layout(0, 0, w, fullH)
-                    touch.overlay = false
-                }
+                val areas = areas(w, fullH)
+                picture.layout(0, areas.gameTop, w, areas.gameBottom)
+                panelBox.layout(0, areas.panelTop, w, areas.panelBottom)
                 menu.layout(0, 0, w, fullH)
                 start?.layout(0, 0, w, fullH)
                 musicNote.layout((w - musicNote.measuredWidth) / 2, 0, (w + musicNote.measuredWidth) / 2, musicNote.measuredHeight)
+                hint.layout((w - hint.measuredWidth) / 2, areas.gameTop, (w + hint.measuredWidth) / 2, areas.gameTop + hint.measuredHeight)
+                deal?.layout(0, 0, w, fullH)
             }
         }
         // Upright, what the picture leaves free is part of the look; on its side it frames the game.
         root.setBackgroundColor(if (portrait && isRudra) GameStyle.NIGHT else Color.BLACK)
         this.root = root
-        root.addView(surface, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        touch = TouchControls(
-            this,
-            onButtons = { touchBits = it; pushButtons() },
-            onFast = { touchFast = it; updateFast() },
-            onPause = { openMenu() },
-            portrait = portrait,
-            diagonals = intent.getBooleanExtra(EXTRA_TOUCH_DIAGONALS, true),
-        )
+        root.addView(picture, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        if (!portrait || !inlinePanel) panelBox.visibility = View.GONE
         root.addView(panelBox, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        root.addView(touch, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val romFile = intent.getStringExtra(EXTRA_ROM)?.let(::File)?.takeIf { it.exists() }
         romFile?.let(::loadCheats)
         val languages = romFile?.let { RudraVersions(this).available(it) }?.takeIf { romFile in it.values }?.size ?: 0
@@ -594,15 +708,11 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             onAction = ::onMenuAction,
         )
         root.addView(menu, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        musicNote = TextView(this).apply {
-            text = text("emu_music_note", "♪ Playing the soundtrack. The game is waiting.")
-            setTextColor(Color.WHITE)
-            background = GameStyle.box(context)
-            textSize = 15f
-            setPadding(28, 14, 28, 14)
-            visibility = View.GONE
+        musicNote = note(text("emu_music_note", "♪ Playing the soundtrack. The game is waiting."))
+        hint = note(text("emu_touch_hint", "Touch where to go, whom to talk to or what to choose. ≡ opens the game's menu; hold it for the pause menu."))
+        for (v in listOf(musicNote, hint)) {
+            root.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        root.addView(musicNote, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         if (isRudra) {
             start = StartMenu(this, buildList {
                 add(text("emu_start_play", "Play") to ::leaveTitle)
@@ -612,11 +722,12 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 add(text("emu_menu_cheats", "Cheats") to { openCheats() })
                 add(text("emu_menu_savefile", "Save file") to { openSaveFile() })
                 add(text("emu_start_settings", "Settings") to { leaveGame(MainActivity.TO_SETTINGS) })
-            }, text("emu_start_heading", "El Tesoro de los Rudras"), portrait).also {
+            }, text("emu_start_heading", "El Tesoro de los Rudras"), portrait, CoverArt(this).load()).also {
                 root.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             }
-            touch.away = true
             main.post(stageTick)
+        } else {
+            picture.begin()
         }
         setContentView(root)
         unlockBanner = RaUnlockBanner(this).also { banner ->
@@ -653,9 +764,11 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         if (inlinePanel) {
             intent.getStringExtra(EXTRA_CONFIG)?.let { BottomScreenController.lastConfig = it }
             BottomScreenController.showInline(panelBox)
+            if (!portrait) CardDeal.show(panelBox, false)
         } else if (intent.getBooleanExtra(EXTRA_SHOW_BOTTOM, false)) {
             intent.getStringExtra(EXTRA_CONFIG)?.let { BottomScreenController.lastConfig = it }
             BottomScreenController.showFor(this)
+            BottomScreenController.table?.onSwipe = ::changeScreens
         }
 
         stateName = File(rom).nameWithoutExtension
@@ -718,8 +831,9 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         val view = start ?: return
         start = null
         root?.removeView(view)
-        touch.away = false
         nativePlayGame()
+        picture.begin()
+        showHint()
     }
 
     /** Gamepad input on the title screen. */
@@ -788,13 +902,6 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         afterClose?.also { afterClose = null }?.invoke()
     }
 
-    // ---- surface ----
-
-    override fun surfaceCreated(holder: SurfaceHolder) = nativeSetSurface(holder.surface)
-    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) =
-        nativeSetSurface(holder.surface)
-    override fun surfaceDestroyed(holder: SurfaceHolder) = nativeSetSurface(null)
-
     // ---- back gesture ----
 
     /**
@@ -815,6 +922,10 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         if (start?.page?.close() == true) return
         if (menu.isOpen) {
             closeMenu()
+            return
+        }
+        if (raised) {
+            changeScreens(false)
             return
         }
         val now = android.os.SystemClock.uptimeMillis()
@@ -848,7 +959,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
 
     private fun openMenu() {
         if (menu.isOpen || start != null) return
-        touch.clear()
+        nativeTouch(GamePicture.FORGET, 0f, 0f)
         setRewind(false)
         keyBits = 0
         axisBits = 0
@@ -972,12 +1083,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     // ---- input ----
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        // A gamepad key hides the on-screen controller even if the device
-        // list missed the gamepad.
-        if (touch.visibility != View.GONE && event.isFromSource(InputDevice.SOURCE_GAMEPAD)) {
-            touch.clear()
-            touch.visibility = View.GONE
-        }
+        if (event.isFromSource(InputDevice.SOURCE_GAMEPAD)) playing.padUsed()
         if (event.keyCode == KeyEvent.KEYCODE_BUTTON_R2) {
             r2Key = event.action != KeyEvent.ACTION_UP
             updateFast()
@@ -995,10 +1101,14 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             return true
         }
         if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) openMenu()
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && !(raised && changeScreens(false))) openMenu()
             return true
         }
         val bit = keyMap[event.keyCode] ?: return super.dispatchKeyEvent(event)
+        if (raised && inlinePanel) {  // the game is not in sight: back to it first
+            if (event.action == KeyEvent.ACTION_DOWN) changeScreens(false)
+            return true
+        }
         when (event.action) {
             KeyEvent.ACTION_DOWN -> keyBits = keyBits or (1 shl bit)
             KeyEvent.ACTION_UP -> keyBits = keyBits and (1 shl bit).inv()
@@ -1054,5 +1164,5 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         return true
     }
 
-    private fun pushButtons() = nativeSetButtons(keyBits or axisBits or touchBits)
+    private fun pushButtons() = nativeSetButtons(keyBits or axisBits)
 }

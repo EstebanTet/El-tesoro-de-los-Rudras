@@ -175,7 +175,9 @@ abstract final class Snes {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: rounded,
+        backgroundColor: surface,
+        contentTextStyle: tt.bodyMedium?.copyWith(color: text),
+        shape: rounded.copyWith(side: BorderSide(color: edge)),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(shape: buttonShape),

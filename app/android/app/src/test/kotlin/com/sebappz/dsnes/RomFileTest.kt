@@ -10,6 +10,14 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 class RomFileTest {
+    @Test
+    fun theCoverIsAnImageWithTheRightName() {
+        assertEquals(0, CoverArt.rank("Rudra no Hihou (Japan).png"))
+        assertEquals(2, CoverArt.rank("Carátula.JPG"))
+        assertNull(CoverArt.rank("rudra.sfc"))
+        assertNull(CoverArt.rank("otra cosa.jpg"))
+    }
+
     private fun zip(vararg names: String) = ByteArrayOutputStream().also { out ->
         ZipOutputStream(out).use { z ->
             names.forEach {

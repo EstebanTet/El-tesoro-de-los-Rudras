@@ -33,13 +33,20 @@ class PictureMode(context: Context) {
         get() = prefs.getBoolean(FACES, true)
         set(on) = prefs.edit().putBoolean(FACES, on).apply()
 
-    private companion object {
-        const val FACES = "redrawnFaces"
-        const val WIDE = "wideMaps"
-        const val SETTINGS = "settings"
-        const val CHOSEN = "chosen"
+    /** How much the floating button shows, in percent. */
+    var buttonOpacity: Int
+        get() = prefs.getInt(BUTTON, 35)
+        set(percent) = prefs.edit().putInt(BUTTON, percent).apply()
+
+    companion object {
+        val OPACITIES = listOf(10, 20, 35, 50, 75, 100)
+        private const val BUTTON = "buttonOpacity"
+        private const val FACES = "redrawnFaces"
+        private const val WIDE = "wideMaps"
+        private const val SETTINGS = "settings"
+        private const val CHOSEN = "chosen"
 
         /** Mode of the very first game: sharp, even pixels. */
-        const val FIRST = "bundled/pixel-aa"
+        private const val FIRST = "bundled/pixel-aa"
     }
 }

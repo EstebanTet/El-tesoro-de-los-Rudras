@@ -17,19 +17,19 @@ const Map<String, String> esES = {
   'show_bottom': 'Mostrar pantalla de abajo',
   'hide_bottom': 'Ocultar pantalla de abajo',
   'no_secondary_display': 'No se encontró una pantalla secundaria',
-  'bottom_phone': "Este teléfono tiene una sola pantalla. En vertical, el panel del juego se muestra debajo del juego, entre él y el control en pantalla.",
+  'bottom_phone': "Este teléfono tiene una sola pantalla. En vertical, el panel del juego va debajo del juego; en horizontal, desliza el dedo hacia arriba por el lateral derecho para verlo y hacia abajo para volver.",
   'bottom_phone_panel': "Mostrar el panel del juego",
-  'bottom_phone_panel_desc': "En vertical, debajo del juego. Apagado: el juego y el control usan ese espacio.",
-  'bottom_phone_panel_sideways': "Solo en vertical (Ajustes → General → Modo en teléfono).",
+  'bottom_phone_panel_desc': "Debajo del juego.",
+  'bottom_phone_panel_sideways': "Desliza hacia arriba por el lateral derecho para verlo; hacia abajo, vuelve el juego.",
   'single_screen_title': 'Una sola pantalla',
-  'single_screen_body': "Está pensado para consolas con dos pantallas, pero también funciona en un teléfono. ¿Cómo quieres jugar?\n\nVertical: el juego arriba, y abajo su panel (mapa, objetos…) y el control en pantalla, como una consola de dos pantallas.\nHorizontal: el juego ocupa la pantalla con el control a los lados, sin panel.\n\nEl control en pantalla aparece cuando no hay un control conectado. Puedes cambiarlo después en Ajustes → General.",
+  'single_screen_body': "Está pensado para consolas con dos pantallas, pero también funciona en un teléfono. ¿Cómo quieres jugar?\n\nVertical: el juego arriba y su panel (mapa, objetos…) abajo, como una consola de dos pantallas.\nHorizontal: el juego ocupa la pantalla; desliza el dedo hacia arriba por el lateral derecho para ver el panel y hacia abajo para volver.\n\nSe juega tocando la imagen o con un mando. Puedes cambiarlo después en Ajustes → General.",
   'phone_layout': "Modo en teléfono",
   'phone_layout_portrait': "Vertical",
   'phone_layout_landscape': "Horizontal",
   'phone_layout_desc': "Para teléfonos con una sola pantalla: cómo se muestra el juego.",
   'phone_layout_dual': "Este dispositivo tiene dos pantallas: el juego va en la de arriba y su panel en la de abajo. Esta opción es solo para teléfonos con una sola pantalla.",
-  'phone_layout_portrait_desc': "El juego arriba; abajo su panel y el control en pantalla.",
-  'phone_layout_landscape_desc': "El juego ocupa la pantalla en horizontal; el control a los lados, sin panel.",
+  'phone_layout_portrait_desc': "El juego arriba y su panel abajo.",
+  'phone_layout_landscape_desc': "El juego ocupa la pantalla en horizontal; el panel sale deslizando hacia arriba por el lateral derecho.",
   'panel_display': 'Pantalla del panel',
   'panel_display_help': 'El juego va en otra pantalla. Si el panel aparece en la pantalla del juego, elige aquí la otra pantalla.',
   'panel_display_auto': 'Automática (la pantalla que no es la principal)',
@@ -191,22 +191,13 @@ const Map<String, String> esES = {
   'controls_open': 'Configurar controles',
   'controls_help':
       'Presiona los botones de tu consola: se iluminan en el control. Toca un botón del control para cambiar qué botón físico lo activa.',
-  'touch_layout':
-      'Ajustar posición',
-  'touch_layout_desc': "Teléfono en vertical: mueve el juego y los controles táctiles a donde te acomoden. Los controles pueden quedar sobre el juego.",
-  'touch_layout_custom':
-      'Posición personalizada',
-  'touch_layout_hint':
-      'Arrastra el juego o los controles hacia arriba o hacia abajo. Los controles pueden quedar sobre el juego.',
-  'touch_layout_restore':
-      'Restaurar',
+  'touch_play': "Jugar con el dedo",
+  'touch_play_desc': "• Mapa: toca un sitio para ir hasta allí, o a alguien (también cofres y carteles) para acercarte y hablarle. Deja el dedo puesto y te sigue.\n• Menús, tiendas, combate y teclados: toca lo que quieras elegir. Déjalo pulsado para el botón Y (copiar un mantra). Desliza para pasar de página o cambiar un valor.\n• Diálogos: toca para seguir.\n• Botón flotante: abre el menú del juego, o vuelve atrás dentro de él. Déjalo pulsado para el menú de pausa (guardar, velocidad…).\n• Lateral derecho: desliza hacia arriba para traer el panel a la pantalla del juego, y hacia abajo para devolverlo.\n\nEl mando sigue funcionando igual; al usarlo, el botón flotante se esconde.",
+  'emu_button_opacity': 'Opacidad del botón ≡',
+  'emu_touch_hint': "Toca adonde quieras ir, con quién hablar o qué elegir. El botón ≡ abre el menú del juego; si lo dejas pulsado, el de pausa. Desliza hacia arriba por el lateral derecho para traer el panel.",
   'emu_back_again':
       'Hazlo una vez más para salir',
-  'touch_diagonals': 'Diagonales en la cruceta',
-  'touch_diagonals_desc':
-      'Solo en los controles táctiles (sin un control conectado): flechas entre las direcciones de la cruceta, y diagonales más fáciles de marcar, para movimientos rápidos como abajo, abajo-adelante, adelante en juegos de pelea.',
-  'controls_help_no_gamepad':
-      'Conecta un control o un teclado (USB o Bluetooth) para reasignar botones. Los controles táctiles en pantalla no se reasignan.',
+  'controls_help_no_gamepad': "Conecta un control o un teclado (USB o Bluetooth) para reasignar botones. Sin él, se juega tocando la imagen.",
   'controls_press_for':
       'Presiona el botón que quieres para @button…  (tócalo otra vez para cancelar)',
   'controls_last_key_label': "Último botón presionado",
@@ -363,6 +354,6 @@ const Map<String, String> esES = {
   'about_authors': "zhelon - TuGordoBello (Sebappz), con Helder Reis (btd1337)\ngithub.com/zhelon/DSnes",
   'about_version': "Versión @version",
   'home_searching': "Buscando el juego…",
-  'home_welcome': "Elige la carpeta donde tienes tu ROM de Rudra no Hihou (.sfc, .smc o .zip). Si quieres jugar traducido, pon ahí también el parche .ips o .bps, con «rudra» en el nombre: no hace falta aplicarlo.",
+  'home_welcome': "Elige la carpeta donde tienes tu ROM de Rudra no Hihou (.sfc, .smc o .zip). Si quieres jugar traducido, pon ahí también el parche .ips o .bps, con «rudra» en el nombre: no hace falta aplicarlo. Para ver la carátula mientras se prepara la portada, añade su imagen con el nombre «caratula».",
   'home_not_found': "En esa carpeta no está Rudra no Hihou. Busca un archivo .sfc, .smc o .zip con el juego y elige la carpeta donde esté.",
 };

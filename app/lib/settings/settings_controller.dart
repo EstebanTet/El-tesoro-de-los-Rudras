@@ -168,7 +168,6 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   void setLocale(String tag) => settings.update(config.copyWith(localeTag: tag));
   void setLightTheme(bool light) => settings.update(config.copyWith(lightTheme: light));
 
-  void setTouchDiagonals(bool v) => settings.update(config.copyWith(touchDiagonals: v));
 
   void setShaderEnabled(bool v) => settings.update(config.copyWith(shaderEnabled: v));
   void setShaderBottom(bool v) => settings.update(config.copyWith(shaderBottom: v));

@@ -56,9 +56,6 @@ class LibraryBridge(private val activity: Activity) {
                     .putExtra(EmulatorActivity.EXTRA_PHONE_LAYOUT, call.argument<String>("phoneLayout"))
                     .putExtra(EmulatorActivity.EXTRA_INLINE_PANEL, call.argument<Boolean>("inlinePanel") ?: false)
                     .putExtra(EmulatorActivity.EXTRA_FF_VOLUME, call.argument<Int>("fastForwardVolume") ?: 100)
-                    .putExtra(EmulatorActivity.EXTRA_TOUCH_DIAGONALS, call.argument<Boolean>("touchDiagonals") ?: true)
-                    .putExtra(EmulatorActivity.EXTRA_GAME_TOP, (call.argument<Number>("gameTop") ?: -1).toFloat())
-                    .putExtra(EmulatorActivity.EXTRA_PAD_TOP, (call.argument<Number>("padTop") ?: -1).toFloat())
                     .putExtra(EmulatorActivity.EXTRA_SHADER_BOTTOM, call.argument<Boolean>("shaderBottom") ?: true)
                     .putExtra(EmulatorActivity.EXTRA_TEXTS, android.os.Bundle().apply {
                         call.argument<Map<String, String>>("texts")?.forEach { (k, v) -> putString(k, v) }
@@ -107,9 +104,11 @@ class LibraryBridge(private val activity: Activity) {
 
     private fun scan(tree: Uri): List<Map<String, Any?>> {
         val roms = mutableListOf<Map<String, Any?>>()
+        var cover: Pair<Int, Uri>? = null
         walk(tree, DocumentsContract.getTreeDocumentId(tree), 0) { docId, name, size ->
             val uri = DocumentsContract.buildDocumentUriUsingTree(tree, docId)
             if (RudraVersions.isPatchName(name) && size in 1..RudraVersions.MAX_PATCH_BYTES) keepRudraPatch(name, uri)
+            CoverArt.rank(name)?.takeIf { size in 1..CoverArt.MAX_BYTES && it < (cover?.first ?: 99) }?.let { cover = it to uri }
             if (!RomFile.isSupportedName(name)) return@walk
             val zip = RomFile.extension(name) == "zip"
             val rom = look(uri, zip)
@@ -122,7 +121,17 @@ class LibraryBridge(private val activity: Activity) {
                 "isGame" to (RudraRom.isRudraName(name) && (!zip || rom != null) || rom?.isRudra == true),
             )
         }
+        keepCover(cover?.second)
         return roms
+    }
+
+    private fun keepCover(uri: Uri?) {
+        val art = CoverArt(activity)
+        try {
+            if (uri == null) art.forget() else activity.contentResolver.openInputStream(uri)?.use(art::keep)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read the cover", e)
+        }
     }
 
     /** What the ROM at [uri] is; null when it can't be read or the zip has none. */

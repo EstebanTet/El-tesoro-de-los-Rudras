@@ -355,9 +355,7 @@ class _BottomScreenCard extends GetView<SettingsController> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: config.autoShowBottom,
-              onChanged: config.phoneLayout == PhoneLayout.portrait
-                  ? controller.setAutoShowBottom
-                  : null,
+              onChanged: controller.setAutoShowBottom,
               title: Text('bottom_phone_panel'.tr),
               subtitle: Text(config.phoneLayout == PhoneLayout.portrait
                   ? 'bottom_phone_panel_desc'.tr
@@ -695,28 +693,10 @@ class _ControlsSettings extends GetView<SettingsController> {
           icon: const Icon(Icons.sports_esports),
           label: Text('controls_open'.tr),
         ),
-        const SizedBox(height: 8),
-        Obx(() {
-          if (!controller.onPhone) return const SizedBox.shrink();
-          final custom = controller.settings.config.value.portraitGameTop != null ||
-              controller.settings.config.value.portraitPadTop != null;
-          return ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.open_with_rounded),
-            title: Text('touch_layout'.tr),
-            subtitle: Text('touch_layout_desc'.tr +
-                (custom ? '\n${'touch_layout_custom'.tr}' : '')),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Get.toNamed('/controls/layout'),
-          );
-        }),
-        Obx(() => SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: controller.settings.config.value.touchDiagonals,
-              onChanged: controller.setTouchDiagonals,
-              title: Text('touch_diagonals'.tr),
-              subtitle: Text('touch_diagonals_desc'.tr),
-            )),
+        const SizedBox(height: 16),
+        Text('touch_play'.tr, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 6),
+        Text('touch_play_desc'.tr),
       ],
     );
   }

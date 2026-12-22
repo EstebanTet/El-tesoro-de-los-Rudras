@@ -1,0 +1,363 @@
+// Plays with a finger on the picture: turns touches into the buttons of the game.
+//
+//   On a map       walks to where it is touched, block by block. Someone or something that is
+//                  in the way: goes beside it, looks at it and presses A. A finger that stays
+//                  is followed.
+//   With a cursor  (menus, shops, names, battle) takes the game's own cursor to what is touched
+//                  and presses A, or Y with a long touch. A swipe is a push of the pad that way.
+//   Anything else  A: goes on with what is being said.
+//
+// Blocks, 16 bits each: $7F8400 + tiles of the layer + block * 2.
+//   Rooms: $0200 can be entered going right, $0100 left, $0400 up, $0800 down; the low two bits
+//   are the height, and from 1 to 2 only a block with 0 leads. The world: $0001 can be walked.
+//   $4000 (rooms) and $8000 (world) take somewhere else.
+// The player at $7E1200 and everyone else from $7E1300, 48 bytes each: +$00 the next one, 0
+// for the last; +$0B bit 6 if one can bump into it; +$0C column and +$0E row, in 1/256 of a block.
+// A step takes 16 frames, 8 with B, and the game reads the pad for the next one as it ends: so
+// one always thinks from the block that is being entered.
+#pragma once
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <functional>
+#include <queue>
+#include <set>
+#include <utility>
+#include <vector>
+
+namespace rudra {
+
+// What is on screen (wide_map.cpp). Pixels of the game's picture, 256x224.
+struct TouchView {
+  bool map = false;    // a map that can be walked, with nothing over it
+  int scene = 0;
+  int w = 0, h = 0;    // blocks
+  int left = 0, top = 0;  // pixel of the map at the corner of the screen
+  const uint8_t* grid = nullptr;
+  const uint8_t* rules = nullptr;
+  int cursor = 0;      // 0 none, 1 the hand, 2 the frame around a letter, 3 the hand to the left (an enemy)
+  int x = 0, y = 0;    // what the cursor points at
+  int arrows[2][2] = {{-99, -99}, {-99, -99}};  // those that turn the page: left and right
+  uint8_t ink[256] = {};  // columns with something written, in the line of the cursor
+};
+
+class TouchPlay {
+ public:
+  static constexpr uint32_t kB = 1 << 0, kY = 1 << 1, kUp = 1 << 4, kDown = 1 << 5, kLeft = 1 << 6, kRight = 1 << 7, kA = 1 << 8, kX = 1 << 9;
+
+  void down(int x, int y) { now_ = {x, y}; from_ = now_; finger_ = true; fresh_ = true; held_ = 0; }
+  void move(int x, int y) { now_ = {x, y}; }
+  void up() { if (finger_) lifted_ = true; finger_ = false; }
+  // The floating button: the game's menu, or back out of one.
+  void menu() { menu_ = true; }
+  void drop() { *this = TouchPlay(); }
+  bool walking() const { return mode_ == Mode::kWalk; }
+
+  // Buttons for this frame.
+  uint32_t step(const TouchView& now, const uint8_t* wram, bool fighting) {
+    if (now.cursor) blink_ = kBlink, cursor_ = now;
+    else if (blink_ > 0 && !now.map) --blink_;
+    else blink_ = 0;
+    const TouchView& v = blink_ > 0 ? cursor_ : now;  // in battle the hand comes and goes
+    if (finger_) ++held_;
+    watch(wram);
+    if (menu_) {
+      menu_ = false;
+      stop();
+      return press(v.map ? kX : kB);
+    }
+    if (fresh_) {
+      fresh_ = false;
+      stop();
+      touched_ = v.cursor ? What::kCursor : v.map ? What::kMap : What::kRest;
+      if (touched_ == What::kMap) plan(v, wram, now_);
+      if (touched_ == What::kRest) press(kA);
+    }
+    if (lifted_) {
+      lifted_ = false;
+      if (touched_ == What::kCursor && v.cursor) point(v);
+      if (touched_ == What::kMap && held_ > kHeld && mode_ == Mode::kWalk) stop();  // it was being followed
+      touched_ = What::kNothing;
+    } else if (finger_ && touched_ == What::kMap && held_ > kHeld && held_ % 8 == 0 && v.map) {
+      plan(v, wram, now_, true);
+    }
+    if (hold_ > 0) return --hold_, button_;
+    if (rest_ > 0) return --rest_, 0;
+    switch (mode_) {
+      case Mode::kWalk: return walk(v, wram);
+      case Mode::kPoint: return follow(v, wram, fighting);
+      default: return 0;
+    }
+  }
+
+ private:
+  using Cell = std::pair<int, int>;
+  enum class Mode { kNothing, kWalk, kPoint };
+  enum class What { kNothing, kMap, kCursor, kRest };
+  static constexpr int kRun = 3;  // blocks from which it is worth running
+  static constexpr int kHeld = 24, kSwipe = 24, kBlink = 14, kLong = 30, kWorldScenes = 10;
+  static constexpr int kStuck = 10;  // frames against something before looking for another way
+
+  static constexpr int dx(int d) { return d == 0 ? 0 : d == 1 ? 0 : d == 2 ? -1 : 1; }
+  static constexpr int dy(int d) { return d == 0 ? -1 : d == 1 ? 1 : 0; }
+  static constexpr uint32_t pad(int d) { return kUp << d; }  // up, down, left, right
+
+  uint32_t press(uint32_t button, int hold = 4, int rest = 8) {
+    button_ = button;
+    hold_ = hold - 1;
+    rest_ = rest;
+    return button;
+  }
+  void stop() { mode_ = Mode::kNothing; hold_ = rest_ = 0; walls_.clear(); }
+
+  // ---- the map ----
+
+  // Where the player is, or is about to be.
+  void watch(const uint8_t* wram) {
+    const int x = wram[0x120c] | wram[0x120d] << 8, y = wram[0x120e] | wram[0x120f] << 8;
+    const int mx = x - spot_.first, my = y - spot_.second;
+    still_ = mx || my ? 0 : still_ + 1;
+    if (std::abs(mx) > 256 || std::abs(my) > 256) goes_ = {0, 0};
+    else if (mx || my) goes_ = {mx, my};
+    spot_ = {x, y};
+    me_ = {(x + (goes_.first > 0 ? 255 : 0)) >> 8, (y + (goes_.second > 0 ? 255 : 0)) >> 8};
+    moving_ = (x & 255) || (y & 255);
+  }
+
+  static int rule(const TouchView& v, const Cell& c) {
+    const uint8_t* r = v.rules + v.grid[c.second * v.w + c.first] * 2;
+    return r[0] | r[1] << 8;
+  }
+  static bool inside(const TouchView& v, const Cell& c) { return c.first >= 0 && c.second >= 0 && c.first < v.w && c.second < v.h; }
+  static bool enters(const TouchView& v, const Cell& from, const Cell& to, int d) {
+    const int a = rule(v, to), f = rule(v, from);
+    if (v.scene < kWorldScenes) return (a & 1) && !(a & 0x20);
+    static constexpr int way[4] = {0x400, 0x800, 0x100, 0x200};
+    return (a & way[d]) && !(((a | f) & 3) == 3 && (a & 3) != (f & 3));
+  }
+  static bool leads(const TouchView& v, const Cell& c) { return rule(v, c) & (v.scene < kWorldScenes ? 0x8000 : 0x4000); }
+
+  static std::vector<Cell> people(const uint8_t* wram, const Cell& me) {
+    std::vector<Cell> out;
+    for (int at = 0x1300; at < 0x18d0; at += 0x30) {
+      const Cell c{wram[at + 13], wram[at + 15]};
+      if ((wram[at + 11] & 0x40) && c != me) out.push_back(c);
+      if (!(wram[at] | wram[at + 1])) break;
+    }
+    return out;
+  }
+
+  // The way to `goal_` or as near as one gets. False: already there.
+  bool route(const TouchView& v, const uint8_t* wram, const Cell& me) {
+    const auto others = people(wram, me);
+    // By block and direction of arrival; turning costs a little, to go straight.
+    struct Mark { int cost = 1 << 30; int from = -1; };
+    std::vector<Mark> marks(v.w * v.h * 4);
+    std::priority_queue<std::pair<int, int>, std::vector<std::pair<int, int>>, std::greater<>> next;
+    auto id = [&](const Cell& c, int d) { return (c.second * v.w + c.first) * 4 + d; };
+    // As near as possible; in the same line, to look at it, and better from below: shelves and
+    // signs are read so. Behind a counter, two blocks away.
+    auto far = [&](const Cell& c) {
+      const int x = std::abs(c.first - goal_.first), y = std::abs(c.second - goal_.second);
+      return (x + y) * 4 + (x && y ? 2 : 0) + (x || c.second < goal_.second ? 1 : 0);
+    };
+    int best = -1, least = far(me);
+    for (int d = 0; d < 4; ++d) {
+      marks[id(me, d)].cost = 0;
+      next.push({0, id(me, d)});
+    }
+    while (!next.empty()) {
+      const auto [cost, k] = next.top();
+      next.pop();
+      if (cost > marks[k].cost) continue;
+      const Cell c{k / 4 % v.w, k / 4 / v.w};
+      if (far(c) < least) best = k, least = far(c);
+      if (c == goal_) break;
+      if (c != me && leads(v, c)) continue;  // from there one is somewhere else
+      for (int d = 0; d < 4; ++d) {
+        const Cell n{c.first + dx(d), c.second + dy(d)};
+        if (!inside(v, n) || !enters(v, c, n, d) || walls_.count({k / 4, d}) || (leads(v, n) && n != goal_)) continue;
+        if (std::find(others.begin(), others.end(), n) != others.end()) continue;
+        const int all = cost + 10 + (d == k % 4 ? 0 : 3), to = id(n, d);
+        if (all >= marks[to].cost) continue;
+        marks[to] = {all, k};
+        next.push({all, to});
+      }
+    }
+    way_.clear();
+    for (int k = best; k >= 0 && marks[k].from >= 0; k = marks[k].from) way_.push_back(k % 4);
+    return !way_.empty();
+  }
+
+  void plan(const TouchView& v, const uint8_t* wram, const Cell& where, bool following = false) {
+    const Cell me = me_;
+    if (!inside(v, me)) return;
+    Cell c{(where.first + v.left) >> 4, (where.second + v.top) >> 4};
+    // Someone is two blocks tall: a touch on the head is also for them.
+    const auto others = people(wram, me);
+    auto someone = [&](const Cell& x) { return std::find(others.begin(), others.end(), x) != others.end(); };
+    const Cell feet{c.first, c.second + 1};
+    if (!someone(c) && someone(feet)) c = feet;
+    act_ = !following;
+    if (following && c == goal_ && mode_ == Mode::kWalk) return;
+    goal_ = c;
+    scene_ = v.scene;
+    walls_.clear();
+    tries_ = 0;
+    mode_ = Mode::kWalk;
+    route(v, wram, me);
+    at_ = me;
+    pushing_ = 0;
+    if (!following) moved_ = false;
+  }
+
+  uint32_t arrive(const Cell& me) {
+    mode_ = Mode::kNothing;
+    const int x = goal_.first - me.first, y = goal_.second - me.second;
+    if (!act_ || std::abs(x) + std::abs(y) > 2 || (x && y)) return 0;
+    if (!x && !y) return press(kA);  // oneself: what is in front
+    // Looks at it, and A.
+    turn_ = pad(y < 0 ? 0 : y > 0 ? 1 : x < 0 ? 2 : 3);
+    mode_ = Mode::kWalk;
+    asks_ = 3;
+    return press(turn_, 3, 10);
+  }
+  uint32_t walk(const TouchView& v, const uint8_t* wram) {
+    if (asks_ > 0) {
+      if (--asks_ == 2) return press(kA);
+      asks_ = 0;
+      mode_ = Mode::kNothing;
+      return 0;
+    }
+    if (!v.map || v.scene != scene_) {
+      if (++lost_ > 8 || v.scene != scene_ || v.cursor) mode_ = Mode::kNothing, lost_ = 0;
+      return 0;
+    }
+    lost_ = 0;
+    const Cell me = me_;
+    if (me != at_) {
+      if (!way_.empty()) {
+        const int d = way_.back();
+        if (me == Cell{at_.first + dx(d), at_.second + dy(d)}) way_.pop_back();
+        else route(v, wram, me);  // moved by something else
+      }
+      at_ = me;
+    }
+    if (way_.empty()) {
+      if (moving_) return 0;  // the last step
+      if (me == goal_ && moved_) { mode_ = Mode::kNothing; return 0; }
+      return arrive(me);
+    }
+    if (++pushing_ > kStuck && still_ > kStuck) {
+      walls_.insert({me.second * v.w + me.first, way_.back()});
+      pushing_ = 0;
+      if (++tries_ > 12) { mode_ = Mode::kNothing; return 0; }
+      route(v, wram, me);
+      return 0;
+    }
+    if (moving_) moved_ = true;
+    return pad(way_.back()) | (way_.size() >= kRun ? kB : 0);
+  }
+
+  // ---- the cursor ----
+
+  void point(const TouchView& v) {
+    const int x = now_.first - from_.first, y = now_.second - from_.second;
+    if (std::max(std::abs(x), std::abs(y)) >= kSwipe) {
+      press(std::abs(x) > std::abs(y) ? (x < 0 ? kRight : kLeft) : (y < 0 ? kDown : kUp));
+      return;
+    }
+    for (int i = 0; i < 2; ++i) {
+      if (std::abs(now_.first - v.arrows[i][0]) > 12 || std::abs(now_.second - v.arrows[i][1]) > 12) continue;
+      press(i ? kRight : kLeft);
+      return;
+    }
+    mode_ = Mode::kPoint;
+    accept_ = held_ > kLong ? kY : kA;
+    tried_ = 0;
+    pushed_ = -1;
+    pushes_ = 40;
+    lost_ = 0;
+  }
+
+  // From what the hand points at, the way it points.
+  int across(const TouchView& v) const { return v.cursor == 3 ? v.x - now_.first : now_.first - v.x; }
+
+  float cost(const TouchView& v) const {
+    const float x = (float)across(v), y = (float)std::abs(now_.second - v.y);
+    if (v.cursor == 2) return std::abs(x) + y;
+    // What the hand points at begins there and goes on to the right.
+    return 2 * std::max(0.f, y - 5) + (x < -4 ? (-4 - x) * 1.5f : x * .5f);
+  }
+
+  // Another word stands between what the hand points at and the finger.
+  bool gap(const TouchView& v) const {
+    int empty = 0;
+    bool word = false;
+    for (int x = std::max(v.x, 0); x < std::min(now_.first, 256); ++x) {
+      if (v.ink[x]) { word = true; empty = 0; }
+      else if (word && ++empty >= 14) return true;
+    }
+    return false;
+  }
+
+  uint32_t follow(const TouchView& v, const uint8_t* wram, bool fighting) {
+    if (!v.cursor) {  // it blinks when it moves
+      if (++lost_ > 20) mode_ = Mode::kNothing;
+      return 0;
+    }
+    lost_ = 0;
+    const int rest = fighting ? 10 : 3;  // until the cursor has moved
+    const int page = wram[0xbbd] | wram[0xbbe] << 8;
+    if (pushed_ >= 0) {
+      const int d = pushed_;
+      pushed_ = -1;
+      const bool same = v.x == x_ && v.y == y_;
+      if (!same && cost(v) < cost_) {
+        tried_ = 0;
+      } else {
+        tried_ |= 1 << d;
+        if (!same || page != page_) return press(pad(d ^ 1), 4, rest);  // back
+      }
+    }
+    const int x = across(v), y = now_.second - v.y;
+    const int room = v.cursor == 2 ? 5 : 6;
+    int d = -1;
+    auto want = [&](bool yes, int way) { if (d < 0 && yes && !(tried_ >> way & 1)) d = way; };
+    want(y < -room, 0);
+    want(y > room, 1);
+    const int away = v.cursor == 3 ? 2 : 3;
+    want(x < (v.cursor == 2 ? -5 : -8), away ^ 1);
+    want(v.cursor == 2 ? x > 5 : x > 20 && (fighting || gap(v)), away);
+    if (d >= 0 && --pushes_ > 0) {
+      cost_ = cost(v);
+      x_ = v.x;
+      y_ = v.y;
+      page_ = page;
+      pushed_ = d;
+      return press(pad(d), 4, rest);
+    }
+    mode_ = Mode::kNothing;
+    const bool near = v.cursor == 2 ? std::abs(x) <= 12 && std::abs(y) <= 12
+                                    : x >= -24 && x <= 140 && std::abs(y) <= (fighting ? 44 : 20);
+    return near ? press(accept_) : 0;
+  }
+
+  Cell now_{0, 0}, from_{0, 0}, goal_{0, 0}, at_{0, 0}, me_{0, 0};
+  Cell spot_{0, 0}, goes_{0, 0};  // in 1/256 of a block
+  bool finger_ = false, fresh_ = false, lifted_ = false, menu_ = false, act_ = false, moved_ = false, moving_ = false;
+  What touched_ = What::kNothing;
+  Mode mode_ = Mode::kNothing;
+  int held_ = 0, hold_ = 0, rest_ = 0, still_ = 0, tries_ = 0, lost_ = 0, asks_ = 0, scene_ = 0, pushing_ = 0;
+  uint32_t button_ = 0, turn_ = 0, accept_ = kA;
+  std::vector<int> way_;                // directions, the first one last
+  std::set<std::pair<int, int>> walls_;  // block and direction where one could not go on
+  int tried_ = 0, pushed_ = -1, pushes_ = 0, x_ = 0, y_ = 0, page_ = 0;
+  float cost_ = 0;
+  TouchView cursor_;
+  int blink_ = 0;
+};
+
+}  // namespace rudra

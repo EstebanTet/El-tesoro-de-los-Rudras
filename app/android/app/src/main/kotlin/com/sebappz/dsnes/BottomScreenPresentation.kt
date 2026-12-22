@@ -33,6 +33,15 @@ interface BottomWindow {
      * activity have nothing to change.
      */
     fun setFocusable(focusable: Boolean) {}
+
+    /** What the window holds: the panel, or the game while they have changed places. */
+    val table: SwipeFrame? get() = null
+
+    /** Whether the panel has drawn something. */
+    val ready: Boolean get() = true
+
+    /** Takes the panel out of the window, or puts it back. */
+    fun showPanel(shown: Boolean) {}
 }
 
 internal const val BOTTOM_WINDOW_FLAGS =
@@ -51,6 +60,8 @@ class BottomScreenPresentation(
 ) : Presentation(context, display), BottomWindow {
 
     private var screen: BottomScreenView? = null
+    override var table: SwipeFrame? = null
+        private set
 
     init {
         window?.addFlags(BOTTOM_WINDOW_FLAGS)
@@ -58,19 +69,28 @@ class BottomScreenPresentation(
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val view = BottomScreenView(context)
-        setContentView(view.root)
-        view.attach(engine)
-        screen = view
+        table = SwipeFrame(context).also(::setContentView)
+        showPanel(true)
+    }
+
+    override fun showPanel(shown: Boolean) {
+        val box = table ?: return
+        screen?.let {
+            it.detach()
+            box.removeView(it.root)
+        }
+        screen = if (shown) BottomScreenView(context).also { it.putIn(box, engine) } else null
     }
 
     override fun onStop() {
         screen?.detach()
         screen = null
+        table = null
         super.onStop()
     }
 
     override fun visible(): Boolean = isShowing
+    override val ready get() = screen?.ready != false
 
     override fun setOnDismissListener(listener: () -> Unit) {
         super.setOnDismissListener { listener() }
@@ -109,13 +129,25 @@ class BottomOverlayWindow(
         }
     private val wm = windowContext.getSystemService(WindowManager::class.java)
     private var view: BottomScreenView? = null
+    override var table: SwipeFrame? = null
+        private set
     private var params: WindowManager.LayoutParams? = null
     private var onDismiss: (() -> Unit)? = null
 
-    override fun visible(): Boolean = view != null
+    override fun visible(): Boolean = table != null
+    override val ready get() = view?.ready != false
+
+    override fun showPanel(shown: Boolean) {
+        val box = table ?: return
+        view?.let {
+            it.detach()
+            box.removeView(it.root)
+        }
+        view = if (shown) BottomScreenView(windowContext).also { it.putIn(box, engine) } else null
+    }
 
     override fun setFocusable(focusable: Boolean) {
-        val v = view ?: return
+        val v = table ?: return
         val lp = params ?: return
         if (focusable) {
             lp.flags = lp.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
@@ -123,12 +155,12 @@ class BottomOverlayWindow(
         } else {
             lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         }
-        wm.updateViewLayout(v.root, lp)
+        wm.updateViewLayout(v, lp)
     }
 
     override fun show() {
-        if (view != null) return
-        val v = BottomScreenView(windowContext)
+        if (table != null) return
+        val v = SwipeFrame(windowContext)
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -137,18 +169,19 @@ class BottomOverlayWindow(
             PixelFormat.OPAQUE,
         )
         lp.title = "Bottom screen"
-        wm.addView(v.root, lp)
-        v.attach(engine)
-        view = v
+        wm.addView(v, lp)
+        table = v
+        showPanel(true)
         params = lp
     }
 
     override fun dismiss() {
-        val v = view ?: return
+        val v = table ?: return
+        view?.detach()
         view = null
+        table = null
         params = null
-        v.detach()
-        wm.removeView(v.root)
+        wm.removeView(v)
         onDismiss?.invoke()
     }
 
@@ -158,8 +191,8 @@ class BottomOverlayWindow(
 }
 
 /**
- * One screen, upright: the panel inside the emulator's own layout, under
- * the game. [parent] is the emulator's panel area.
+ * One screen: the panel inside the emulator's own layout, under the game or in its place.
+ * [parent] is the emulator's panel area.
  */
 class BottomInlineView(
     private val parent: ViewGroup,
@@ -170,12 +203,12 @@ class BottomInlineView(
     private var onDismiss: (() -> Unit)? = null
 
     override fun visible(): Boolean = view != null
+    override val ready get() = view?.ready != false
 
     override fun show() {
         if (view != null) return
         val v = BottomScreenView(parent.context)
-        parent.addView(v.root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        v.attach(engine)
+        v.putIn(parent, engine)
         view = v
     }
 

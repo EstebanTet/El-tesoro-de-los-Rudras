@@ -26,16 +26,16 @@ void main() {
     expect(shouldShowSingleScreenNotice(const [], false), isFalse);
   });
 
-  test('phone layout is saved and read back, portrait by default', () {
-    expect(const AppConfig().phoneLayout, PhoneLayout.portrait);
-    final c = const AppConfig().copyWith(phoneLayout: PhoneLayout.landscape);
+  test('phone layout is saved and read back, landscape by default', () {
+    expect(const AppConfig().phoneLayout, PhoneLayout.landscape);
+    final c = const AppConfig().copyWith(phoneLayout: PhoneLayout.portrait);
     expect(
       AppConfig.decode(c.encodeForStorage()).phoneLayout,
-      PhoneLayout.landscape,
+      PhoneLayout.portrait,
     );
     expect(
       AppConfig.decode('{"phoneLayout":"bogus"}').phoneLayout,
-      PhoneLayout.portrait,
+      PhoneLayout.landscape,
     );
   });
 

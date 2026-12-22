@@ -22,6 +22,7 @@
 #define private public
 #define protected public
 #include <sfc/sfc.hpp>
+#include "touch_play.h"
 
 using namespace SuperFamicom;
 
@@ -261,6 +262,8 @@ void smallTile(uint16 word, int bpp, const uint32* colors, uint32_t* out, int st
 
 }  // namespace
 
+extern "C" int dsnes_map_number();
+
 // Where the player is, when the last frame shows a map. `where`: width and height of the map
 // in blocks, column and row of the character, and the blocks on screen (first column, first
 // row, last column, last row). `grid` is only good until the next frame.
@@ -284,6 +287,70 @@ extern "C" bool dsnes_map_where(int where[8], const uint8_t** grid) {
   where[7] = l.rowOf + ((y + kLines) >> 4) - 1;
   *grid = l.grid;
   return true;
+}
+
+// What a finger can touch in the last frame (touch_play.h).
+extern "C" void dsnes_touch_view(rudra::TouchView* v) {
+  *v = {};
+  // The cursor: a hand of two tiles, or a frame around a letter, always the same.
+  for (int i = 0; i < 128; ++i) {
+    const auto& o = ppufast.objects[i];
+    if (o.y >= 224 || o.x >= 256 || !o.nameselect || o.palette != 7) continue;
+    if (o.character == 186 || o.character == 202) {
+      int* arrow = v->arrows[o.character == 202];
+      arrow[0] = o.x + 4;
+      arrow[1] = o.y + 4;
+    }
+    if (v->cursor == 1 || v->cursor == 3) continue;
+    if (o.character == 176 && i < 127 && ppufast.objects[i + 1].character == 192) {
+      v->cursor = 1;
+      v->x = o.x + 16;
+      v->y = o.y + 5;
+      continue;
+    }
+    if (o.character == 192 && i < 127 && ppufast.objects[i + 1].character == 176) {  // the other way
+      v->cursor = 3;
+      v->x = o.x;
+      v->y = o.y + 5;
+      continue;
+    }
+    if (o.character == 184 && o.size) {  // it stays there while the hand is asking something else
+      v->cursor = 2;
+      v->x = o.x + 8;
+      v->y = o.y + 8;
+    }
+  }
+  if (v->cursor == 1) {
+    // Letters are light and the windows, deep blue.
+    const int wide = ppufast.latch.hires ? 2 : 1;
+    for (int y = max(1, v->y - 4); y <= min(kLines, v->y + 4); ++y) {
+      const uint32* row = ppufast.output + (y + 7) * 1024;
+      for (int x = 0; x < 256; ++x) if ((row[x * wide] >> 8 & 255) > 130) v->ink[x] = 1;
+    }
+  }
+  if (v->cursor || ppufast.latch.hd || ppufast.latch.ss || ppufast.latch.interlace) return;
+  // A box of text is in another mode.
+  for (int y = 4; y < kLines; y += 4) {
+    const auto& line = ppufast.lines[y];
+    if (line.y == (uint)y && !line.io.displayDisable && line.io.bgMode != 1) return;
+  }
+  PPUfast::Line* ref = mapLine();
+  if (!ref || !ref->io.displayBrightness) return;
+  int n = 0;
+  Layer l = readLayer(0, bgOf(*ref, 0));
+  if (!l.match) l = readLayer(n = 1, bgOf(*ref, 1));
+  const uint8* s = cpu.wram + 0xf00;
+  if (!l.match || s[0x13] != l.w || s[0x14] != l.h) return;
+  const int rules = 0x8400 + u16(s + 0x19), grid = u16(s + 0x17);
+  if (rules + 0x200 > 0x10000 || grid + l.w * l.h > 0x6c00) return;
+  v->map = true;
+  v->scene = dsnes_map_number();
+  v->w = l.w;
+  v->h = l.h;
+  v->left = l.colOf * 16 + near(l.camX, bgOf(*ref, n).hoffset);
+  v->top = l.rowOf * 16 + near(l.camY, bgOf(*ref, n).voffset) + 1;
+  v->grid = cpu.wram + 0x10000 + grid;
+  v->rules = cpu.wram + 0x10000 + rules;
 }
 
 // How lit the last frame was, 0 to 15: the game's fades.
