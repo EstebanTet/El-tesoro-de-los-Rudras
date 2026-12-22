@@ -30,12 +30,15 @@ class RudraDoor {
 
 /// The notebook, from the emulator (nativeJournal in dsnes_emu.cpp).
 class RudraJournal {
-  const RudraJournal({this.version = 0, this.place = '', this.entrances = const [], this.doors = const [],
+  const RudraJournal({this.version = 0, this.inside = false, this.place = '', this.entrances = const [], this.doors = const [],
       this.said = const [], this.mantras = const [], this.heard = const []});
 
   final int version;
 
-  /// Where the player is; empty out in the world.
+  /// In a town, a cave... instead of out in the world.
+  final bool inside;
+
+  /// Its name; empty out in the world and while it is not known.
   final String place;
 
   /// Places known in the world, by the block of their entrance.
@@ -59,6 +62,7 @@ class RudraJournal {
     final version = int.tryParse(lines.first);
     if (version == null || version == before.version || lines.length < 2) return before;
     var place = '';
+    var inside = false;
     final entrances = <(Offset, String)>[];
     final doors = <RudraDoor>[];
     final said = <RudraSaid>[];
@@ -68,7 +72,9 @@ class RudraJournal {
       final f = line.split('\t');
       Offset at() => Offset((int.tryParse(f[1]) ?? 0) + 0.5, (int.tryParse(f[2]) ?? 0) + 0.5);
       switch (f) {
-        case ['w', final name, final part]: place = _place(name, part);
+        case ['w', final into, final name, final part]:
+          inside = into == '1';
+          place = _place(name, part);
         case ['p', _, _, final name]: entrances.add((at(), name));
         case ['d', _, _, final outside, final name]: doors.add(RudraDoor(at(), outside == '1', name));
         case ['t', final name, final part, final words]:
@@ -79,7 +85,7 @@ class RudraJournal {
         case ['h', final word]: heard.add(word);
       }
     }
-    return RudraJournal(version: version, place: place, entrances: entrances, doors: doors, said: said,
+    return RudraJournal(version: version, inside: inside, place: place, entrances: entrances, doors: doors, said: said,
         mantras: mantras, heard: heard);
   }
 }

@@ -41,6 +41,7 @@
 #include "room_store.h"
 #include "rudra_text.h"
 #include "battle_hands.h"
+#include "faces.h"
 #include "journal.h"
 #include "map_store.h"
 #include "rudra_stage.h"
@@ -57,6 +58,7 @@ extern "C" const unsigned char* dsnes_iram();
 extern "C" unsigned dsnes_iram_size();
 extern "C" unsigned char* dsnes_wram_mut();
 extern "C" unsigned char* dsnes_rom_mut();
+extern "C" const unsigned char* dsnes_sram(unsigned* size);
 extern "C" unsigned dsnes_rom_size();
 extern "C" const unsigned char* dsnes_cart_ram();
 extern "C" unsigned dsnes_cart_ram_size();
@@ -68,6 +70,7 @@ extern "C" unsigned dsnes_cart_ram_size();
 namespace {
 
 std::string g_saveDir;
+std::string g_batteryPath;  // the .srm file the core loads and, on closing, saves
 std::string g_systemDir;
 std::map<std::string, std::string> g_variables;  // core option defaults
 // Pixels of map drawn at each side of the picture (wide_map.cpp), 0 = none. Scenes that
@@ -206,6 +209,10 @@ int g_journalVersion = 0;
 std::vector<uint32_t> g_areaPicture;
 int g_areaInfo[6] = {0, 0, 0, -1, -1, 1};
 
+void saveBattery();
+
+int g_journalShown = -1;                  // version published; emulation thread only
+
 bool saveState(const std::string& path);
 
 // Before each frame: the counts of things and who plays the battle.
@@ -265,7 +272,8 @@ std::string placeName(int k) {
 
 // For the panel, when something is new: see nativeJournal.
 void publishJournal(int scene) {
-  static int version = 0, shownScene = -1;
+  static int shownScene = -1;
+  int& version = g_journalShown;
   static size_t doors = 0;
   const rudra::Room* room = scene < rudra::Journal::kWorld ? nullptr : g_rooms.find(scene);
   const size_t now = room ? room->doors.size() : 0;
@@ -274,7 +282,7 @@ void publishJournal(int scene) {
   shownScene = scene;
   doors = now;
   const auto here = g_journal.place();
-  std::string out = "w\t" + placeName(here.name) + '\t' + placeName(here.part) + '\n';
+  std::string out = std::string("w\t") + (scene < rudra::Journal::kWorld ? "0" : "1") + '\t' + placeName(here.name) + '\t' + placeName(here.part) + '\n';
   for (const auto& [at, name] : g_journal.entrances()) {
     out += "p\t" + std::to_string(at.first) + '\t' + std::to_string(at.second) + '\t' + placeName(name) + '\n';
   }
@@ -358,6 +366,7 @@ void autosave(int scene) {
   ticks = 0;
   saved = scene;
   saveState(path);
+  saveBattery();
   g_journal.save();
   g_rooms.save();
 }
@@ -532,6 +541,29 @@ void leaveStage() {
 }
 
 // ---- save states ----
+
+// The game's own save, which the core writes only on closing: Android may not give it the chance.
+void saveBattery() {
+  if (g_batteryPath.empty() || (g_stage && g_stage->active())) return;
+  unsigned size = 0;
+  const unsigned char* data = dsnes_sram(&size);
+  if (!data || !size) return;
+  const std::vector<unsigned char> now(data, data + size);
+  static std::vector<unsigned char> last;
+  static std::string lastPath;
+  if (now == last && lastPath == g_batteryPath) return;
+  const std::string temp = g_batteryPath + ".tmp";
+  FILE* f = std::fopen(temp.c_str(), "wb");
+  if (!f) return;
+  bool ok = std::fwrite(now.data(), 1, now.size(), f) == now.size();
+  ok = !std::fclose(f) && ok;
+  if (!ok || std::rename(temp.c_str(), g_batteryPath.c_str())) {
+    std::remove(temp.c_str());
+    return;
+  }
+  last = now;
+  lastPath = g_batteryPath;
+}
 
 enum class StateOp { None, Save, Load, Reset, Use };
 int g_useWhat[2] = {0, 0};  // thing and character
@@ -1199,6 +1231,7 @@ void emuThread(std::string romPath) {
   g_journal.open(beside(".diary"));
   g_rooms.open(beside(".rooms"));
   g_reserve.open(beside(".reserve"));
+  g_journalShown = -1;
   g_hands.drop();
   g_fought = false;
   g_lastPicture.clear();
@@ -1218,6 +1251,7 @@ void emuThread(std::string romPath) {
     if (g_paused) {
       if (!wasPaused && g_stream) AAudioStream_requestPause(g_stream);
       if (!wasPaused) {  // the system may close the app from here on
+        saveBattery();
         g_maps.save();
         g_journal.save();
         g_rooms.save();
@@ -1356,7 +1390,9 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeStart(JNIEnv* env, jclass, jstring
     g_cheats.clear();
   }
   g_running = true;
-  g_thread = std::thread(emuThread, str(rom));
+  const std::string path = str(rom), file = path.substr(path.rfind('/') + 1);
+  g_batteryPath = g_saveDir + '/' + file.substr(0, file.rfind('.')) + ".srm";
+  g_thread = std::thread(emuThread, path);
   return JNI_TRUE;
 }
 
@@ -1602,7 +1638,7 @@ Java_com_sebappz_dsnes_EmuNative_nativeBattle(JNIEnv* env, jclass) {
 
 // The notebook (journal.h), as lines of fields split by tabs. First the version; the rest only
 // when it is not `version`:
-//   "w", place, part of it                    where the player is; empty out in the world
+//   "w", 1 inside or 0 in the world, place, part of it   where the player is, if known
 //   "p", column, row, name                    an entrance known in the world
 //   "d", column, row, 1 to the world, name    a door gone through in this scene
 //   "t", place, part of it, text              what was said, from old to new ($1F: new line)
@@ -1624,6 +1660,17 @@ Java_com_sebappz_dsnes_EmuNative_nativeHand(JNIEnv*, jclass, jint phase, jint ro
   const int ask[4] = {phase ? 1 : 2, phase, row, page};
   std::lock_guard<std::mutex> lock(g_handMutex);
   std::copy(ask, ask + 4, g_handAsk);
+}
+
+// Face of a class (faces.h): RGBA, 128 wide. Null if it has none.
+JNIEXPORT jbyteArray JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeFace(JNIEnv* env, jclass, jint who, jboolean redrawn) {
+  if (g_state.load() != 1 || g_mapPath.empty()) return nullptr;
+  const std::vector<uint8_t> face = rudra::face(dsnes_rom_mut(), dsnes_rom_size(), who, redrawn);
+  if (face.empty()) return nullptr;
+  jbyteArray out = env->NewByteArray((jsize)face.size());
+  if (out) env->SetByteArrayRegion(out, 0, (jsize)face.size(), reinterpret_cast<const jbyte*>(face.data()));
+  return out;
 }
 
 // Uses a thing of the bag on a character (use_item.h). It takes about a second: not from the

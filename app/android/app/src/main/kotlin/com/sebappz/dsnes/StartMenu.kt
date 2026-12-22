@@ -2,7 +2,6 @@ package com.sebappz.dsnes
 
 import android.content.Context
 import android.graphics.Color
-import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
@@ -41,7 +40,7 @@ class StartMenu(
         text = heading
         setTextColor(Color.WHITE)
         textSize = 34f
-        typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+        typeface = GameStyle.headingFont(context)
         gravity = Gravity.CENTER
         visibility = GONE
     }

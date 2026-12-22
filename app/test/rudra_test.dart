@@ -87,7 +87,7 @@ void main() {
 
   test('bag: things, what is worn and mantras; a half line is nothing', () {
     final bag = RudraBag.parse('o\t232\t5\tHierba Medic.\tCura.\nq\t0\t2\tArmad.Pilas\t\nq\t0\t9\tX\t\no\t3\n'
-        'm\t3\tLEF\t0\t20\t2\t0\tRecupera PV.\nd\t4\nc\t0\tSion\tCazador\n');
+        'm\t3\tLEF\t0\t20\t2\t0\tRecupera PV.\nd\t4\nc\t0\tSion\tCazador\t0\n');
     expect(bag.readable, isTrue);
     expect(bag.items.single.count, 5);
     expect(bag.items.single.used, isTrue);
@@ -102,7 +102,7 @@ void main() {
     const channel = MethodChannel('test/bag');
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         channel, (call) async => call.method == 'battle'
-            ? 'o\t1\t2\tAspirade\tUn sable.\no\t232\t5\tHierba Medic.\tRecupera 50 PV.\nq\t0\t0\tEphirade\t\nd\t3\nc\t0\tSion\tCazador\n'
+            ? 'o\t1\t2\tAspirade\tUn sable.\no\t232\t5\tHierba Medic.\tRecupera 50 PV.\nq\t0\t0\tEphirade\t\nd\t3\nc\t0\tSion\tCazador\t0\n'
                 'm\t1\tIG\t1\t10\t1\t0\tDaño: Fuego.\n' : null);
     await tester.pumpWidget(GetMaterialApp(
       translations: AppTranslations(),
@@ -192,10 +192,10 @@ void main() {
 
   test('journal: places, dialogues and mantras; the same version is the same one', () {
     const before = RudraJournal();
-    const text = '3\nw\tRuinas de Rulne\tPlanta 2\np\t41\t28\tRuinas de Rulne\nd\t4\t5\t1\t\nd\t9\t9\t0\tBar\n'
+    const text = '3\nw\t1\tRuinas de Rulne\tPlanta 2\np\t41\t28\tRuinas de Rulne\nd\t4\t5\t1\t\nd\t9\t9\t0\tBar\n'
         't\tRuinas de Rulne\t\tHuey: ¡Sion!\x1fVen.\nt\t\t\tHora: las 3. Sí: ya\nm\tLEF\t0\t20\t2\t0\tCura.\nh\tIGNA\nzz\n';
     final j = RudraJournal.parse(text, before);
-    expect((j.version, j.place, j.entrances.single.$2), (3, 'Ruinas de Rulne · Planta 2', 'Ruinas de Rulne'));
+    expect((j.version, j.inside, j.place, j.entrances.single.$2), (3, true, 'Ruinas de Rulne · Planta 2', 'Ruinas de Rulne'));
     expect([for (final d in j.doors) (d.outside, d.name)], [(true, ''), (false, 'Bar')]);
     expect((j.said.first.speaker, j.said.first.words), ('Huey', '¡Sion!\nVen.'));
     expect((j.mantras.single.name, j.heard.single), ('LEF', 'IGNA'));
@@ -207,8 +207,8 @@ void main() {
   testWidgets('dialogues stay in their tab, and the last one with the party', (tester) async {
     const channel = MethodChannel('test/said');
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async => switch (call.method) {
-          'journal' => '1\nw\tKarn\t\nt\tKarn\t\tHuey: Primero.\nt\tKarn\t\tSion: Luego.\n',
-          'battle' => 'c\t0\tSion\tCazador\n',
+          'journal' => '1\nw\t1\tKarn\t\nt\tKarn\t\tHuey: Primero.\nt\tKarn\t\tSion: Luego.\n',
+          'battle' => 'c\t0\tSion\tCazador\t0\n',
           _ => null,
         });
     await tester.pumpWidget(GetMaterialApp(
@@ -237,7 +237,7 @@ void main() {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'hand' || call.method == 'autoBattle') asked.add(call.arguments);
       return call.method == 'battle'
-          ? 'o\t232\t8\tHierba\t\no\t244\t1\tAgua\t\nr\t232\t4\nb\t0\t244\nb\t5\t232\nc\t0\tSion\tCazador\n'
+          ? 'o\t232\t8\tHierba\t\no\t244\t1\tAgua\t\nr\t232\t4\nb\t0\t244\nb\t5\t232\nc\t0\tSion\tCazador\t0\n'
               'e\tLugal\t2\t9\t30\t2\t1\n$phase'
           : null;
     });

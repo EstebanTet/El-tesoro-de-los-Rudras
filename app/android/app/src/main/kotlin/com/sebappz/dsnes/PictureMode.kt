@@ -28,7 +28,13 @@ class PictureMode(context: Context) {
         get() = prefs.getBoolean(WIDE, true)
         set(on) = prefs.edit().putBoolean(WIDE, on).apply()
 
+    /** Faces of the panel with their outlines redrawn, or as in the game. */
+    var redrawnFaces: Boolean
+        get() = prefs.getBoolean(FACES, true)
+        set(on) = prefs.edit().putBoolean(FACES, on).apply()
+
     private companion object {
+        const val FACES = "redrawnFaces"
         const val WIDE = "wideMaps"
         const val SETTINGS = "settings"
         const val CHOSEN = "chosen"

@@ -35,7 +35,7 @@ class EmulatorMenu(
     private val onAction: (Action, slot: Int) -> Unit,
 ) : FrameLayout(context) {
 
-    enum class Action { RESUME, SAVE, LOAD, SPEED, PICTURE, COMFORTS, CHEATS, LANGUAGE, RESET, EXIT, QUIT }
+    enum class Action { RESUME, SAVE, LOAD, SPEED, PICTURE, COMFORTS, SAVE_FILE, CHEATS, LANGUAGE, RESET, EXIT, QUIT }
 
     companion object {
         const val SLOTS = 4
@@ -137,6 +137,7 @@ class EmulatorMenu(
             Action.SPEED to "",  // written by refresh
             Action.PICTURE to t("emu_menu_picture", "Picture"),
             Action.COMFORTS to t("emu_menu_comforts", "Comforts"),
+            Action.SAVE_FILE to t("emu_menu_savefile", "Save file"),
             Action.CHEATS to t("emu_menu_cheats", "Cheats"),
             Action.LANGUAGE to t("emu_menu_language", "Language"),
             Action.RESET to t("emu_menu_reset", "Restart game"),
@@ -319,7 +320,9 @@ class EmulatorMenu(
         val name = if (slot < SLOTS) "${t("emu_menu_slot", "Slot")} ${slot + 1}" else "${t("emu_menu_auto", "Automatic")} ${slot - SLOTS + 1}"
         slotLabel.text = "◀  $name  ▶"
         val f = stateFile(slot)
-        slotPicture.setImageBitmap(if (f.exists()) StatePicture.of(f) else null)
+        val picture = if (f.exists()) StatePicture.of(f) else null
+        slotPicture.setImageBitmap(picture)
+        slotPicture.visibility = if (picture == null) GONE else VISIBLE
         slotInfo.text = if (f.exists()) {
             DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(f.lastModified()))
         } else {

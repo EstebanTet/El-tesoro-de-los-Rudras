@@ -88,7 +88,7 @@ Letras de la ROM japonesa: hiragana desde `$2A`, `$7A` es `ー`, katakana desde 
 | Velocidad X1 / X2 / X3 | Hecha: fija en el menú; R2 sube un paso mientras se mantiene |
 | Rebobinado | Hecho: mantener L3. Un estado cada 6 fotogramas, 96 MB como máximo |
 | Trucos | Hechos: 34, en el menú de pausa |
-| Idioma | Hecho: español, inglés o japonés desde la ROM japonesa |
+| Idioma | Hecho: español o japonés desde la ROM japonesa |
 | Imagen | Hecha: Original, Píxel HD, CRT, Suavizado HD y LCD (12 filtros) desde el menú de pausa |
 | RetroAchievements | Hecho, modo softcore. Falta comprobar el hash |
 | Portada y reproductor | Hechos: logo y música salen de la ROM (`cpp/rudra_stage.h`) |
@@ -207,7 +207,39 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Mantras escritos: `$7E:E200`, 32 bytes. `+$06` elemento (solo los de daño), `+$10` potencia, `+$16` coste, `+$18` efecto.
 - Frase del efecto: `$DC:BE97` + efecto da un número, y la tabla `$C0:72F4` su sitio en el banco `$F0`.
 - Comprobado en dos combates (uno y dos enemigos). Agua se deduce por descarte; los demás los nombra el juego.
-- Menú de batalla abajo: sin hacer. Haría falta seguir el cursor del juego y mandar las pulsaciones.
+- Menú (`battle_hands.h`): `$7E0BD4` fase (1 órdenes, 2 mantras, 3 objetos, 5 a quién), `$0BB9` de quién es el turno,
+  `$0BBD` fila, `$0BBE` página de cuatro (en la fase 5, 1 enemigos y 0 grupo). El panel lee el cursor y manda pulsaciones.
+- Combate automático: elige Atacar para todos. Se para si alguien baja del 25 % de sus PV o si se pulsa un botón.
+
+### Diálogos y lugar (`rudra_text.h`, `journal.h`)
+- `$7E:C000` tiene la caja hasta un `00`: `04` línea, `05` caja nueva, `06` espera a A. Los menús usan el mismo sitio sin `06`.
+- `$7E0B98`: último nombre de sitio enseñado; tabla en `$C3:6000` (24 bytes) o `$C3:1008` en japonés (12 bytes). Desde el
+  96 son partes de un sitio («Planta 2»).
+- En japonés los diálogos llevan kanji y no se leen.
+- Los mantras nombrados son palabras enteras en mayúsculas de 2 a 6 letras: puede colarse alguna que no lo sea.
+
+### Retratos (`faces.h`)
+- Protagonistas (clases 0-3): los de la introducción, 32x48, tiles sin comprimir en `$F9:0000` desde el `$60`, colores en
+  `$F7:0181`. Los demás: la cabeza de su figura del menú, en `$C0:9B70` y siguientes, colores en `$C0:CC30`.
+- La versión retocada se calcula en el dispositivo; no hay ninguna imagen del juego en el repositorio.
+
+### Archivo de guardado
+- 8 KB del cartucho en `files/emu/saves/<rom>.srm`. bsnes solo lo escribe al cerrar; la app también al pausar y al
+  guardar sola. Al importar queda el anterior como `.srm.before`.
+
+### Comodidades
+- Texto rápido: `$C0:2DFA` de `D0` a `80`, como con A mantenida. Medido: 88 → 22 y 102 → 26 fotogramas.
+- Más de nueve (`reserve.h`): el límite está dentro del juego. Se deja en 8 y lo demás va a un archivo con un número que
+  viaja en las cantidades 238-240, que el juego no usa pero sí guarda, para que cada partida tenga su reserva.
+- Usar un objeto (`use_item.h`): se recorre el menú del juego sin enseñarlo, se vuelve al estado de antes y se copian
+  solo el grupo y la bolsa. Tarda en torno a un segundo.
+- Guardado automático: tres archivos por turnos, al cambiar de mapa si pasó un minuto o cada cuatro.
+
+### Por dónde se puede andar (sin usar todavía)
+- `$7F8400` + los tiles de la capa (`+$19` de su ficha) + bloque × 2, 16 bits. En interiores, `$0200` se entra hacia la
+  derecha, `$0100` hacia la izquierda, `$0400` hacia arriba, `$0800` hacia abajo, `$4000` puerta. En el mundo, `$0001` se pisa a pie y
+  `$8000` es una entrada. En interiores los dos bits bajos son la altura: de 1 a 2 solo se pasa por una casilla con 0.
+  Sacado de 816 pasos en tres mapas. Bastaría para mover al grupo tocando la pantalla.
 
 ### Aspecto
 Los menús imitan las ventanas del juego con código propio (`GameStyle.kt`, `GameWindow` en `app_theme.dart`).

@@ -36,7 +36,7 @@ import javax.crypto.spec.SecretKeySpec
  * be given again after a restore (Android ties it to the install).
  *
  * File: "DSNESBK" + format byte + flag byte (0 plain, 1 password), then a ZIP
- * (manifest.json, settings/<name>.gs, saves/<file>, states/<file>). With a
+ * (manifest.json, settings/<name>.gs, saves/<file>, states/<file>, maps/<file>). With a
  * password the ZIP is AES-256-GCM encrypted with a PBKDF2-HMAC-SHA256 key:
  * salt (16) and IV (12) follow the flag. The marks and the format are DSnes's, so backups made
  * with earlier versions of this app still open; a
@@ -62,6 +62,7 @@ class DsnesBackup(private val activity: Activity) {
         private fun dirs(context: Context) = mapOf(
             "saves" to File(context.filesDir, "emu/saves"),
             "states" to File(context.filesDir, "emu/states"),
+            "maps" to File(context.filesDir, "emu/maps"),  // with the dialogues and the reserve of things
         )
 
         /** GetStorage files: <container>.gs in path_provider's documents dir (app_flutter). */
@@ -74,7 +75,7 @@ class DsnesBackup(private val activity: Activity) {
         /** The ZIP of everything, and what it holds. */
         fun buildZip(context: Context, appVersion: String?): Pair<ByteArray, Map<String, Int>> {
             val out = ByteArrayOutputStream()
-            val counts = mutableMapOf("saves" to 0, "states" to 0, "settings" to 0)
+            val counts = mutableMapOf("saves" to 0, "states" to 0, "maps" to 0, "settings" to 0)
             ZipOutputStream(out).use { zip ->
                 fun put(path: String, bytes: ByteArray) {
                     zip.putNextEntry(ZipEntry(path))
@@ -167,7 +168,7 @@ class DsnesBackup(private val activity: Activity) {
             }
         }
 
-        /** Entries by path, only the expected ones (no paths outside the three folders). */
+        /** Entries by path, only the expected ones (no paths outside the four folders). */
         fun entries(zip: ByteArray): Map<String, ByteArray> {
             val map = mutableMapOf<String, ByteArray>()
             try {
@@ -178,7 +179,7 @@ class DsnesBackup(private val activity: Activity) {
                         val parts = e.name.split('/')
                         val ok = when {
                             e.name == "manifest.json" -> true
-                            parts.size == 2 && parts[0] in setOf("saves", "states", "settings") ->
+                            parts.size == 2 && parts[0] in setOf("saves", "states", "maps", "settings") ->
                                 safeName(parts[1]) != null &&
                                     (parts[0] != "settings" || parts[1].endsWith(".gs"))
                             else -> false

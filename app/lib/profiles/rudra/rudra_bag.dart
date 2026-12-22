@@ -30,10 +30,13 @@ class RudraWorn {
 }
 
 class RudraPerson {
-  const RudraPerson(this.name, this.kind);
+  const RudraPerson(this.name, this.kind, [this.look = -1]);
 
   /// Empty when this version's letters are not known.
   final String name, kind;
+
+  /// Whose face the game draws: goes with the class (faces.h).
+  final int look;
 }
 
 /// What the game's menu tells, from the emulator (rudra_battle.cpp).
@@ -78,7 +81,7 @@ class RudraBag {
       if (f[0] == 'r' && f.length == 3) extra[n(1)] = n(2);
       if (f[0] == 'b' && f.length == 3) order[n(1)] = n(2);
       if (f[0] == 'd' && f.length == 2) days = int.tryParse(f[1]);
-      if (f[0] == 'c' && f.length == 4) people[n(1)] = RudraPerson(f[2], f[3]);
+      if (f[0] == 'c' && f.length == 5) people[n(1)] = RudraPerson(f[2], f[3], n(4));
       if (f[0] == 'o' && f.length == 5) items.add(RudraItem(n(1), n(2), f[3], f[4]));
       if (f[0] == 'q' && f.length == 5 && n(2) < RudraWorn.places.length) worn.add(RudraWorn(n(1), n(2), f[3], f[4]));
     }

@@ -40,6 +40,9 @@ object EmuNative {
     /** Chooses in the battle for the player; phase 0 goes back. */
     @JvmStatic external fun nativeHand(phase: Int, row: Int, page: Int)
 
+    /** RGBA, 128 wide: see cpp/faces.h. */
+    @JvmStatic external fun nativeFace(who: Int, redrawn: Boolean): ByteArray?
+
     /** Takes about a second. */
     @JvmStatic external fun nativeUseItem(id: Int, slot: Int): Boolean
 
@@ -66,6 +69,11 @@ object EmuNative {
             "map" -> result.success(nativeMap(call.argument<Int>("version") ?: 0, call.argument<Boolean>("area") ?: false))
             "battle" -> result.success(nativeBattle())
             "journal" -> result.success(nativeJournal(call.argument<Int>("version") ?: 0))
+            "face" -> {
+                val picture = EmulatorActivity.running?.let(::PictureMode)
+                if (picture != null && call.argument<Boolean>("flip") == true) picture.redrawnFaces = !picture.redrawnFaces
+                result.success(nativeFace(call.argument<Int>("who") ?: -1, picture?.redrawnFaces ?: true))
+            }
             "hand" -> {
                 nativeHand(call.argument<Int>("phase") ?: 0, call.argument<Int>("row") ?: 0, call.argument<Int>("page") ?: 0)
                 result.success(null)

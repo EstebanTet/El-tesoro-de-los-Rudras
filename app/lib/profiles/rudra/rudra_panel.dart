@@ -10,6 +10,7 @@ import 'rudra_bag.dart';
 import 'rudra_battle.dart';
 import 'rudra_journal.dart';
 import 'rudra_mantras.dart';
+import 'rudra_face.dart';
 import 'rudra_map.dart';
 import 'rudra_music.dart';
 import 'rudra_orders.dart';
@@ -155,7 +156,7 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
         const SizedBox(height: 10),
         Expanded(
           child: TabBarView(controller: _tabs, children: [
-            _Party(values: widget.values, bag: _bag, journal: _journal, onSaid: () => _tabs.animateTo(4)),
+            _Party(channel: widget.channel, values: widget.values, bag: _bag, journal: _journal, onSaid: () => _tabs.animateTo(4)),
             RudraItems(bag: _bag, onUse: _battle != null || _using ? null : _use),
             _Mantras(mantras: _bag.mantras, journal: _journal),
             RudraBattleView(
@@ -181,7 +182,8 @@ const _tabular = [ui.FontFeature.tabularFigures()];
 String _n(int? v) => v == null ? '?' : '$v';
 
 class _Party extends StatelessWidget {
-  const _Party({required this.values, required this.bag, required this.journal, required this.onSaid});
+  const _Party({required this.channel, required this.values, required this.bag, required this.journal, required this.onSaid});
+  final MethodChannel channel;
   final RudraJournal journal;
   final VoidCallback onSaid;
   final RudraBag bag;
@@ -200,6 +202,11 @@ class _Party extends StatelessWidget {
     return ListView(children: [
       if (journal.place.isNotEmpty)
         Text(journal.place, style: t.titleMedium?.copyWith(color: Snes.lavender)),
+      if (journal.said.isNotEmpty) ...[
+        Text('rudra_last_said'.tr, style: t.titleSmall?.copyWith(color: Snes.lavender)),
+        GestureDetector(onTap: onSaid, child: RudraWords(journal.said.last, lines: 3)),
+        const SizedBox(height: 8),
+      ],
       Row(children: [
         if (bag.days != null)
           Text('rudra_days'.trParams({'n': '${bag.days}'}),
@@ -210,20 +217,16 @@ class _Party extends StatelessWidget {
               style: t.titleLarge?.copyWith(color: Snes.yellow, fontFeatures: _tabular)),
         ),
       ]),
-      for (final i in party) _Character(slot: i, values: values, person: bag.people[i], worn: [for (final w in bag.worn) if (w.slot == i) w]),
-      if (journal.said.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        Text('rudra_last_said'.tr, style: t.titleSmall?.copyWith(color: Snes.lavender)),
-        GestureDetector(onTap: onSaid, child: RudraWords(journal.said.last, lines: 4)),
-      ],
+      for (final i in party) _Character(channel: channel, slot: i, values: values, person: bag.people[i], worn: [for (final w in bag.worn) if (w.slot == i) w]),
     ]);
   }
 }
 
 class _Character extends StatelessWidget {
-  const _Character({required this.slot, required this.values, required this.worn, this.person});
+  const _Character({required this.channel, required this.slot, required this.values, required this.worn, this.person});
   final List<RudraWorn> worn;
   final RudraPerson? person;
+  final MethodChannel channel;
   final int slot;
   final Map<String, int?> values;
 
@@ -243,6 +246,12 @@ class _Character extends StatelessWidget {
       decoration: Snes.panel(color: Snes.surface),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
+          if (person case RudraPerson(:final look) when look >= 0) ...[
+            RudraFace(look: look, channel: channel),
+            const SizedBox(width: 12),
+          ],
+          Expanded(child: Column(children: [
+        Row(children: [
           Expanded(
             child: Text.rich(TextSpan(children: [
               TextSpan(text: name, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -256,6 +265,8 @@ class _Character extends StatelessWidget {
         RudraBar(label: 'rudra_hp'.tr, value: _v('hp'), max: _v('hp_max'), color: const Color(0xFF3DBA6A)),
         const SizedBox(height: 4),
         RudraBar(label: 'rudra_mp'.tr, value: _v('mp'), max: _v('mp_max'), color: const Color(0xFF4C7EE8)),
+          ])),
+        ]),
         const SizedBox(height: 8),
         numbers(const ['attack', 'defence', 'magic_defence']),
         const SizedBox(height: 2),

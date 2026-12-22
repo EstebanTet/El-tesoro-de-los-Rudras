@@ -53,3 +53,9 @@ extern "C" unsigned dsnes_cart_ram_size() {
   if (SuperFamicom::cartridge.has.SuperFX) return SuperFamicom::superfx.ram.size();
   return SuperFamicom::cartridge.ram.size();
 }
+
+// The cartridge's own save.
+extern "C" const unsigned char* dsnes_sram(unsigned* size) {
+  *size = SuperFamicom::cartridge.ram.size();
+  return SuperFamicom::cartridge.ram.data();
+}

@@ -143,6 +143,8 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         @JvmStatic private external fun nativeSetStage(prefix: String, title: Boolean)
         @JvmStatic private external fun nativePlayGame()
         private const val MAX_SPEED = 3
+        private const val REQUEST_EXPORT_SAVE = 4301
+        private const val REQUEST_IMPORT_SAVE = 4302
         private const val CHEAT_PREFS = "cheats"
         private const val CHEATS_ON = "rudra"
         @JvmStatic private external fun nativeSetFastForwardVolume(percent: Int)
@@ -351,12 +353,109 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             val (language, file) = versions[i]
             if (file == current || stateBusy) return@open
             RudraVersions(this).remember(language)
-            val next = Intent(intent).putExtra(EXTRA_ROM, file.absolutePath)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            val app = applicationContext
-            val options = android.app.ActivityOptions.makeBasic()
-                .setLaunchDisplayId(BottomScreenController.gameDisplayId(this)).toBundle()
-            closeRunning { app.startActivity(next, options) }
+            startAgain(file)
+        }
+    }
+
+    /** Closes the game, does [between] once it has written its files, and starts it with [rom]. */
+    private fun startAgain(rom: File, between: () -> Unit = {}) {
+        val next = Intent(intent).putExtra(EXTRA_ROM, rom.absolutePath)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val app = applicationContext
+        val options = android.app.ActivityOptions.makeBasic()
+            .setLaunchDisplayId(BottomScreenController.gameDisplayId(this)).toBundle()
+        closeRunning {
+            between()
+            app.startActivity(next, options)
+        }
+    }
+
+    // ---- the game's own save, in and out ----
+
+    private fun saveFile() = File(filesDir, "emu/saves/$stateName.srm")
+    private fun say(key: String, fallback: String) = Toast.makeText(this, text(key, fallback), Toast.LENGTH_LONG).show()
+
+    private fun openSaveFile() = listPage().open(
+        text("emu_menu_savefile", "Save file"),
+        text("emu_savefile_hint", "What you save inside the game, as a .srm file that other emulators read. Each language has its own."),
+        {
+            listOf(
+                MenuListPage.Item(text("emu_savefile_export", "Export save file"), null),
+                MenuListPage.Item(text("emu_savefile_import", "Import save file"), null),
+            )
+        },
+    ) { i ->
+        val request = if (i == 0) {
+            val save = saveFile()
+            if (!save.exists() || SaveFile.problem(save.readBytes()) != null) {
+                say("emu_savefile_none", "There is no save yet: save first inside the game.")
+                return@open
+            }
+            Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE, save.name)
+        } else {
+            Intent(Intent.ACTION_OPEN_DOCUMENT)
+        }
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(
+                request.addCategory(Intent.CATEGORY_OPENABLE).setType(if (i == 0) "application/octet-stream" else "*/*"),
+                if (i == 0) REQUEST_EXPORT_SAVE else REQUEST_IMPORT_SAVE,
+            )
+        } catch (_: android.content.ActivityNotFoundException) {
+            say("emu_savefile_failed", "Could not open or write the file.")
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data?.takeIf { resultCode == RESULT_OK } ?: return
+        try {
+            when (requestCode) {
+                REQUEST_EXPORT_SAVE -> {
+                    val bytes = saveFile().readBytes()
+                    (contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException()).use { it.write(bytes) }
+                    say("emu_savefile_exported", "Save file exported.")
+                }
+                REQUEST_IMPORT_SAVE ->
+                    askImport((contentResolver.openInputStream(uri) ?: throw java.io.IOException()).use(SaveFile::read))
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("Rudras", "save file: ${e.javaClass.simpleName}")
+            say("emu_savefile_failed", "Could not open or write the file.")
+        }
+    }
+
+    private fun askImport(bytes: ByteArray) {
+        when (SaveFile.problem(bytes)) {
+            SaveFile.Problem.NOT_A_SAVE -> return say("emu_savefile_wrong", "That is not a save file of this game (.srm, 8 KB).")
+            SaveFile.Problem.EMPTY -> return say("emu_savefile_empty", "That file has no saved game in it.")
+            null -> Unit
+        }
+        val rom = File(intent.getStringExtra(EXTRA_ROM) ?: return)
+        val save = saveFile()
+        listPage().open(
+            text("emu_savefile_replace", "Replace your saves with those of the file?"),
+            text("emu_savefile_replace_hint", "The game starts again. Export what you have first if you want to keep it. The file must be of the same language."),
+            {
+                listOf(
+                    MenuListPage.Item(text("emu_savefile_no", "No, leave it as it is"), null),
+                    MenuListPage.Item(text("emu_savefile_yes", "Yes, replace"), null),
+                )
+            },
+        ) { i ->
+            if (i == 0 || stateBusy) {
+                listPage().close()
+            } else {
+                startAgain(rom) {
+                    try {
+                        SaveFile.replace(save, bytes)
+                    } catch (_: java.io.IOException) {
+                        say("emu_savefile_failed", "Could not open or write the file.")
+                    }
+                }
+            }
         }
     }
 
@@ -488,7 +587,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             hidden = buildSet {
                 if (!ShaderNative.nativeAvailable() && !isRudra) add(EmulatorMenu.Action.PICTURE)
                 if (cheats.isEmpty()) add(EmulatorMenu.Action.CHEATS)
-                if (!isRudra) add(EmulatorMenu.Action.COMFORTS)
+                if (!isRudra) addAll(listOf(EmulatorMenu.Action.COMFORTS, EmulatorMenu.Action.SAVE_FILE))
                 if (languages < 2) add(EmulatorMenu.Action.LANGUAGE)
             },
             speedLabel = { "X$fixedSpeed" },
@@ -511,6 +610,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
                 add(text("emu_menu_picture", "Picture") to ::openPictures)
                 add(text("emu_menu_comforts", "Comforts") to { openComforts() })
                 add(text("emu_menu_cheats", "Cheats") to { openCheats() })
+                add(text("emu_menu_savefile", "Save file") to { openSaveFile() })
                 add(text("emu_start_settings", "Settings") to { leaveGame(MainActivity.TO_SETTINGS) })
             }, text("emu_start_heading", "El Tesoro de los Rudras"), portrait).also {
                 root.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -811,6 +911,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             EmulatorMenu.Action.PICTURE -> openPictures()
             EmulatorMenu.Action.CHEATS -> openCheats()
             EmulatorMenu.Action.COMFORTS -> openComforts()
+            EmulatorMenu.Action.SAVE_FILE -> openSaveFile()
             EmulatorMenu.Action.LANGUAGE -> openLanguages()
             EmulatorMenu.Action.RESET -> {
                 if (stateBusy) return

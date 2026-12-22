@@ -117,20 +117,15 @@ class _RudraMapState extends State<RudraMap> {
     if (_busy) return;
     _busy = true;
     try {
-      final inside = widget.journal.place.isNotEmpty || widget.journal.doors.isNotEmpty;
-      if (inside != _inside) {
+      final inside = widget.journal.inside;
+      if (widget.journal.version > 0 && inside != _inside) {
         _inside = inside;
         _show(inside);
       }
       final area = _area;
       final map = RudraMapData.parse(await widget.channel.invokeMethod<Uint8List>(
           'map', {'version': _image == null ? 0 : _map?.version ?? 0, 'area': area}));
-      if (area != _area) return;
-      if (map == null) {
-        // Nothing drawn of it yet, or the player has gone out.
-        if (area && mounted) _show(false);
-        return;
-      }
+      if (map == null || area != _area) return;
       final image = map.pixels == null ? null : await map.image();
       if (!mounted || area != _area) return image?.dispose();
       final old = image == null ? null : _image;
@@ -162,7 +157,7 @@ class _RudraMapState extends State<RudraMap> {
     return Column(children: [
       if (_inside ?? false)
         Row(children: [
-          Expanded(child: Text(_area ? place : 'rudra_world'.tr, style: t.titleMedium?.copyWith(color: Snes.lavender))),
+          Expanded(child: Text(_area ? (place.isEmpty ? 'rudra_here'.tr : place) : 'rudra_world'.tr, style: t.titleMedium?.copyWith(color: Snes.lavender))),
           TextButton(onPressed: () => _show(!_area), child: Text((_area ? 'rudra_world' : 'rudra_here').tr)),
         ]),
       Expanded(

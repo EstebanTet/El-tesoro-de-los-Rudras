@@ -14,7 +14,8 @@ import android.widget.TextView
 
 /** A list over the pause menu (cheats, languages): up / down moves, A picks, B goes back. */
 class MenuListPage(context: Context) : FrameLayout(context) {
-    class Item(val label: String, val checked: Boolean)
+    /** [checked] null: something to do, not a choice. */
+    class Item(val label: String, val checked: Boolean?)
 
     private val title = text(14f, TEXT, GameStyle.headingFont(context))
     private val note = text(14f, MUTED)
@@ -94,9 +95,13 @@ class MenuListPage(context: Context) : FrameLayout(context) {
 
     private fun refresh() = items().forEachIndexed { i, item ->
         val row = rows.getOrNull(i) ?: return@forEachIndexed
-        row.text = "${if (item.checked) "●" else "○"}  ${item.label}"
+        row.text = when (item.checked) {
+            null -> item.label
+            true -> "●  ${item.label}"
+            false -> "○  ${item.label}"
+        }
         row.background = if (i == index) GameStyle.row(context) else null
-        row.setTextColor(if (i == index) Color.WHITE else if (item.checked) GameStyle.GOLD else TEXT)
+        row.setTextColor(if (i == index) Color.WHITE else if (item.checked == true) GameStyle.GOLD else TEXT)
     }
 
     private companion object {

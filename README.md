@@ -15,16 +15,24 @@ japonesa. La portada y los temas se generan en tu consola a partir de ella.
 
 - **Mapas en 16:9**: se ve más escenario a los lados, sin estirar la imagen. Los combates y
   los menús siguen en 4:3, con la luna y la torre de la introducción a los lados. Se puede quitar en *Imagen*.
-- **El menú del juego, siempre a la vista** en el panel y sin spoilers: el grupo con su nombre, clase, vida, atributos, ataque, defensa y equipo; el dinero y los días pasados; los objetos y los mantras, con lo que hace cada uno.
+- **El menú del juego, siempre a la vista** en el panel y sin spoilers: el grupo con su retrato (original o retocado: se cambia al tocarlo), nombre, clase, vida, atributos, ataque, defensa y equipo; el dinero y los días pasados; los objetos y los mantras, con lo que hace cada uno.
 - **Combate** en el panel: vida de cada enemigo, su punto débil y cuáles de tus mantras le hacen más daño. Se abre solo al empezar la pelea.
-- **Mapa del mundo** en el panel, que el juego no trae. Se descubre por zonas y marca dónde estás y los sitios en los que has entrado.
+- **Menú de combate táctil** en el panel: atacar, mantras, objetos, defender y a quién. Se puede mezclar con los botones.
+- **Usar objetos** desde el panel, sin abrir el menú del juego.
+- **Diálogos**: los últimos 200, con quién habla y dónde, por si te pierdes algo. Solo en español.
+- **Mapas** en el panel, que el juego no trae: el del mundo, con los nombres de los sitios visitados, y el de la zona en la
+  que estás, con las puertas que has cruzado. Se descubren a medida que avanzas.
+- **Cuaderno de mantras**: los tuyos, los escritos en las otras historias y los nombrados en los diálogos.
+- **Comodidades**, cada una con su interruptor: texto rápido, más de nueve de cada objeto, combate automático y
+  guardado automático (tres copias).
 - **Reproductor** con los temas del juego. La partida espera mientras escuchas.
 - **Idiomas**: español, con el parche de Lukas, o el japonés original. Cada uno guarda sus partidas.
 - **Imagen**: la versión original siempre está disponible. También hay una versión retocada, con luz según
   la escena, sombras bajo los personajes y contornos redibujados, y píxel HD, televisor CRT, suavizado HD y LCD.
 - **Formato**: mapas en 16:9 o el 4:3 original.
 - **Logo en español**, hecho en tu dispositivo con las letras del propio logo del juego.
-- **Velocidad** X1, X2 y X3, **rebobinado** y 4 ranuras de guardado rápido.
+- **Exportar e importar el archivo de guardado** (`.srm`), para llevar la partida a otro dispositivo o emulador.
+- **Velocidad** X1, X2 y X3, **rebobinado** y 4 ranuras de guardado rápido con imagen y fecha.
 - **34 trucos** que se activan uno a uno, entre ellos doble experiencia, la mitad de daño y la mitad de combates.
 - **RetroAchievements** con tu cuenta, en modo *softcore*.
 
@@ -44,7 +52,7 @@ Si tenías la versión anterior, llamada Hihou, instala esta encima: conserva pa
 
 | Botón | Acción |
 |---|---|
-| L2 | Menú de pausa: guardar, cargar, velocidad, imagen, trucos e idioma |
+| L2 | Menú de pausa: guardar, cargar, velocidad, imagen, comodidades, trucos e idioma |
 | R2 (mantener) | Un paso más de velocidad |
 | L3 (mantener) | Rebobinar |
 
@@ -106,7 +114,7 @@ Proyecto de aficionados sin relación con Square Enix. *Rudra no Hihou* pertenec
 (CRC32 `5D8CB7AC`). The title screen and the music are made on your device from it.
 
 Maps are shown in 16:9 with more scenery at the sides, never stretched; battles and menus stay in 4:3 with the introduction's moon and tower at the sides. It has a
-spoiler-free party and mantra panel, what the game's menu holds (party, gear, items, mantras), enemies' hit points and weaknesses, a world map revealed as you travel, a soundtrack player, a Spanish/Japanese selector, picture
+spoiler-free party and mantra panel, what the game's menu holds (party, gear, items, mantras), enemies' hit points and weaknesses, a touch battle menu, items used from the panel, a log of the latest dialogues (Spanish only), maps of the world and of each place revealed as you go, a mantra notebook, party portraits, save file export and import (`.srm`), optional comforts (fast text, more than nine of each item, automatic battle, autosave), a soundtrack player, a Spanish/Japanese selector, picture
 a retouched picture with light, shadows and redrawn outlines (the original is always a choice), filters (HD pixel, CRT, LCD and more), X2/X3 speed, rewind, save states, 34 cheats (double experience, half damage and half the random battles among them) and
 RetroAchievements (softcore).
 
