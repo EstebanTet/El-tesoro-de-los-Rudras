@@ -48,6 +48,8 @@ extern "C" unsigned dsnes_wram_size();
 extern "C" const unsigned char* dsnes_iram();
 extern "C" unsigned dsnes_iram_size();
 extern "C" unsigned char* dsnes_wram_mut();
+extern "C" unsigned char* dsnes_rom_mut();
+extern "C" unsigned dsnes_rom_size();
 extern "C" const unsigned char* dsnes_cart_ram();
 extern "C" unsigned dsnes_cart_ram_size();
 
@@ -98,10 +100,12 @@ bool g_mute = false;  // emulation thread only: no sound while rewinding
 
 std::mutex g_cheatMutex;
 std::vector<dsnes_play::Cheat> g_cheats;
+dsnes_play::RomPatches g_romPatches;  // emulation thread only
 
 void applyCheats() {
   std::lock_guard<std::mutex> lock(g_cheatMutex);
   if (!g_cheats.empty()) dsnes_play::applyCheats(g_cheats, dsnes_wram_mut(), dsnes_wram_size());
+  g_romPatches.apply(g_cheats, dsnes_rom_mut(), dsnes_rom_size());
 }
 
 // Call after each frame of normal play.
@@ -895,6 +899,7 @@ void emuThread(std::string romPath) {
   bool wasRewinding = false;
   g_history.clear();
   g_historyWait = 0;
+  g_romPatches.forget();
   if (!g_stagePrefix.empty()) makeStage();
   int titleWait = 0;
   g_maps.open(g_mapPath);
@@ -1135,14 +1140,14 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetRewind(JNIEnv*, jclass, jboolea
   g_rewind = on == JNI_TRUE;
 }
 
-// [codes]: offset from $7E0000 and byte value, in pairs. Replaces the list.
+// [codes]: offset and value of each byte, in pairs (see dsnes_play::Cheat). Replaces the list.
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeSetCheats(JNIEnv* env, jclass, jintArray codes) {
   std::vector<jint> raw((size_t)env->GetArrayLength(codes));
   env->GetIntArrayRegion(codes, 0, (jsize)raw.size(), raw.data());
   std::vector<dsnes_play::Cheat> cheats;
   for (size_t i = 0; i + 1 < raw.size(); i += 2) {
-    cheats.push_back({(uint32_t)raw[i], (uint8_t)raw[i + 1]});
+    cheats.push_back({(uint32_t)raw[i], (uint16_t)raw[i + 1]});
   }
   std::lock_guard<std::mutex> lock(g_cheatMutex);
   g_cheats.swap(cheats);

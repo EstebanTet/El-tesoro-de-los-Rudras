@@ -1,7 +1,19 @@
 {
   "fuente": "https://github.com/libretro/libretro-database (cht, Rudra no Hihou (Japan) (Action Replay))",
-  "nota": "Formato AAAAAAVV: se escribe el byte VV en la dirección AAAAAA en cada fotograma. Todos desactivados al empezar.",
+  "nota": "Formato AAAAAAVV: se escribe el byte VV en la dirección AAAAAA en cada fotograma. Todos desactivados al empezar. Los que llevan «:» y «>» cambian el código del juego (dirección:antes>después) y son propios de este proyecto.",
   "trucos": [
+    {
+      "nombre": "Doble experiencia",
+      "codigo": "C2EB3F:A6B0864A>2020A1EA+C2A120:FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF>C220A5B00A9003A9FFFF85B0854AE22060",
+      "estado_version_es": "probado",
+      "grupo": "Combate"
+    },
+    {
+      "nombre": "Recibir la mitad de daño",
+      "codigo": "C2D38A:A65FE220>2000A1EA+C2A100:FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF>A65FE00002B00CC220A5A5F0064A69000085A5E22060",
+      "estado_version_es": "probado",
+      "grupo": "Combate"
+    },
     {
       "nombre": "Dinero infinito (999999 Ragu)",
       "codigo": "7E091B3F+7E091C42+7E091D0F+7E091E00",
@@ -11,7 +23,7 @@
     {
       "nombre": "Sin combates aleatorios",
       "codigo": "7E092300",
-      "estado_version_es": "pendiente",
+      "estado_version_es": "probado",
       "grupo": "Exploración"
     },
     {

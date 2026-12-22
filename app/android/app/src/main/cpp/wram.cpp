@@ -16,6 +16,15 @@ extern "C" unsigned char* dsnes_wram_mut() {
   return SuperFamicom::cpu.wram;
 }
 
+// The copy of the ROM the emulator runs, for cheats that change the game's code.
+extern "C" unsigned char* dsnes_rom_mut() {
+  return SuperFamicom::cartridge.rom.data();
+}
+
+extern "C" unsigned dsnes_rom_size() {
+  return SuperFamicom::cartridge.rom.size();
+}
+
 extern "C" unsigned dsnes_wram_size() {
   return sizeof(SuperFamicom::cpu.wram);
 }

@@ -1,7 +1,21 @@
 {
  "source": "https://github.com/libretro/libretro-database (cht, Rudra no Hihou (Japan) (Action Replay))",
- "note": "checked = tried on the Spanish version",
+ "note": "checked = tried on the Spanish version; double_exp and half_damage are this project's own",
  "cheats": [
+  {
+   "id": "double_exp",
+   "es": "Doble experiencia",
+   "en": "Double experience",
+   "code": "C2EB3F:A6B0864A>2020A1EA+C2A120:FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF>C220A5B00A9003A9FFFF85B0854AE22060",
+   "checked": true
+  },
+  {
+   "id": "half_damage",
+   "es": "Recibir la mitad de daño",
+   "en": "Take half damage",
+   "code": "C2D38A:A65FE220>2000A1EA+C2A100:FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF>A65FE00002B00CC220A5A5F0064A69000085A5E22060",
+   "checked": true
+  },
   {
    "id": "money",
    "es": "Dinero infinito (999999 Ragu)",
@@ -14,7 +28,7 @@
    "es": "Sin combates aleatorios",
    "en": "No random battles",
    "code": "7E092300",
-   "checked": false
+   "checked": true
   },
   {
    "id": "sprint",

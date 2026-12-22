@@ -2,6 +2,7 @@
 // dependencies, so tests/play_tools_test.cpp can run on any computer.
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -107,14 +108,55 @@ class RewindBuffer {
 };
 
 struct Cheat {
-  uint32_t offset;  // from $7E0000
-  uint8_t value;
+  uint32_t offset;  // from $7E0000, or the whole address of a byte of the ROM ($C00000 and up)
+  uint16_t value;   // for the ROM, the byte that must be there in the high half
 };
 
 inline void applyCheats(const std::vector<Cheat>& cheats, uint8_t* wram, size_t size) {
   for (const Cheat& c : cheats) {
-    if (c.offset < size) wram[c.offset] = c.value;
+    if (c.offset < size) wram[c.offset] = (uint8_t)c.value;
   }
 }
+
+// Changes to the game's code, on the copy of the ROM the emulator runs. They go in when their
+// cheat is on and come out when it is off.
+class RomPatches {
+ public:
+  void forget() { on_.clear(); }  // another ROM was loaded
+
+  void apply(const std::vector<Cheat>& cheats, uint8_t* rom, size_t size) {
+    std::vector<Cheat> want;
+    for (const Cheat& c : cheats) {
+      if (c.offset >= kRom) want.push_back(c);
+    }
+    if (!rom || same(want)) return;
+    for (const Cheat& c : on_) rom[at(c)] = (uint8_t)(c.value >> 8);
+    on_.clear();
+    // All or none: on a ROM that is not the one expected, half a change would hang the game.
+    for (const Cheat& c : want) {
+      if (at(c) >= size || rom[at(c)] != c.value >> 8) {
+        refused_ = want;
+        return;
+      }
+    }
+    for (const Cheat& c : want) rom[at(c)] = (uint8_t)c.value;
+    refused_.clear();
+    on_ = want;
+  }
+
+ private:
+  static constexpr uint32_t kRom = 0xC00000;
+  static size_t at(const Cheat& c) { return c.offset - kRom; }
+  static bool equal(const std::vector<Cheat>& a, const std::vector<Cheat>& b) {
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](const Cheat& x, const Cheat& y) {
+      return x.offset == y.offset && x.value == y.value;
+    });
+  }
+  bool same(const std::vector<Cheat>& want) const {
+    return equal(want, on_) || (!want.empty() && on_.empty() && equal(want, refused_));
+  }
+
+  std::vector<Cheat> on_, refused_;
+};
 
 }  // namespace dsnes_play

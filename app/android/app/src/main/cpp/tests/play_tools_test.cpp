@@ -47,5 +47,20 @@ int main() {
   uint8_t ram[4] = {};
   applyCheats({{1, 0xE7}, {2, 3}, {4, 9}, {0xFFFFFFFF, 9}}, ram, sizeof ram);
   assert(ram[0] == 0 && ram[1] == 0xE7 && ram[2] == 3 && ram[3] == 0);
+  {
+    uint8_t rom[4] = {1, 2, 3, 4};
+    const std::vector<Cheat> one = {{0xC00001, 0x0209}}, both = {{0xC00001, 0x0209}, {0xC00003, 0x0408}};
+    RomPatches p;
+    p.apply(both, rom, sizeof rom);
+    assert(rom[1] == 9 && rom[3] == 8);
+    p.apply(one, rom, sizeof rom);
+    assert(rom[1] == 9 && rom[3] == 4);
+    p.apply({}, rom, sizeof rom);
+    assert(rom[1] == 2 && rom[3] == 4);
+    p.apply({{0xC00001, 0x0209}, {0xC00002, 0x0708}}, rom, sizeof rom);  // not the ROM expected
+    assert(rom[1] == 2 && rom[2] == 3);
+    p.apply(one, rom, sizeof rom);
+    assert(rom[1] == 9);
+  }
   std::puts("play_tools: ok");
 }

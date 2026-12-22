@@ -67,6 +67,8 @@ class RudraRomTest {
     @Test
     fun cheatCodesBecomeOffsets() {
         assertEquals(listOf(0x0C08 to 0xE7, 0x0C09 to 3), Cheats.parseCodes("7E0C08E7+7E0C0903"))
+        assertEquals(listOf(0xC2D38A to 0xA620, 0xC2D38B to 0x5F00, 1 to 2), Cheats.parseCodes("C2D38A:A65F>2000+7E000102"))
+        assertNull(Cheats.parseCodes("C2D38A:A65F>20"))
         assertNull(Cheats.parseCodes("00800012"))
         assertNull(Cheats.parseCodes("7E0C08"))
         val list = listOf(Cheat("a", "A", listOf(1 to 2)), Cheat("b", "B", listOf(3 to 4, 5 to 6)))

@@ -70,7 +70,7 @@ El juego suma el equipo en `$C0:6385`-`$C0:6666`. Los nombres 0 a 3 los elige el
 `$7E:FCD0`, 8 letras (española), o `$7E:09B4`, 6 (japonesa). El código de `$C0:267B` dice cuál.
 
 - `$7E091B`: dinero, al menos 24 bits.
-- `$7E0923`: combates aleatorios (sin probar: aún no se ha llegado a una zona con combates).
+- `$7E0923`: combates aleatorios. Probado: con 0, ninguno en 436 pasos; sin el truco, a los 14.
 - `$7E075D`, `$7E075F`: mandos; el bit `$80` es el botón B (correr). Forzarlo mantiene B
   pulsado, así que puede interferir en los menús.
 - `$7E0E23` u16: parece la posición X en píxeles. +48 andando y +80 corriendo en 48 fotogramas.
@@ -87,7 +87,7 @@ Letras de la ROM japonesa: hiragana desde `$2A`, `$7A` es `ー`, katakana desde 
 | Estados de guardado | Hechos: 4 ranuras en el menú de pausa (L2) |
 | Velocidad X1 / X2 / X3 | Hecha: fija en el menú; R2 sube un paso mientras se mantiene |
 | Rebobinado | Hecho: mantener L3. Un estado cada 6 fotogramas, 96 MB como máximo |
-| Trucos | Hechos: 31, en el menú de pausa |
+| Trucos | Hechos: 33, en el menú de pausa |
 | Idioma | Hecho: español, inglés o japonés desde la ROM japonesa |
 | Imagen | Hecha: Original, Píxel HD, CRT, Suavizado HD y LCD (12 filtros) desde el menú de pausa |
 | RetroAchievements | Hecho, modo softcore. Falta comprobar el hash |
@@ -184,6 +184,9 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Enemigos en `$7E0E00`, 128 bytes cada uno, con la misma ficha que los personajes (`$7E0C00`): `+$05` nivel,
   `+$08` PV, `+$0A` PV máximos, `+$40` elemento (1 fuego, 2 agua, 4 rayo, 8 viento, 16 luz, 32 oscuridad).
 - Daño (`$C2:D241`): x1,5 con el elemento opuesto, x2 si es con arma, mitad con el mismo.
+- Resta de vida: `$C2:D38A`, con el daño en `$A5` y quién lo recibe en `$5F` (menos de `$200`, un personaje).
+- Victoria: `$C2:EB3F`, con la experiencia en `$B0`. Hueco libre para código en `$C2:A033`, 461 bytes. Todo igual en las
+  dos versiones. De ahí salen los trucos de doble experiencia (163 → 326 en el mensaje) y mitad de daño (32 → 16).
 - Tabla en la ROM: `$E3:0000`, 50 bytes por enemigo; nombres en `$C3:0808`, 8 letras. Igual en japonés y español.
 - Mantras escritos: `$7E:E200`, 32 bytes. `+$06` elemento (solo los de daño), `+$10` potencia, `+$16` coste, `+$18` efecto.
 - Frase del efecto: `$DC:BE97` + efecto da un número, y la tabla `$C0:72F4` su sitio en el banco `$F0`.
