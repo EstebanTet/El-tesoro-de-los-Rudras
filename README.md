@@ -19,7 +19,7 @@ japonesa. La portada y los temas se generan en tu consola a partir de ella.
 - **Combate** en el panel: vida de cada enemigo, su punto débil y cuáles de tus mantras le hacen más daño. Se abre solo al empezar la pelea.
 - **Mapa del mundo** en el panel, que el juego no trae. Se descubre por zonas y marca dónde estás y los sitios en los que has entrado.
 - **Reproductor** con los temas del juego. La partida espera mientras escuchas.
-- **Idiomas**: español, inglés o japonés, según los parches que tengas. Cada uno guarda sus partidas.
+- **Idiomas**: español, con el parche de Lukas, o el japonés original. Cada uno guarda sus partidas.
 - **Imagen**: original, píxel HD, televisor CRT, suavizado HD y pantalla LCD.
 - **Velocidad** X1, X2 y X3, **rebobinado** y 4 ranuras de guardado rápido.
 - **31 trucos** que se activan uno a uno.
@@ -58,7 +58,7 @@ Los botones táctiles desaparecen al usar un mando.
 ## Qué se ha probado
 
 Se ha ejecutado en un Android 13 virtual, con una y con dos pantallas. Falta probarlo en consolas
-reales. El parche inglés tampoco se ha probado.
+reales.
 
 Los mapas en 16:9 se han probado en las primeras zonas de Sion: castillo, interiores, diálogos y menú.
 Faltan los combates y el resto del juego. El escenario se ve hasta el borde, pero los personajes
@@ -102,18 +102,18 @@ Proyecto de aficionados sin relación con Square Enix. *Rudra no Hihou* pertenec
 (CRC32 `5D8CB7AC`). The title screen and the music are made on your device from it.
 
 Maps are shown in 16:9 with more scenery at the sides, never stretched; menus stay in 4:3. It has a
-spoiler-free party and mantra panel, what the game's menu holds (party, gear, items, mantras), enemies' hit points and weaknesses, a world map revealed as you travel, a soundtrack player, a language selector, picture
+spoiler-free party and mantra panel, what the game's menu holds (party, gear, items, mantras), enemies' hit points and weaknesses, a world map revealed as you travel, a soundtrack player, a Spanish/Japanese selector, picture
 filters (HD pixel, CRT, LCD and more), X2/X3 speed, rewind, save states, 31 cheats and
 RetroAchievements (softcore).
 
 1. Install the APK from *Releases* (Android 8 or later, 64-bit ARM).
-2. Put the unmodified ROM in a folder. For a translation, add its `.ips` or `.bps` patch there,
+2. Put the unmodified ROM in a folder. To play in Spanish, add Lukas's `.ips` or `.bps` patch there,
    with `rudra` in the file name. You don't need to apply it.
 3. Open the app and choose that folder.
 
 L2 opens the menu, holding R2 speeds up and holding L3 rewinds. It has run on a virtual
-Android 13 device, not on real handhelds yet. The English patch, and 16:9 beyond the first areas and in
-battles, are untested. License: GPLv3.
+Android 13 device, not on real handhelds yet. 16:9 beyond the first areas and in
+battles is untested. License: GPLv3.
 
 Credits: Spanish translation by [**Lukas**](https://www.romhacking.net/translations/2207/) (1.02), made from the
 English one by Gideon Zhi (Aeon Genesis); neither is included. Based on [DSnes](https://github.com/zhelon/DSnes)

@@ -113,7 +113,7 @@ atrás, 5,9 MB por minuto en un mapa tranquilo.
 - Hay que elegir la ROM japonesa sin parchear. Los parches `.ips` o `.bps` se buscan en la
   carpeta de ROMs; su nombre debe contener `rudra` o `rudora`.
 - El idioma se reconoce por el resultado: CRC32 `A097D8B5` es español; otro resultado con
-  título `RUDRA AGTP` se toma como inglés. Falta probar un parche inglés real.
+  título `RUDRA AGTP` se toma como otra versión de la traducción española. El inglés se quitó del selector.
 - Cada idioma guarda partidas y estados aparte.
 
 RetroAchievements: juego 367, 80 logros y 500 puntos según el buscador (página no

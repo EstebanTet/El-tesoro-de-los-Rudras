@@ -6,7 +6,7 @@ package com.sebappz.dsnes
  */
 object RudraRom {
     enum class Language(val code: String, val label: String) {
-        ES("es", "Español"), EN("en", "English"), JA("ja", "日本語"),
+        ES("es", "Español"), JA("ja", "日本語"),
     }
 
     /** Unheadered Japanese dump. */
@@ -49,7 +49,7 @@ object RudraRom {
     fun languageOf(rom: ByteArray): Language? = when {
         RomPatch.crc32(rom) == CRC_ES -> Language.ES
         RomPatch.crc32(rom) == CRC_JA -> Language.JA
-        title(rom).startsWith(TITLE_AGTP) -> Language.EN
+        title(rom).startsWith(TITLE_AGTP) -> Language.ES  // another version of the translation
         else -> null
     }
 
@@ -63,14 +63,15 @@ object RudraRom {
             } catch (_: IllegalArgumentException) {
                 continue
             }
-            languageOf(out)?.let { found.putIfAbsent(it, out) }
+            val language = languageOf(out) ?: continue
+            if (language !in found || RomPatch.crc32(out) == CRC_ES) found[language] = out
         }
         return found
     }
 
-    /** The one to start: the last choice, else the device's language, else English. */
-    fun choose(available: Set<Language>, saved: String?, device: String): Language =
-        sequenceOf(saved, device, Language.EN.code)
+    /** The one to start: the last choice, else Spanish. */
+    fun choose(available: Set<Language>, saved: String?): Language =
+        sequenceOf(saved, Language.ES.code)
             .mapNotNull { code -> available.firstOrNull { it.code == code } }
             .firstOrNull() ?: Language.JA
 

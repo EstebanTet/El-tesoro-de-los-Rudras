@@ -40,8 +40,7 @@ class RudraVersions(private val context: Context) {
         val versions = RudraRom.versions(data, patches)
         if (versions.size < 2) return rom
         versions.forEach { (language, bytes) -> File(rom.parentFile, RudraRom.fileName(language)).writeBytes(bytes) }
-        val device = context.resources.configuration.locales[0].language
-        val chosen = RudraRom.choose(versions.keys, prefs.getString(LANGUAGE, null), device)
+        val chosen = RudraRom.choose(versions.keys, prefs.getString(LANGUAGE, null))
         return File(rom.parentFile, RudraRom.fileName(chosen))
     }
 

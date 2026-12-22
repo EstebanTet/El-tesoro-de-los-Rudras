@@ -51,17 +51,17 @@ class RudraRomTest {
         assertTrue(RudraRom.isRudra(ByteArray(512) + titled("RUDRA AGTP V2.0")))
         assertFalse(RudraRom.isRudra(titled("SUPER METROID")))
         assertFalse(RudraRom.isRudra(ByteArray(10)))
-        assertEquals(RudraRom.Language.EN, RudraRom.languageOf(titled("RUDRA AGTP V2.0")))
+        assertEquals(RudraRom.Language.ES, RudraRom.languageOf(titled("RUDRA AGTP V2.0")))
         assertNull(RudraRom.languageOf(titled("OTHER")))
     }
 
     @Test
-    fun choosesTheSavedLanguageThenTheDevices() {
+    fun choosesTheSavedLanguageThenSpanish() {
         val all = RudraRom.Language.entries.toSet()
-        assertEquals(RudraRom.Language.JA, RudraRom.choose(all, "ja", "es"))
-        assertEquals(RudraRom.Language.ES, RudraRom.choose(all, null, "es"))
-        assertEquals(RudraRom.Language.EN, RudraRom.choose(all, null, "fr"))
-        assertEquals(RudraRom.Language.JA, RudraRom.choose(setOf(RudraRom.Language.JA), "es", "es"))
+        assertEquals(RudraRom.Language.JA, RudraRom.choose(all, "ja"))
+        assertEquals(RudraRom.Language.ES, RudraRom.choose(all, null))
+        assertEquals(RudraRom.Language.ES, RudraRom.choose(all, "en"))  // a choice of earlier versions
+        assertEquals(RudraRom.Language.JA, RudraRom.choose(setOf(RudraRom.Language.JA), "es"))
     }
 
     @Test
