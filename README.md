@@ -4,9 +4,15 @@
 
 <p align="center"><img src="app/android/app/src/main/res/drawable-nodpi/cover_drawn.png" width="640" alt="Cuatro viajeros miran una torre ante la luna"></p>
 
-<p align="center"><i>Rudra no Hihou</i> (SNES, 1996) en Android: totalmente táctil, para móviles y consolas de una o dos pantallas.<br>
-(basado en <a href="https://github.com/zhelon/DSnes">DSnes</a>)<br>
-<a href="#english">English below</a></p>
+<p align="center"><i>Rudra no Hihou</i> (SNES, 1996) en Android, <b>en español, inglés y japonés</b>.<br>
+Totalmente táctil, para móviles y consolas de una o dos pantallas.</p>
+
+<p align="center"><i>Rudra no Hihou</i> (SNES, 1996) on Android, <b>in English, Spanish and Japanese</b>.<br>
+Fully touch-driven, for phones and handhelds with one or two screens. <a href="#english">Read this in English</a></p>
+
+<p align="center">Port: <b>EstebanTet</b>, con Claude / with Claude<br>
+Español: <a href="https://www.romhacking.net/translations/2207/">Lukas</a> · English: <a href="https://aeongenesis.net/projects/rnh">Aeon Genesis</a> (Gideon Zhi)<br>
+Basado en / based on <a href="https://github.com/zhelon/DSnes">DSnes</a>, de / by zhelon (Sebappz)</p>
 
 Una aplicación para un solo juego: la abres y aparece su portada.
 
@@ -14,8 +20,10 @@ Una aplicación para un solo juego: la abres y aparece su portada.
 totalmente táctil y una buena experiencia en teléfonos móviles: caminas, hablas, eliges, combates y escribes
 tocando el propio juego, sin botones dibujados encima. Si tienes un mando, también funciona.
 
-**No incluye el juego, ni su música, ni su logo.** Necesitas tu propia ROM japonesa. Los parches de traducción al
-español y al inglés van dentro del APK, gracias a [sus autores](#créditos-y-licencia). La portada y los temas se generan en tu consola a partir de ella.
+**El juego está en tres idiomas: español, inglés y japonés.** Se eligen en la primera pantalla. Las dos traducciones ya van
+dentro del APK, gracias a [sus autores](#créditos-y-licencia).
+
+**No incluye el juego, ni su música, ni su logo.** Necesitas tu propia ROM japonesa. La portada y los temas se generan en tu consola a partir de ella.
 
 ## Qué hace
 
@@ -128,7 +136,9 @@ flutter build apk --release --target-platform android-arm64 --android-project-ar
   este repositorio: para compilar con ellos, ponlos en una carpeta `juego` y usa `-P ownGame=<carpeta que la contiene>`.
 - Basado en [DSnes](https://github.com/zhelon/DSnes) 0.15.1, de zhelon (Sebappz) y colaboradores. Puedes
   [apoyar su trabajo](https://ko-fi.com/sebappz).
-- Emulación: bsnes y bsnes-hd. Filtros: librashader y slang-shaders. Logros: rcheevos.
+- Emulación: [bsnes](https://github.com/bsnes-emu/bsnes) y [bsnes-hd](https://github.com/DerKoun/bsnes-hd). Filtros:
+  [librashader](https://github.com/SnowflakePowered/librashader) y [slang-shaders](https://github.com/libretro/slang-shaders).
+  Logros: [rcheevos](https://github.com/RetroAchievements/rcheevos).
 - Letras: Press Start 2P (CodeMan38) y Pixelify Sans (Stefie Justprince), con licencia OFL.
 - Trucos: [libretro-database](https://github.com/libretro/libretro-database).
 
@@ -137,28 +147,56 @@ Proyecto de aficionados sin relación con Square Enix. *Rudra no Hihou* pertenec
 
 ## English
 
-*El Tesoro de los Rudras* ("Treasure of the Rudras") is an app for a single game, *Rudra no Hihou*
-(SNES), on Android (based on [DSnes](https://github.com/zhelon/DSnes)).
+**Treasure of the Rudras** (*Rudra no Hihou*, SNES, 1996) on Android: an app for this one game. Open it and its title screen appears.
 
 **It plays well on both dual-screen and single-screen devices.** It is made to be fully touch-driven and a good
-experience on phones: you walk, talk, choose, fight and type by touching the game itself, with no buttons drawn on top. Gamepads work too.
+experience on phones: you walk, talk, choose, fight and type by touching the game itself, with no buttons drawn on top.
+Gamepads work too.
 
-**It contains no game data, music or logo.** The English and Spanish translation patches come inside the APK. You need your own Japanese ROM
-(CRC32 `5D8CB7AC`). The title screen and the music are made on your device from it.
+**The game comes in three languages: English, Spanish and Japanese.** Choose on the first screen. The two translations are
+already inside the APK, thanks to [their authors](#credits-and-license). Each language has its own title and saves, and the
+menus and the panel match it (in Japanese, they use the app's language).
 
-Maps are shown in 16:9 with more scenery at the sides, never stretched; battles and menus stay in 4:3 with the introduction's moon and tower at the sides. It has a
-spoiler-free party and mantra panel, what the game's menu holds (party, gear, items, mantras), enemies' hit points and weaknesses, a touch battle menu, items used from the panel, a log of the latest dialogues (English and Spanish), maps of the world and of each place revealed as you go, a mantra notebook, party portraits, save file export and import (`.srm`), optional comforts (fast text, more than nine of each item, automatic battle, autosave), a soundtrack player, an English / Spanish / Japanese selector on the first screen, each with its own title and with menus to match, picture
-a retouched picture with light, shadows and redrawn outlines (the original is always a choice), filters (HD pixel, CRT, LCD and more), X2/X3 speed, rewind, save states, 34 cheats (double experience, half damage and half the random battles among them) and
-RetroAchievements (softcore).
+**The game itself, its music and its logo are not included.** You need your own Japanese ROM. The title screen and the
+music are made on your device from it.
+
+### Features
+
+- **Maps in 16:9**, with more scenery at the sides, never stretched. Battles and menus stay in 4:3 with the introduction's
+  moon and tower at the sides. The original 4:3 is always a choice.
+- **A panel with no spoilers**, on the second screen or a swipe away: party, gear, items and mantras, with what each one does.
+- **Battles**: each enemy's hit points and weakness, which of your mantras hurt it most, and a touch battle menu.
+- **Maps the game never had**: the world and the place you are in, revealed as you go.
+- **Dialogue log** with the last 200 lines (English and Spanish) and a **mantra notebook**.
+- **Comforts**, each with its switch: fast text, more than nine of each item, automatic battle and autosave.
+- **Picture**: the original, or a retouched one with light, shadows and redrawn outlines, plus HD pixel, CRT and LCD filters.
+- **X2 and X3 speed, rewind**, save states, and save file export and import (`.srm`).
+- **34 cheats**, one by one: double experience, half damage, half the random battles...
+- **Soundtrack player** and **RetroAchievements** (softcore).
+
+### Install
 
 1. Install the APK from *Releases* (Android 8 or later, 64-bit ARM).
-2. Put the unmodified ROM in a folder. It needs no patching.
-3. Open the app and choose that folder.
+2. Put the unmodified Japanese ROM (CRC32 `5D8CB7AC`) in a folder. It needs no patching.
+3. Open the app and choose that folder. The first time, the title screen takes a moment.
 
-You play by touching the picture (where to go, whom to talk to, what to choose) or with a gamepad; there is no on-screen pad. Swiping up along the right side brings the panel to the game's screen. L2 opens the menu, holding R2 speeds up and holding L3 rewinds. It has run on a virtual
-Android 13 device, not on real handhelds yet. 16:9 beyond the first areas and in
-battles is untested. License: GPLv3.
+Touch where to go, whom to talk to and what to choose. Swiping up along the right side brings the panel to the game's
+screen. With a gamepad, L2 opens the menu, holding R2 speeds up and holding L3 rewinds.
 
-Credits: port by **EstebanTet**, with Claude. Spanish translation by [**Lukas**](https://www.romhacking.net/translations/2207/) (1.02), made from the
-English one by Gideon Zhi ([Aeon Genesis](https://aeongenesis.net/projects/rnh)). English translation by **Aeon Genesis** (2.10): Gideon Zhi, Ian Kelley, NinjaC64, satsu, Klarth, MKendora and Moriyosi. The patches are their authors' work, unmodified, and not under this code's license. Based on [DSnes](https://github.com/zhelon/DSnes)
-by zhelon (Sebappz) and contributors.
+It has been tested on a virtual Android 13 device and on a PC, not in a full playthrough. 16:9 beyond the first areas is untested.
+
+### Credits and license
+
+- Port by **EstebanTet**, with Claude.
+- English translation: [**Aeon Genesis**](https://aeongenesis.net/projects/rnh) (2.10): Gideon Zhi, Ian Kelley, NinjaC64,
+  satsu, Klarth, MKendora and Moriyosi.
+- Spanish translation: [**Lukas**](https://www.romhacking.net/translations/2207/) (1.02), made from the English one.
+- Both patches are in the APK unmodified. They belong to their authors and are not under this code's license.
+- Based on [DSnes](https://github.com/zhelon/DSnes), by zhelon (Sebappz) and contributors.
+  You can [support their work](https://ko-fi.com/sebappz).
+- Emulation: [bsnes](https://github.com/bsnes-emu/bsnes) and [bsnes-hd](https://github.com/DerKoun/bsnes-hd). Filters:
+  [librashader](https://github.com/SnowflakePowered/librashader) and [slang-shaders](https://github.com/libretro/slang-shaders).
+  Achievements: [rcheevos](https://github.com/RetroAchievements/rcheevos). Cheats: [libretro-database](https://github.com/libretro/libretro-database).
+- Fonts: Press Start 2P (CodeMan38) and Pixelify Sans (Stefie Justprince), under the OFL.
+
+Code under the GPLv3 ([app/LICENSE](app/LICENSE)). A fan project, not related to Square Enix. *Rudra no Hihou* belongs to its owners.
