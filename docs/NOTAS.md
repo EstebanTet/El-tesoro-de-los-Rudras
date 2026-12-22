@@ -231,6 +231,10 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   japonés, en `+$70`, que nadie más usa; se lee en `$C2:DE3B`): en la ronda siguiente cuenta como velocidad (74 lo hace
   muy rápido, 192 es -64), y borra los efectos sobre su velocidad. Lo movieron porque el nombre del mantra, más largo, llega
   ahora a `+$75`. La opción «Turnos por velocidad» lo lleva a `+$7D`, que no usa nadie (`kFairTurns`): tres bytes.
+- **Mantras largos** (español 1.02 e inglés 2.00): las letras 11 y 12 caen en `+$74/$75` (fuerza y agilidad) y se quedan todo el
+  combate; un mantra corto pone ahí ceros y borra las mejoras. Medido: 83 de daño, 55 tras un mantra de 12 letras, 82 corregido.
+  El inglés 2.10 guarda el nombre en `$7E:FF00+$10*n` (ganchos en `$C2:2B27`, `$C2:C366`, `$FF:D9D0` y `$FF:DA00`); `kMantraNames`
+  lleva ese código a los otros. La 2.10 también cambia una máscara en `$C0:41DF` y `$C0:4278` (`$0703` → `$0707`): sin estudiar.
 - Combate automático: elige Atacar para todos. Se para si alguien baja del 25 % de sus PV o si se pulsa un botón.
 
 ### Diálogos y lugar (`rudra_text.h`, `journal.h`)

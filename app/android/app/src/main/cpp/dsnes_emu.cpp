@@ -120,6 +120,26 @@ dsnes_play::RomPatches g_romPatches;  // emulation thread only
 // which is what the game adds to its speed: the next turn it came too soon or too late. In the
 // Japanese game it is in +$70, now taken by longer names; +$7D is used by nobody.
 const std::vector<dsnes_play::Cheat> kFairTurns = {{0xC2C3B4, 0x767D}, {0xC2C447, 0x767D}, {0xC2DE3C, 0x767D}};
+
+// Those same patches write the twelve letters of a mantra from +$6A on, and the last two fall on
+// +$74 and +$75, the changes to strength and agility: a long mantra weakens who says it for the
+// rest of the battle, and any mantra takes away a boost. The English 2.10 keeps the name at
+// $7E:FF00 instead; this is its code, for the Spanish patch and the English 2.00.
+const std::vector<dsnes_play::Cheat> kMantraNames = {
+    {0xC22B27, 0xA522}, {0xC22B28, 0x0BD0}, {0xC22B29, 0x69D9}, {0xC22B2A, 0x6AFF}, {0xC22B2B, 0x0CEA},
+    {0xC2C367, 0x8000}, {0xC2C368, 0xD9DA}, {0xFFD9D0, 0xFFA5}, {0xFFD9D1, 0xFF0B}, {0xFFD9D2, 0xFF4A},
+    {0xFFD9D3, 0xFF4A}, {0xFFD9D4, 0xFF4A}, {0xFFD9D5, 0xFF18}, {0xFFD9D6, 0xFF69}, {0xFFD9D7, 0xFF00},
+    {0xFFD9D9, 0xFF6B}, {0xFFDA00, 0xFFDA}, {0xFFDA01, 0xFF8A}, {0xFFDA02, 0xFF4A}, {0xFFDA03, 0xFF4A},
+    {0xFFDA04, 0xFF4A}, {0xFFDA05, 0xFFAA}, {0xFFDA06, 0xFFA9}, {0xFFDA07, 0xFF7E}, {0xFFDA08, 0xFF7E},
+    {0xFFDA09, 0xFF8B}, {0xFFDA0A, 0xFF48}, {0xFFDA0B, 0xFFAB}, {0xFFDA0C, 0xFFAB}, {0xFFDA0D, 0xFFA5},
+    {0xFFDA0E, 0xFF75}, {0xFFDA0F, 0xFF9D}, {0xFFDA10, 0xFF00}, {0xFFDA12, 0xFFA5}, {0xFFDA13, 0xFF77},
+    {0xFFDA14, 0xFF9D}, {0xFFDA15, 0xFF02}, {0xFFDA17, 0xFFA5}, {0xFFDA18, 0xFF79}, {0xFFDA19, 0xFF9D},
+    {0xFFDA1A, 0xFF04}, {0xFFDA1C, 0xFFA5}, {0xFFDA1D, 0xFF8F}, {0xFFDA1E, 0xFF9D}, {0xFFDA1F, 0xFF06},
+    {0xFFDA21, 0xFFA5}, {0xFFDA22, 0xFF91}, {0xFFDA23, 0xFF9D}, {0xFFDA24, 0xFF08}, {0xFFDA26, 0xFFA5},
+    {0xFFDA27, 0xFF93}, {0xFFDA28, 0xFF9D}, {0xFFDA29, 0xFF0A}, {0xFFDA2B, 0xFFAB}, {0xFFDA2C, 0xFFFA},
+    {0xFFDA2D, 0xFF5C}, {0xFFDA2E, 0xFF75}, {0xFFDA2F, 0xFFC3}, {0xFFDA30, 0xFFC2},
+};
+dsnes_play::RomPatches g_mantraPatches;
 dsnes_play::RomPatches g_turnPatches;  // on its own: the Japanese ROM refuses it, not the cheats
 std::atomic<bool> g_fairTurns{true};
 
@@ -129,6 +149,7 @@ void applyCheats() {
   g_romPatches.apply(g_cheats, dsnes_rom_mut(), dsnes_rom_size());
   static const std::vector<dsnes_play::Cheat> none;
   g_turnPatches.apply(g_fairTurns ? kFairTurns : none, dsnes_rom_mut(), dsnes_rom_size());
+  g_mantraPatches.apply(g_fairTurns ? kMantraNames : none, dsnes_rom_mut(), dsnes_rom_size());
 }
 
 // Call after each frame of normal play.
@@ -1378,6 +1399,7 @@ void emuThread(std::string romPath) {
   g_historyWait = 0;
   g_romPatches.forget();
   g_turnPatches.forget();
+  g_mantraPatches.forget();
   rudra::tellCopy(dsnes_rom_mut(), dsnes_rom_size());
   if (!g_stagePrefix.empty()) makeStage();
   int titleWait = 0;

@@ -319,7 +319,7 @@ const Map<String, String> frFR = {
   'emu_comfort_items': "Plus de neuf de chaque objet (le reste va dans une réserve)",
   'emu_comfort_battle': "Combat automatique (s'arrête si quelqu'un passe sous 25 % de PV)",
   'emu_comfort_run': "Toujours courir avec la manette (B pour marcher)",
-  'emu_comfort_turns': "Tours selon la vitesse, comme dans le jeu japonais (corrige un oubli des traductions)",
+  'emu_comfort_turns': "Combats sans les oublis des traductions (tours selon la vitesse ; les mantras ne changent pas la force)",
   'emu_comfort_save': "Sauvegarde automatique en changeant de lieu",
   'emu_menu_savefile': "Fichier de sauvegarde",
   'emu_savefile_hint': "Ce que vous sauvegardez dans le jeu, dans un fichier .srm que d'autres émulateurs lisent aussi. Chaque langue a le sien.",
