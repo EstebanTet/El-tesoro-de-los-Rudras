@@ -223,6 +223,10 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   `$C0:9C30` + `$300` por clase, 5 (24x32) en `$C0:AB30`, 6 en adelante en `$C0:B130`; colores en `$C0:CC30`.
 - Los protagonistas (0-3) tienen además un retrato pintado en la introducción (32x48, `$F9:0000` desde el tile `$60`,
   colores en `$F7:0181`), pero los demás no: juntos desentonan y no se usa.
+- Quién puede ir en el grupo: fichas iniciales en `$C3:85FA`, 22 bytes cada una (`+$01` clase, `+$05` nivel). Son 13:
+  Sion, Foxy, Ture, Ramyleth, Surlent, Legin, Sork, Lolo, Riza, Garlyle, Pipin, Marina y Dune. Además, Surlent en los
+  cuerpos de Rostam y Huey (clases 13 y 14; con el bit `$20` el nombre sigue siendo Surlent). Las 15 figuras coinciden
+  con las que pinta el menú del juego. Las clases 15 y 16 repiten nombre y no tienen figura propia ni en el juego.
 - La versión retocada se calcula en el dispositivo; no hay ninguna imagen del juego en el repositorio.
 
 ### Archivo de guardado
