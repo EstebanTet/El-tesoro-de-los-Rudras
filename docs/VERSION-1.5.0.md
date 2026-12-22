@@ -12,6 +12,8 @@
 - **Ver guía**, en el menú de pausa: abre en el navegador una guía en inglés de GameFAQs, con el juego en pequeño.
 - **Ventana flotante**: al ir a otra aplicación, el juego sigue en pequeño (imagen en imagen). Se desactiva en *Opciones → Comodidades*.
 - La ilustración propia sale siempre al abrir.
+- El idioma se elige solo en la primera pantalla.
+- La luna y la torre de los laterales ya no empiezan de cero si pulsas *Jugar* mientras se preparan, y desaparece el marco del rombo verde.
 
 Se instala encima de la versión anterior sin perder partidas. No incluye el juego.
 
@@ -27,6 +29,8 @@ Se instala encima de la versión anterior sin perder partidas. No incluye el jue
 - **See the guide**, in the pause menu: opens a GameFAQs guide in the browser, with the game in a small window.
 - **Floating window**: when you go to another app, the game stays in a small one (picture in picture). It can be turned off in *Options → Comforts*.
 - The app's own illustration is always shown on opening.
+- The language is chosen only on the first screen.
+- The moon and tower at the sides no longer start over if you press *Play* while they are being prepared, and the green gem frame is gone.
 
 It installs over the previous version and keeps your saves. The game is not included.
 
