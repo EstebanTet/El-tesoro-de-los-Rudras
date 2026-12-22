@@ -57,9 +57,11 @@ class TouchPlay {
  public:
   static constexpr uint32_t kB = 1 << 0, kY = 1 << 1, kUp = 1 << 4, kDown = 1 << 5, kLeft = 1 << 6, kRight = 1 << 7, kA = 1 << 8, kX = 1 << 9, kL = 1 << 10;
 
-  void down(int x, int y) { now_ = {x, y}; from_ = now_; finger_ = true; fresh_ = true; held_ = 0; }
+  void down(int x, int y) { now_ = {x, y}; from_ = now_; finger_ = true; fresh_ = true; held_ = 0; age_ = -1; }
   void move(int x, int y) { now_ = {x, y}; }
   void up() { if (finger_) lifted_ = true; finger_ = false; }
+  // How long the finger has been there, or was, in milliseconds: the game may be running faster.
+  void age(int ms) { age_ = ms; }
   // The floating button: the game's menu, or back out of one.
   void menu() { menu_ = true; }
   void drop() { *this = TouchPlay(); }
@@ -94,7 +96,7 @@ class TouchPlay {
       if (touched_ == What::kCursor && v.cursor && !type(v)) point(v, wram);
       if (touched_ == What::kMap && held_ > kHeld && mode_ == Mode::kWalk) stop();  // it was being followed
       touched_ = What::kNothing;
-    } else if (finger_ && touched_ == What::kCursor && held_ > kLong && v.cursor && !keys_ && !moved()) {
+    } else if (finger_ && touched_ == What::kCursor && longTouch() && v.cursor && !keys_ && !moved()) {
       point(v, wram);  // a long touch is seen to work without lifting the finger
       touched_ = What::kNothing;
     } else if (finger_ && touched_ == What::kMap && held_ > kHeld && held_ % 8 == 0 && v.map) {
@@ -120,7 +122,7 @@ class TouchPlay {
   enum class Mode { kNothing, kWalk, kPoint, kType };
   enum class What { kNothing, kMap, kCursor, kRest };
   static constexpr int kRun = 3;  // blocks from which it is worth running
-  static constexpr int kHeld = 24, kSwipe = 24, kBlink = 14, kLong = 30, kWorldScenes = 10;
+  static constexpr int kHeld = 24, kSwipe = 24, kBlink = 14, kLong = 30, kLongMs = 500, kWorldScenes = 10;
   static constexpr int kStuck = 10;  // frames against something before looking for another way
 
   static constexpr int dx(int d) { return d == 0 ? 0 : d == 1 ? 0 : d == 2 ? -1 : 1; }
@@ -410,6 +412,8 @@ class TouchPlay {
 
   // ---- the cursor ----
 
+  bool longTouch() const { return age_ >= 0 ? age_ >= kLongMs : held_ > kLong; }
+
   static constexpr int kPicked = 0xbda;
   static bool writing(const uint8_t* wram) { return wram[0xbc8] == 2; }
   bool moved() const { return std::max(std::abs(now_.first - from_.first), std::abs(now_.second - from_.second)) >= kSwipe; }
@@ -427,7 +431,7 @@ class TouchPlay {
     }
     if (writing(wram) && v.cursor == 1 && wram[kPicked] == 1) press(kB);  // picked up with the buttons
     mode_ = Mode::kPoint;
-    accept_ = held_ > kLong ? kY : kA;
+    accept_ = longTouch() ? kY : kA;
     tried_ = 0;
     pushed_ = -1;
     pushes_ = 40;
@@ -521,6 +525,7 @@ class TouchPlay {
   float cost_ = 0;
   static constexpr int kNames = 46, kMantras = 54;
   int keys_ = 0, elsewhere_ = 0, struck_ = 0;
+  int age_ = -1;
   int again_ = 0;  // frames in which the second A may still be needed
   std::vector<int> typed_;  // row * 10 + column, or $100 + option
   TouchView cursor_;

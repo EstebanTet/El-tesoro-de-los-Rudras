@@ -217,10 +217,13 @@ int g_areaInfo[6] = {0, 0, 0, -1, -1, 1};
 // The finger on the picture. What Kotlin sends waits here for the emulation thread.
 extern "C" void dsnes_touch_view(rudra::TouchView* v);
 extern "C" void dsnes_blind(bool on);
-struct TouchEvent { int what; float x, y; };  // 0 down, 1 move, 2 up, 3 the menu button, 4 forget it
+using TouchClock = std::chrono::steady_clock;
+struct TouchEvent { int what; float x, y; TouchClock::time_point at; };  // 0 down, 1 move, 2 up, 3 the menu button, 4 forget it
 std::mutex g_touchMutex;
 std::vector<TouchEvent> g_touchEvents;    // by g_touchMutex
 rudra::TouchPlay g_touch;                 // emulation thread only
+TouchClock::time_point g_touchDown;       // likewise
+bool g_touchHeld = false;                 // likewise
 std::atomic<int> g_place{0};              // what the floating buttons are for: 1 a map, 2 a cursor
 int g_placeSeen = 0, g_placeFor = 0;      // emulation thread only
 
@@ -251,9 +254,14 @@ void playTouch(bool fighting) {
     const int w = std::max(256, g_frameW.load()), h = std::max(224, g_frameH.load());
     const int wide = w == 512 ? 256 : w;  // hires: two points for each
     const int x = (int)(e.x * wide) - (wide - 256) / 2, y = (int)(e.y * h) - (h - 224) / 2;
-    if (e.what == 0) g_touch.down(x, y);
+    const auto age = [&] { return (int)std::chrono::duration_cast<std::chrono::milliseconds>(e.at - g_touchDown).count(); };
+    if (e.what == 0) g_touch.down(x, y), g_touchDown = e.at, g_touchHeld = true;
     if (e.what == 1) g_touch.move(x, y);
-    if (e.what == 2) g_touch.up();
+    if (e.what == 2) {
+      if (g_touchHeld) g_touch.age(age());
+      g_touch.up();
+    }
+    if (e.what == 2 || e.what == 4) g_touchHeld = false;
     if (e.what == 3) g_touch.menu();
     if (e.what == 4) g_touch.drop();
     g_touchFrames = 60 * 60;
@@ -266,6 +274,7 @@ void playTouch(bool fighting) {
     return watchPlace(view);
   }
   --g_touchFrames;
+  if (g_touchHeld) g_touch.age((int)std::chrono::duration_cast<std::chrono::milliseconds>(TouchClock::now() - g_touchDown).count());
   dsnes_touch_view(&view);
   watchPlace(view);
   g_touchButtons = g_touch.step(view, dsnes_wram_mut(), fighting);
@@ -1650,7 +1659,7 @@ JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeTouch(JNIEnv*, jclass, jint what, jfloat x, jfloat y) {
   std::lock_guard<std::mutex> lock(g_touchMutex);
   if (what == 1 && !g_touchEvents.empty() && g_touchEvents.back().what == 1) g_touchEvents.pop_back();
-  if (g_touchEvents.size() < 64) g_touchEvents.push_back({what, x, y});
+  if (g_touchEvents.size() < 64) g_touchEvents.push_back({what, x, y, TouchClock::now()});
 }
 
 JNIEXPORT jboolean JNICALL
