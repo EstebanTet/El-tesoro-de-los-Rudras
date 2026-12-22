@@ -23,7 +23,13 @@ class PictureMode(context: Context) {
 
     fun choose(id: String?) = prefs.edit().putString(CHOSEN, id.orEmpty()).apply()
 
+    /** Maps of Rudra no Hihou in 16:9. */
+    var wideMaps: Boolean
+        get() = prefs.getBoolean(WIDE, true)
+        set(on) = prefs.edit().putBoolean(WIDE, on).apply()
+
     private companion object {
+        const val WIDE = "wideMaps"
         const val SETTINGS = "settings"
         const val CHOSEN = "chosen"
 

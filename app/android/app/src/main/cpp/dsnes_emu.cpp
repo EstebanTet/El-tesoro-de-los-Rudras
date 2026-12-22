@@ -69,6 +69,11 @@ bool g_widescreen = false;
 // widescreen), so frame reads stay in 256-wide SNES coordinates.
 std::atomic<int> g_wsExtra{0};
 
+// Pixels of map drawn at each side of the picture (wide_map.cpp), 0 = none. Scenes that
+// are not a map keep the same room, in black, so the picture never changes size.
+constexpr int kWideSide = 44;  // 344 x 224: 16:9
+std::atomic<int> g_wideSide{0};
+
 std::atomic<uint32_t> g_buttons{0};  // bit = RETRO_DEVICE_ID_JOYPAD_*
 std::atomic<bool> g_running{false};
 std::atomic<bool> g_paused{false};
@@ -708,6 +713,42 @@ Presenter g_presenter;
 extern "C" void dsnes_mode7_edges(bool patch);  // top_clean.cpp
 extern "C" void dsnes_mode7_scene();  // top_clean.cpp
 
+extern "C" bool dsnes_wide_map(int side, uint32_t* left, uint32_t* right);  // wide_map.cpp
+
+// One XRGB8888 pixel of the core as RGBA (memory order).
+inline uint32_t toPicture(uint32_t p) {
+  return 0xff000000u | ((p & 0xff) << 16) | (p & 0xff00) | ((p >> 16) & 0xff);
+}
+
+// Puts `picture` (width x height) in the middle of one that is `side` base pixels wider at
+// each side. With `map`, the game's map goes on there.
+unsigned widen(std::vector<uint32_t>& picture, unsigned width, unsigned height, int side, bool map) {
+  constexpr int kEdge = 8;  // dsnes_wide_map also gives the pixels the game covers
+  static std::vector<uint32_t> middle, left, right;
+  const unsigned scale = width / 256, pad = side * scale, total = width + 2 * pad;
+  const unsigned strip = side + kEdge;
+  if (map) {
+    left.resize((size_t)strip * height);
+    right.resize((size_t)strip * height);
+    map = height == 224 && dsnes_wide_map(side, left.data(), right.data());
+  }
+  middle.swap(picture);
+  picture.assign((size_t)total * height, 0xff000000u);
+  for (unsigned y = 0; y < height; ++y) {
+    uint32_t* row = picture.data() + (size_t)y * total;
+    std::copy_n(middle.data() + (size_t)y * width, width, row + pad);
+    if (!map) continue;
+    for (unsigned x = 0; x < strip * scale; ++x) {
+      row[x] = toPicture(left[(size_t)y * strip + x / scale]);
+      row[total - strip * scale + x] = toPicture(right[(size_t)y * strip + x / scale]);
+    }
+  }
+  return total;
+}
+
+// Room for the sides of a picture of this width: only plain or hires frames of the SNES.
+int sideFor(unsigned width) { return width == 256 || width == 512 ? g_wideSide.load() : 0; }
+
 void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitch) {
   if (data && g_captureTo) {
     g_captureTo->width = width;
@@ -720,7 +761,9 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
     return;
   }
   if (!data || g_skipOutput || g_holdPicture) return;  // duplicate or fast-forward frame: keep the last one
-  g_frameW = (int)width;
+  // Told once and with its final value: the layout reads it at any moment.
+  const int side = g_cropH.load() > 0 ? 0 : sideFor(width);
+  g_frameW = side ? 256 + 2 * side : (int)width;
   g_frameH = (int)height;
   // Widescreen frames are 256 + 2 * extra wide at 1x (never hires).
   g_wsExtra = g_widescreen && width > 256 && width < 512 ? (int)(width - 256) / 2 : 0;
@@ -770,6 +813,9 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
     convertRow(static_cast<const uint8_t*>(data) + (top + y) * pitch,
                picture.data() + (size_t)y * width, width);
   }
+  if (side && rows == height) {
+    width = widen(picture, width, rows, side, g_pixelFormat == RETRO_PIXEL_FORMAT_XRGB8888);
+  }
 #ifdef DSNES_SHADERS
   {
     std::lock_guard<std::mutex> lock(g_windowMutex);
@@ -784,19 +830,23 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
 
 void showPicture(const rudra::Picture& p) {
   if (p.rgba.empty()) return;
-  g_frameW = (int)p.width;
+  std::vector<uint32_t>& picture = g_presenter.buffer();
+  picture = p.rgba;
+  unsigned width = p.width;
+  const int side = sideFor(width);
+  g_frameW = side ? 256 + 2 * side : (int)width;
   g_frameH = (int)p.height;
+  if (side) width = widen(picture, width, p.height, side, false);
 #ifdef DSNES_SHADERS
   {
     std::lock_guard<std::mutex> lock(g_windowMutex);
     if (dsnes_shader::ownsWindow()) {
-      dsnes_shader::submit(p.rgba.data(), p.width, p.height, p.width);
+      dsnes_shader::submit(picture.data(), width, p.height, width);
       return;
     }
   }
 #endif
-  g_presenter.buffer() = p.rgba;
-  g_presenter.submit(p.width, p.height);
+  g_presenter.submit(width, p.height);
 }
 
 void audioSample(int16_t, int16_t) {}
@@ -1020,6 +1070,12 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeStart(JNIEnv* env, jclass, jstring
 }
 
 // Before nativeStart. [prefix]: where the title and music files go; empty for other games.
+// Maps in 16:9 (Rudra no Hihou). Any time.
+JNIEXPORT void JNICALL
+Java_com_sebappz_dsnes_EmulatorActivity_nativeSetWideMaps(JNIEnv*, jclass, jboolean on) {
+  g_wideSide = on ? kWideSide : 0;
+}
+
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeSetStage(JNIEnv* env, jclass, jstring prefix,
                                                        jboolean title) {

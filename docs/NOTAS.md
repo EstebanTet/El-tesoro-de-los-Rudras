@@ -81,8 +81,8 @@ Pendiente: mantras, equipo, enemigos, día, posición Y y mapa actual.
 | Idioma | Hecho: español, inglés o japonés desde la ROM japonesa |
 | Imagen | Hecha: Original, Píxel HD, CRT, Suavizado HD y LCD (12 filtros de DSnes) desde el menú de pausa |
 | RetroAchievements | De DSnes, modo softcore. Falta comprobar el hash |
-
 | Portada y reproductor | Hechos: logo y música salen de la ROM (`cpp/rudra_stage.h`) |
+| Mapas en 16:9 | Hechos (`cpp/wide_map.cpp`). Falta probar combates y zonas posteriores |
 | Una pantalla | De DSnes, con la portada adaptada |
 
 Hecho significa programado y con pruebas. En un Android 13 virtual (x86_64, sin aceleración) se ha
@@ -113,3 +113,28 @@ leída). MD5 de nuestra ROM española: `b4af6c70b31b64723ac5971253ded204`. Falta
   sonora corresponde a cada número.
 - La portada es el fotograma 8700 de la introducción. Prepararla cuesta 32 s en un PC; luego se guarda.
 - Al salir de la sala se recupera la partida: 120 fotogramas después la imagen es idéntica.
+
+### Mapas en 16:9
+El juego no se modifica. Tras cada fotograma, `cpp/wide_map.cpp` dibuja dos franjas de 44 píxeles leyendo el
+mapa completo que el juego deja en RAM. Solo lo hace si las casillas en pantalla coinciden con ese
+mapa. Si no coinciden (menús, portada), los lados quedan negros y el juego centrado en 344x224.
+
+Estructura de cada fondo n (0 a 2) en `$7E0F00 + $100 * n`:
+
+| Desplazamiento | Dato |
+|---|---|
+| `+$13`, `+$14` u8 | Ancho y alto en bloques de 16x16 |
+| `+$15` u16 | Dirección del tilemap en VRAM (`$2C00`, `$3000`, `$3800`; 32x32) |
+| `+$17` u16 | Rejilla en `$7F0000`: un byte por bloque |
+| `+$19` u16 | Tabla de casillas desde `$7F6C00`: 256 palabras por esquina (arriba izq., arriba der., abajo izq., abajo der.) |
+| `+$23`, `+$24` u8 | Columna y fila de la esquina superior izquierda |
+| `+$93`, `+$95` u16 | Cámara, en 1/16 de píxel |
+
+Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
+
+- Comprobado en un PC, en el castillo y sus interiores: las franjas, prolongadas hacia dentro, son
+  idénticas a la imagen del juego en 40 columnas de cada lado, con la ROM española y la japonesa. Con un
+  diálogo abierto coincide todo menos las líneas de la caja.
+- Coste en ese PC: 3 a 4 ms por fotograma. Sin medir en una consola.
+- Los sprites que el juego pone en pantalla también se dibujan en las franjas, pero el juego quita a los
+  personajes poco después de salir de la zona 4:3 (visto con el guardia de la biblioteca).

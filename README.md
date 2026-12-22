@@ -12,6 +12,8 @@ japonesa. La portada y los temas se generan en tu consola a partir de ella.
 
 ## Qué hace
 
+- **Mapas en 16:9**: se ve más escenario a los lados, sin estirar la imagen. Los menús se quedan
+  en 4:3, centrados. Se puede quitar en *Imagen*.
 - **Panel sin spoilers**: vida, magia, atributos y dinero del grupo, y una guía de mantras.
 - **Reproductor** con los temas del juego. La partida espera mientras escuchas.
 - **Idiomas**: español, inglés o japonés, según los parches que tengas. Cada uno guarda sus partidas.
@@ -43,12 +45,20 @@ japonesa. La portada y los temas se generan en tu consola a partir de ella.
 - **Una pantalla en vertical**: el juego arriba; debajo, el panel y los botones táctiles.
 - **Una pantalla en horizontal**: el juego a pantalla completa, sin panel.
 
+Los mapas en 16:9 funcionan con la pantalla en horizontal, tengas una o dos.
+
 Los botones táctiles desaparecen al usar un mando.
 
 ## Qué se ha probado
 
 Se ha ejecutado en un Android 13 virtual, con una y con dos pantallas. Falta probarlo en consolas
-reales. El parche inglés tampoco se ha probado. El estado de cada función está en
+reales. El parche inglés tampoco se ha probado.
+
+Los mapas en 16:9 se han probado en las primeras zonas de Sion: castillo, interiores, diálogos y menú.
+Faltan los combates y el resto del juego. El escenario se ve hasta el borde, pero los personajes
+desaparecen poco después de salir de la zona 4:3. Donde el mapa se acaba, el lado queda en negro.
+
+El estado de cada función está en
 [docs/NOTAS.md](docs/NOTAS.md).
 
 ## Para compilar
@@ -83,7 +93,8 @@ Hihou is a version of [DSnes](https://github.com/zhelon/DSnes) made for one game
 **It contains no game data, translations, music or logo.** You need your own Japanese ROM
 (CRC32 `5D8CB7AC`). The title screen and the music are made on your device from it.
 
-It has a spoiler-free party and mantra panel, a soundtrack player, a language selector, picture
+Maps are shown in 16:9 with more scenery at the sides, never stretched; menus stay in 4:3. It has a
+spoiler-free party and mantra panel, a soundtrack player, a language selector, picture
 filters (HD pixel, CRT, LCD and more), X2/X3 speed, rewind, save states, 31 cheats and
 RetroAchievements (softcore).
 
@@ -93,4 +104,5 @@ RetroAchievements (softcore).
 3. Open Hihou and choose that folder.
 
 L2 opens the menu, holding R2 speeds up and holding L3 rewinds. It has run on a virtual
-Android 13 device, not on real handhelds yet, and the English patch is untested. License: GPLv3.
+Android 13 device, not on real handhelds yet. The English patch, and 16:9 beyond the first areas and in
+battles, are untested. License: GPLv3.

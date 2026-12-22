@@ -7,3 +7,4 @@
 *.state
 *.zip
 /rom/
+app/android/.kotlin/

@@ -678,6 +678,7 @@ const Map<String, String> frFR = {
   'emu_language_hint': "Le changer redémarre le jeu. Chaque langue a ses propres sauvegardes.",
   'emu_menu_picture': "Image",
   'emu_picture_hint': "L'effet est immédiat. Les plus lourds peuvent ralentir le jeu.",
+  'emu_picture_wide': "Cartes en 16:9",
   'emu_picture_none': "Original",
   'emu_picture_pixel': "Pixel HD",
   'emu_picture_crt': "Télé CRT",

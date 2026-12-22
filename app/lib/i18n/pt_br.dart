@@ -677,6 +677,7 @@ const Map<String, String> ptBR = {
   'emu_language_hint': "Ao mudar, o jogo reinicia. Cada idioma tem seus próprios saves.",
   'emu_menu_picture': "Imagem",
   'emu_picture_hint': "O efeito aparece na hora. Os mais pesados podem deixar o jogo lento.",
+  'emu_picture_wide': "Mapas em 16:9",
   'emu_picture_none': "Original",
   'emu_picture_pixel': "Pixel HD",
   'emu_picture_crt': "TV CRT",

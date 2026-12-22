@@ -674,6 +674,7 @@ const Map<String, String> enUS = {
   'emu_language_hint': "Changing it restarts the game. Each language keeps its own saves.",
   'emu_menu_picture': "Picture",
   'emu_picture_hint': "Changes show at once. The heavier ones may slow the game down.",
+  'emu_picture_wide': "Maps in 16:9",
   'emu_picture_none': "Original",
   'emu_picture_pixel': "HD pixel",
   'emu_picture_crt': "CRT TV",

@@ -255,12 +255,14 @@ void main() {
           tester.view.devicePixelRatio = 1.5;
           addTearDown(tester.view.reset);
           final profile = registry.profiles.firstWhere((x) => x.id == p);
+          // Rudra shows a note until a slot of the party is taken: one is, the rest is unknown.
+          final values = p == 'rudra' ? const {'slot_flags.0': 128} : const <String, int?>{};
           await tester.pumpWidget(GetMaterialApp(
             translations: AppTranslations(),
             locale: locale,
             fallbackLocale: AppLocales.fallback,
             theme: ThemeData(brightness: Brightness.dark),
-            home: Scaffold(body: ProfileRegistry.buildWidget(profile, const {})),
+            home: Scaffold(body: ProfileRegistry.buildWidget(profile, values)),
           ));
           expect(tester.takeException(), isNull);
           expect(find.textContaining('?'), findsWidgets);

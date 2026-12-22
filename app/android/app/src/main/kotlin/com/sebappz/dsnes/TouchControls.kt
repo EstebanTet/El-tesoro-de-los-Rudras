@@ -168,11 +168,18 @@ class TouchControls(
         override fun onInputDeviceChanged(deviceId: Int) = updateVisibility()
     }
 
+    /** The title screen is up: no pad over its options. */
+    var away = false
+        set(v) {
+            field = v
+            updateVisibility()
+        }
+
     /** Shown only while no gamepad is connected. */
     fun updateVisibility() {
         val show = !gamepadConnected()
-        visibility = if (show) VISIBLE else GONE
-        if (!show) clear()
+        visibility = if (!show) GONE else if (away) INVISIBLE else VISIBLE
+        if (!show || away) clear()
     }
 
     override fun onAttachedToWindow() {

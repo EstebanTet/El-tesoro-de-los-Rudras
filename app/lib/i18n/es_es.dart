@@ -676,6 +676,7 @@ const Map<String, String> esES = {
   'emu_language_hint': "Al cambiarlo se reinicia el juego. Cada idioma tiene su propia partida.",
   'emu_menu_picture': "Imagen",
   'emu_picture_hint': "Se ve al instante. Los más pesados pueden ralentizar el juego.",
+  'emu_picture_wide': "Mapas en 16:9",
   'emu_picture_none': "Original",
   'emu_picture_pixel': "Píxel HD",
   'emu_picture_crt': "Tele CRT",

@@ -153,6 +153,10 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         @JvmStatic private external fun nativeSetRewind(on: Boolean)
         /** Offset from $7E0000 and value, in pairs. */
         @JvmStatic private external fun nativeSetCheats(codes: IntArray)
+        @JvmStatic private external fun nativeSetWideMaps(on: Boolean)
+
+        /** Width of the picture with the maps in 16:9 (cpp/dsnes_emu.cpp). */
+        private const val WIDE_WIDTH = 344
         @JvmStatic private external fun nativeSetStage(prefix: String, title: Boolean)
         @JvmStatic private external fun nativePlayGame()
         private const val MAX_SPEED = 3
@@ -270,12 +274,29 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
     }
 
     private fun openPictures() {
-        val modes = ShaderStore.modes(this)
+        val modes = if (ShaderNative.nativeAvailable()) ShaderStore.modes(this) else emptyList()
+        // Upright, the picture already fills the width: 16:9 would only make it smaller.
+        val wide = if (isRudra && !portrait) 1 else 0
         listPage().open(
             text("emu_menu_picture", "Picture"),
             text("emu_picture_hint", "The heavier ones may slow the game down."),
-            { modes.map { MenuListPage.Item(pictureLabel(it), it.id == pictureId) } },
-        ) { i -> setPicture(modes[i].id) }
+            {
+                List(wide) { MenuListPage.Item(text("emu_picture_wide", "Maps in 16:9"), PictureMode(this).wideMaps) } +
+                    modes.map { MenuListPage.Item(pictureLabel(it), it.id == pictureId) }
+            },
+        ) { i -> if (i < wide) setWideMaps(!PictureMode(this).wideMaps) else setPicture(modes[i - wide].id) }
+    }
+
+    private fun setWideMaps(on: Boolean) {
+        PictureMode(this).wideMaps = on
+        applyWideMaps()
+    }
+
+    private fun applyWideMaps() {
+        val on = isRudra && !portrait && PictureMode(this).wideMaps
+        nativeSetWideMaps(on)
+        frameBaseW = if (on) WIDE_WIDTH else 256
+        root?.requestLayout()
     }
 
     private fun pictureLabel(mode: ShaderStore.Companion.Mode): String {
@@ -495,7 +516,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             intent.getBundleExtra(EXTRA_TEXTS),
             stateFile = ::stateFile,
             hidden = buildSet {
-                if (!ShaderNative.nativeAvailable()) add(EmulatorMenu.Action.PICTURE)
+                if (!ShaderNative.nativeAvailable() && !isRudra) add(EmulatorMenu.Action.PICTURE)
                 if (cheats.isEmpty()) add(EmulatorMenu.Action.CHEATS)
                 if (languages < 2) add(EmulatorMenu.Action.LANGUAGE)
             },
@@ -516,14 +537,13 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
             start = StartMenu(this, buildList {
                 add(text("emu_start_play", "Play") to ::leaveTitle)
                 if (languages > 1) add(text("emu_menu_language", "Language") to ::openLanguages)
-                if (ShaderNative.nativeAvailable()) add(text("emu_menu_picture", "Picture") to ::openPictures)
+                add(text("emu_menu_picture", "Picture") to ::openPictures)
                 add(text("emu_menu_cheats", "Cheats") to { openCheats() })
                 add(text("emu_start_library", "Library and settings") to { finish() })
             }, text("emu_start_heading", "Rudra no Hihou"), portrait).also {
                 root.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             }
-            // The title is used by touching its options: no pad over them.
-            if (touch.visibility == View.VISIBLE) touch.visibility = View.INVISIBLE
+            touch.away = true
             main.post(stageTick)
         }
         setContentView(root)
@@ -577,6 +597,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         if (!raUser.isNullOrEmpty() && !raToken.isNullOrEmpty()) {
             RaNative.nativeLoginWithToken(raUser, raToken)
         }
+        applyWideMaps()
         val stage = if (isRudra) stageFiles(rom) else ""
         nativeSetStage(stage, isRudra)
         if (!nativeStart(rom, saves.absolutePath, system.absolutePath, widescreen)) {
@@ -618,7 +639,7 @@ class EmulatorActivity : Activity(), SurfaceHolder.Callback {
         val view = start ?: return
         start = null
         root?.removeView(view)
-        if (touch.visibility == View.INVISIBLE) touch.visibility = View.VISIBLE
+        touch.away = false
         nativePlayGame()
     }
 
