@@ -117,7 +117,7 @@ flutter build apk --release --target-platform android-arm64 --android-project-ar
 ## Créditos y licencia
 
 - Traducción al español: [**Lukas**](https://www.romhacking.net/translations/2207/) (versión 1.02), a partir de
-  la inglesa de Gideon Zhi (Aeon Genesis). No está incluida aquí.
+  la inglesa de Gideon Zhi ([Aeon Genesis](https://aeongenesis.net/projects/rnh)). No está incluida aquí.
 - Basado en [DSnes](https://github.com/zhelon/DSnes) 0.15.1, de zhelon (Sebappz) y colaboradores. Puedes
   [apoyar su trabajo](https://ko-fi.com/sebappz).
 - Emulación: bsnes y bsnes-hd. Filtros: librashader y slang-shaders. Logros: rcheevos.
@@ -153,5 +153,5 @@ Android 13 device, not on real handhelds yet. 16:9 beyond the first areas and in
 battles is untested. License: GPLv3.
 
 Credits: Spanish translation by [**Lukas**](https://www.romhacking.net/translations/2207/) (1.02), made from the
-English one by Gideon Zhi (Aeon Genesis); neither is included. Based on [DSnes](https://github.com/zhelon/DSnes)
+English one by Gideon Zhi ([Aeon Genesis](https://aeongenesis.net/projects/rnh)); neither is included. Based on [DSnes](https://github.com/zhelon/DSnes)
 by zhelon (Sebappz) and contributors.
