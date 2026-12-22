@@ -223,12 +223,13 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Comprobado en dos combates (uno y dos enemigos). Agua se deduce por descarte; los demás los nombra el juego.
 - Menú (`battle_hands.h`): `$7E0BD4` fase (1 órdenes, 2 mantras, 3 objetos, 5 a quién), `$0BB9` de quién es el turno,
   `$0BBD` fila, `$0BBE` página de cuatro (en la fase 5, 1 enemigos y 0 grupo). El panel lee el cursor y manda pulsaciones.
-- Orden de los turnos (`$C2:AC3B`, igual en japonés; 85 rondas predichas de 85): se decide al empezar la ronda, de mayor a
+- Orden de los turnos (`$C2:AC3B`; 85 rondas predichas de 85): se decide al empezar la ronda, de mayor a
   menor velocidad (`+$22` más el modificador con signo `+$76`, y 5; de 1 a 255). En el grupo, nadie va antes que quien
   tiene delante en la formación (`$7E091A`, 2 bits por puesto): si es más rápido, se le baja a uno menos. Los empates entre
-  bandos son al azar (`$E0:AD57`); en el mismo bando, por puesto. Pero `$C2:C3B3` y `$C2:C446` guardan en `+$76` de un
-  enemigo el número del ataque que ha elegido: en la ronda siguiente cuenta como velocidad (74 lo hace muy rápido, 192 es
-  -64). Parece un descuido del juego; no se ha tocado.
+  bandos son al azar (`$E0:AD57`); en el mismo bando, por puesto. Con los
+  parches inglés y español, `$C2:C3B3` y `$C2:C446` guardan en `+$76` de un enemigo el número del ataque elegido (en
+  japonés, en `+$70`, que nadie más usa; se lee en `$C2:DE3B`): en la ronda siguiente cuenta como velocidad (74 lo hace
+  muy rápido, 192 es -64). Descuido de la traducción; no se ha tocado.
 - Combate automático: elige Atacar para todos. Se para si alguien baja del 25 % de sus PV o si se pulsa un botón.
 
 ### Diálogos y lugar (`rudra_text.h`, `journal.h`)
