@@ -109,6 +109,7 @@ class LibraryBridge(private val activity: Activity) {
                 val uri = call.argument<String>("uri") ?: return result.error("bad_args", null, null)
                 background(result) { scan(Uri.parse(uri)) }
             }
+            "ownGame" -> background(result) { OwnGame.describe(activity) }
             "readBytes" -> {
                 val uri = call.argument<String>("uri") ?: return result.error("bad_args", null, null)
                 background(result) {

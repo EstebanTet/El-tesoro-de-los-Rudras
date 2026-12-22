@@ -119,6 +119,12 @@ class LibraryController extends GetxController {
   AppConfig get config => settings.config.value;
   bool get hasFolder => config.romTreeUri != null;
 
+  /// The game inside a private build, if this is one.
+  final own = Rxn<GameEntry>();
+
+  /// There is somewhere to take games from.
+  bool get hasGames => own.value != null || hasFolder;
+
   /// Games after search and the "compatible only" filter; compatible first,
   /// then by title.
   List<GameEntry> get visible {
@@ -154,7 +160,15 @@ class LibraryController extends GetxController {
     if (names != null) customNames.assignAll(names.map((k, v) => MapEntry('$k', '$v')));
     bridge.listenOpenedRom(playOpened, onLeftGame: leftGame);
     playOpened();
-    if (hasFolder) scan().then((_) => _start());
+    _load();
+  }
+
+  Future<void> _load() async {
+    final game = await bridge.ownGame();
+    if (game != null) own.value = _withProfile(game);
+    if (!hasGames) return;
+    await scan();
+    await _start();
   }
 
   /// This app is for one game: once its ROM is in the folder, opening the app
@@ -235,15 +249,26 @@ class LibraryController extends GetxController {
 
   Future<void> scan() async {
     final uri = config.romTreeUri;
-    if (uri == null) return;
+    final mine = own.value;
+    if (uri == null) {
+      if (mine != null) {
+        games.assignAll([mine]);
+        hashLibrary();
+      }
+      return;
+    }
     loading.value = true;
     error.value = null;
     try {
       final found = await bridge.scan(uri);
-      games.assignAll(found.map(_withProfile));
+      games.assignAll([
+        ?mine,
+        ...found.map(_withProfile).where((g) => mine == null || g.profileId != mine.profileId),
+      ]);
       hashLibrary();
     } catch (e) {
       // Permission revoked or folder gone.
+      if (mine != null) games.assignAll([mine]);
       error.value = 'library_scan_failed';
     } finally {
       loading.value = false;

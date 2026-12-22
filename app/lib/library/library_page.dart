@@ -56,7 +56,7 @@ class LibraryPage extends GetView<LibraryController> {
           ),
         },
         child: Obx(
-          () => controller.hasFolder ? const _Library() : const _EmptyState(),
+          () => controller.hasGames ? const _Library() : const _EmptyState(),
         ),
       ),
     );
@@ -192,7 +192,7 @@ class _Library extends GetView<LibraryController> {
           ),
         ),
         Obx(
-          () => controller.config.romFolderPath == null
+          () => controller.hasFolder && controller.config.romFolderPath == null
               ? _Banner(text: 'folder_no_path'.tr)
               : const SizedBox.shrink(),
         ),

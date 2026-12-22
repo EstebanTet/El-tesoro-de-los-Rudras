@@ -1,0 +1,39 @@
+package com.sebappz.dsnes
+
+import android.content.Context
+import android.net.Uri
+import java.io.File
+
+/**
+ * The game inside a private build (`-P ownGame`, see build.gradle.kts). The app that is
+ * shared has none, and asks for a folder.
+ */
+object OwnGame {
+    private const val DIR = "juego"
+
+    /** Puts the game where the emulator can open it. The same fields as a library scan, or null. */
+    fun describe(context: Context): Map<String, Any?>? {
+        val names = context.assets.list(DIR).orEmpty()
+        val name = names.firstOrNull { RomFile.extension(it) in setOf("sfc", "smc") } ?: return null
+        val versions = RudraVersions(context)
+        names.filter(RudraVersions::isPatchName).forEach { patch ->
+            versions.keepPatch(patch, context.assets.open("$DIR/$patch").use { it.readBytes() })
+        }
+        // Not in the backup of the device: it stays in this app.
+        val rom = File(context.noBackupFilesDir, name)
+        val bytes = context.assets.open("$DIR/$name").use { it.readBytes() }
+        if (!rom.exists() || !rom.readBytes().contentEquals(bytes)) {
+            val part = File(rom.path + ".part")
+            part.writeBytes(bytes)
+            check(part.renameTo(rom)) { "Could not write $rom" }
+        }
+        return mapOf(
+            "name" to name,
+            "ext" to RomFile.extension(name),
+            "uri" to Uri.fromFile(rom).toString(),
+            "path" to null,
+            "size" to rom.length(),
+            "innerName" to null,
+        )
+    }
+}

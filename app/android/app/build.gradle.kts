@@ -51,6 +51,14 @@ android {
         packaging.jniLibs.excludes += (listOf("arm64-v8a", "armeabi-v7a", "x86_64") - only).map { "lib/$it/**" }
     }
 
+    // A private build with the player's own game inside, never to be shared:
+    // `-P ownGame=<folder>`, outside the repository, with the ROM and its patches
+    // in a folder called `juego` (see OwnGame.kt).
+    (project.findProperty("ownGame") as String?)?.let {
+        require(file("$it/juego").isDirectory) { "No hay carpeta juego en $it" }
+        sourceSets.getByName("release").assets.srcDir(it)
+    }
+
     // No Google-encrypted dependency list in the APK: app stores outside
     // Google Play can't read it.
     dependenciesInfo {

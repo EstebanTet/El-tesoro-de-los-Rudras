@@ -38,6 +38,18 @@ class LibraryBridge {
     return list.map(GameEntry.fromMap).toList();
   }
 
+  /// The game inside a private build (OwnGame.kt); null in the app that is shared.
+  Future<GameEntry?> ownGame() async {
+    try {
+      final map = await _channel.invokeMethod<Map>('ownGame');
+      return map == null ? null : GameEntry.fromMap(map);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
   /// Whether another app opened a ROM that has not been taken yet.
   Future<bool> hasOpenedRom() async =>
       await _channel.invokeMethod<bool>('hasOpenedRom') ?? false;
