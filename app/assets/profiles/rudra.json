@@ -80,35 +80,59 @@
     },
     {
       "id": "strength",
-      "address": "0x7E0C10",
+      "address": "0x7E0C20",
       "decoder": "u8",
       "count": 4,
       "stride": 128,
-      "source": "https://github.com/libretro/libretro-database (cht folder, \"Rudra no Hihou (Japan) (Action Replay)\"); written and read back in the menu of the Spanish version (character 1)."
+      "source": "Own RAM reading of the Spanish version: what the game works out with what is worn ($C0:6385), as in the Status screen. The bases, 16 before, are in https://github.com/libretro/libretro-database (cht folder)."
     },
     {
       "id": "agility",
-      "address": "0x7E0C11",
+      "address": "0x7E0C21",
       "decoder": "u8",
       "count": 4,
       "stride": 128,
-      "source": "https://github.com/libretro/libretro-database (cht folder, \"Rudra no Hihou (Japan) (Action Replay)\"); written and read back in the menu of the Spanish version (character 1)."
+      "source": "Own RAM reading of the Spanish version: what the game works out with what is worn ($C0:6385), as in the Status screen. The bases, 16 before, are in https://github.com/libretro/libretro-database (cht folder)."
     },
     {
       "id": "speed",
-      "address": "0x7E0C12",
+      "address": "0x7E0C22",
       "decoder": "u8",
       "count": 4,
       "stride": 128,
-      "source": "https://github.com/libretro/libretro-database (cht folder, \"Rudra no Hihou (Japan) (Action Replay)\"). The Status screen shows 71 for 73."
+      "source": "Own RAM reading of the Spanish version: what the game works out with what is worn ($C0:6385), as in the Status screen. The bases, 16 before, are in https://github.com/libretro/libretro-database (cht folder)."
     },
     {
       "id": "spirit",
-      "address": "0x7E0C13",
+      "address": "0x7E0C23",
       "decoder": "u8",
       "count": 4,
       "stride": 128,
-      "source": "https://github.com/libretro/libretro-database (cht folder, \"Rudra no Hihou (Japan) (Action Replay)\"); written and read back in the menu of the Spanish version (character 1)."
+      "source": "Own RAM reading of the Spanish version: what the game works out with what is worn ($C0:6385), as in the Status screen. The bases, 16 before, are in https://github.com/libretro/libretro-database (cht folder)."
+    },
+    {
+      "id": "attack",
+      "address": "0x7E0C1F",
+      "decoder": "u8",
+      "count": 4,
+      "stride": 128,
+      "source": "Own RAM reading of the Spanish version: worked out at $C0:65C7, as in the Status screen."
+    },
+    {
+      "id": "defence",
+      "address": "0x7E0C34",
+      "decoder": "u8",
+      "count": 4,
+      "stride": 128,
+      "source": "Own RAM reading of the Spanish version: worked out at $C0:65C7, as in the Status screen."
+    },
+    {
+      "id": "magic_defence",
+      "address": "0x7E0C37",
+      "decoder": "u8",
+      "count": 4,
+      "stride": 128,
+      "source": "Own RAM reading of the Spanish version: worked out at $C0:65C7, as in the Status screen."
     }
   ]
 }

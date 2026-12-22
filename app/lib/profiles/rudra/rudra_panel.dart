@@ -146,19 +146,25 @@ class _Party extends StatelessWidget {
       );
     }
     return ListView(children: [
-      Align(
-        alignment: Alignment.centerRight,
-        child: Text('${_n(values['money'])} Ragu',
-            style: t.titleLarge?.copyWith(color: Snes.yellow, fontFeatures: _tabular)),
-      ),
-      for (final i in party) _Character(slot: i, values: values, worn: [for (final w in bag.worn) if (w.slot == i) w]),
+      Row(children: [
+        if (bag.days != null)
+          Text('rudra_days'.trParams({'n': '${bag.days}'}),
+              style: t.titleSmall?.copyWith(color: Snes.lavender, fontFeatures: _tabular)),
+        Expanded(
+          child: Text('${_n(values['money'])} Ragu',
+              textAlign: TextAlign.end,
+              style: t.titleLarge?.copyWith(color: Snes.yellow, fontFeatures: _tabular)),
+        ),
+      ]),
+      for (final i in party) _Character(slot: i, values: values, person: bag.people[i], worn: [for (final w in bag.worn) if (w.slot == i) w]),
     ]);
   }
 }
 
 class _Character extends StatelessWidget {
-  const _Character({required this.slot, required this.values, required this.worn});
+  const _Character({required this.slot, required this.values, required this.worn, this.person});
   final List<RudraWorn> worn;
+  final RudraPerson? person;
   final int slot;
   final Map<String, int?> values;
 
@@ -167,6 +173,11 @@ class _Character extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final name = (person?.name ?? '').isEmpty ? 'rudra_character'.trParams({'n': '${slot + 1}'}) : person!.name;
+    Widget numbers(List<String> ids) => Wrap(spacing: 14, runSpacing: 2, children: [
+          for (final s in ids)
+            Text('${'rudra_$s'.tr} ${_n(_v(s))}', style: t.bodyMedium?.copyWith(fontFeatures: _tabular)),
+        ]);
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(14),
@@ -174,8 +185,11 @@ class _Character extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(
-            child: Text('rudra_character'.trParams({'n': '${slot + 1}'}),
-                style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: name, style: const TextStyle(fontWeight: FontWeight.w700)),
+              if (person != null && person!.kind.isNotEmpty)
+                TextSpan(text: '  ${person!.kind}', style: t.bodyMedium?.copyWith(color: Snes.lavender)),
+            ]), style: t.titleMedium),
           ),
           Text('${'rudra_level'.tr} ${_n(_v('level'))}', style: t.titleMedium),
         ]),
@@ -184,10 +198,9 @@ class _Character extends StatelessWidget {
         const SizedBox(height: 4),
         RudraBar(label: 'rudra_mp'.tr, value: _v('mp'), max: _v('mp_max'), color: const Color(0xFF4C7EE8)),
         const SizedBox(height: 8),
-        Wrap(spacing: 14, runSpacing: 2, children: [
-          for (final s in const ['strength', 'agility', 'speed', 'spirit'])
-            Text('${'rudra_$s'.tr} ${_n(_v(s))}', style: t.bodyMedium?.copyWith(fontFeatures: _tabular)),
-        ]),
+        numbers(const ['attack', 'defence', 'magic_defence']),
+        const SizedBox(height: 2),
+        numbers(const ['strength', 'agility', 'speed', 'spirit']),
         Text('rudra_next'.trParams({'n': _n(_v('to_next'))}),
             style: t.bodySmall?.copyWith(color: Snes.muted)),
         if (worn.isNotEmpty) ...[
@@ -250,19 +263,22 @@ class _Mantra extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: Snes.panel(color: Snes.surface),
       child: Row(children: [
-        Text(mantra.label, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(width: 12),
-        if (element != null) ...[
-          Icon(Icons.circle, size: 12, color: Color(element.color)),
-          const SizedBox(width: 6),
-        ],
         Expanded(
-          child: Text(
-            [if (element != null) element.nameKey.tr, if (mantra.all) 'rudra_all'.tr].join(' · '),
-            overflow: TextOverflow.ellipsis,
-            style: t.bodyMedium,
-          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Text(mantra.label, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              if (element != null) ...[
+                const SizedBox(width: 12),
+                Icon(Icons.circle, size: 12, color: Color(element.color)),
+                const SizedBox(width: 6),
+                Flexible(child: Text(element.nameKey.tr, overflow: TextOverflow.ellipsis, style: t.bodyMedium)),
+              ],
+            ]),
+            Text([if (mantra.about.isNotEmpty) mantra.about, mantra.target].join(' · '),
+                style: t.bodyMedium?.copyWith(color: Snes.muted)),
+          ]),
         ),
+        const SizedBox(width: 12),
         Text('${mantra.cost} ${'rudra_mp'.tr}', style: t.titleMedium?.copyWith(color: Snes.yellow)),
       ]),
     );

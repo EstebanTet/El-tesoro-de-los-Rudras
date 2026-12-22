@@ -45,7 +45,6 @@ Verificadas escribiendo valores y viendo el cambio en el menú, con Sion solo:
 | `$7E0C0D` | u8 | PM máximos |
 | `$7E091B` | u16 o más | Dinero (Ragu) |
 
-`$7E09B4`: nombres de los protagonistas, 6 bytes cada uno (leído, no probado).
 Ampliado con los códigos de [libretro-database](https://github.com/libretro/libretro-database),
 hechos para la ROM japonesa. La traducción conserva las direcciones comprobadas.
 
@@ -57,9 +56,15 @@ Ficha de personaje: `$7E0C00 + $80 * n` (n = 0 a 3).
 | `+$06` u16 | EXP para subir | Leído: 33, igual que en Estado |
 | `+$08`, `+$0A` u16 | PV actuales y máximos | Probado |
 | `+$0C`, `+$0D` u8 | PM actuales y máximos | Probado |
-| `+$10` a `+$13` u8 | Fuerza, agilidad, velocidad, espíritu | Probado |
+| `+$10` a `+$13` u8 | Fuerza, agilidad, velocidad, espíritu, sin equipo | Probado |
+| `+$20` a `+$23` u8 | Los mismos con el equipo: los que muestra Estado | Leído: 12, 5, 7, 4 |
+| `+$1F`, `+$34`, `+$37` u8 | Ataque, defensa y defensa mágica | Leído: 27, 11, 3, igual que en Estado |
+| `+$01` (5 bits) | Clase: nombre en `$C3:2EE0`, 12 letras | Probado: también cambia el dibujo |
+| `+$39` | Nombre en `$C3:1608`, 12 letras | Probado del 0 al 16 |
+| `+$26` bit 5 | Maldición que reduce los atributos a la mitad | Probado |
 
-Con velocidad 73 la pantalla de Estado muestra 71; quizá resta el equipo (sin confirmar).
+El juego suma el equipo en `$C0:6385`-`$C0:6666`. Los nombres 0 a 3 los elige el jugador y salen de la RAM:
+`$7E:FCD0`, 8 letras (española), o `$7E:09B4`, 6 (japonesa). El código de `$C0:267B` dice cuál.
 
 - `$7E091B`: dinero, al menos 24 bits.
 - `$7E0923`: combates aleatorios (sin probar: aún no se ha llegado a una zona con combates).
@@ -69,7 +74,9 @@ Con velocidad 73 la pantalla de Estado muestra 71; quizá resta el equipo (sin c
 
 Lista de trucos con su estado: `data/trucos.json`.
 
-Pendiente: mantras, equipo, enemigos, día, posición Y y mapa actual.
+- `$7E092F`: tiempo pasado; la tabla `$E2:E700` lo convierte en los días del menú (uno cada 16). Probado.
+
+Letras de la ROM japonesa: hiragana desde `$2A`, `$7A` es `ー`, katakana desde `$7B`, `A` es `$E6`, cifras desde `$20`.
 
 ## Funciones pedidas
 | Función | Estado |
@@ -158,16 +165,15 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Equipo en la ficha del personaje: `+$16` arma, `+$17` escudo, `+$18` armadura, `+$19` yelmo, `+$1A` otro.
   Comprobado cambiándolos y abriendo el menú Equipo.
 - Nombres en español: `$C3:4000`, 13 letras (`.` es espacio y `-` es punto). Descripciones: tabla de 16 bits en
-  `$C0:398B` hacia el banco `$F0`. En la ROM japonesa esa zona está vacía: el panel avisa de que no puede leerlos.
-- Sin localizar: los días pasados, el efecto escrito de cada mantra y qué personaje es cada nombre (`+$01` elige el dibujo).
-- La velocidad del menú sale 2 menos que `+$12` (9 → 7, 73 → 71). No se sabe por qué: el panel enseña la guardada.
+  `$C0:398B` hacia el banco `$F0`. En japonés, nombres en `$C3:0000`, 8 letras; las descripciones llevan kanji y no se leen.
 
 ### Combate del panel
 - Enemigos en `$7E0E00`, 128 bytes cada uno, con la misma ficha que los personajes (`$7E0C00`): `+$05` nivel,
   `+$08` PV, `+$0A` PV máximos, `+$40` elemento (1 fuego, 2 agua, 4 rayo, 8 viento, 16 luz, 32 oscuridad).
 - Daño (`$C2:D241`): x1,5 con el elemento opuesto, x2 si es con arma, mitad con el mismo.
 - Tabla en la ROM: `$E3:0000`, 50 bytes por enemigo; nombres en `$C3:0808`, 8 letras. Igual en japonés y español.
-- Mantras escritos: `$7E:E200`, 32 bytes. `+$06` elemento (solo los de daño), `+$10` potencia, `+$16` coste.
+- Mantras escritos: `$7E:E200`, 32 bytes. `+$06` elemento (solo los de daño), `+$10` potencia, `+$16` coste, `+$18` efecto.
+- Frase del efecto: `$DC:BE97` + efecto da un número, y la tabla `$C0:72F4` su sitio en el banco `$F0`.
 - Comprobado en dos combates (uno y dos enemigos). Agua se deduce por descarte; los demás los nombra el juego.
 - Menú de batalla abajo: sin hacer. Haría falta seguir el cursor del juego y mandar las pulsaciones.
 

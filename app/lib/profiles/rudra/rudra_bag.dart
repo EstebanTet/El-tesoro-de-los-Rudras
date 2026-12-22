@@ -26,29 +26,47 @@ class RudraWorn {
   static const places = ['rudra_weapon', 'rudra_shield', 'rudra_armour', 'rudra_helmet', 'rudra_other'];
 }
 
+class RudraPerson {
+  const RudraPerson(this.name, this.kind);
+
+  /// Empty when this version's letters are not known.
+  final String name, kind;
+}
+
 /// What the game's menu tells, from the emulator (rudra_battle.cpp).
 class RudraBag {
-  const RudraBag({this.items = const [], this.worn = const [], this.mantras = const [], this.readable = true});
+  const RudraBag({this.items = const [], this.worn = const [], this.mantras = const [], this.people = const {}, this.days, this.readable = true});
 
   final List<RudraItem> items;
   final List<RudraWorn> worn;
   final List<RudraMantra> mantras;
 
-  /// False when this version of the game has names that cannot be read (Japanese).
+  /// By the character's place, from 0.
+  final Map<int, RudraPerson> people;
+
+  /// Days that have passed in the game. Null before a game is loaded.
+  final int? days;
+
+  /// False when this version of the game has names that cannot be read.
   final bool readable;
 
   static RudraBag parse(String? text) {
     final items = <RudraItem>[];
     final worn = <RudraWorn>[];
+    final people = <int, RudraPerson>{};
+    int? days;
     var readable = true;
     for (final line in (text ?? '').split('\n')) {
       final f = line.split('\t');
       int n(int i) => int.tryParse(f[i]) ?? 0;
       if (f[0] == 'x') readable = false;
+      if (f[0] == 'd' && f.length == 2) days = int.tryParse(f[1]);
+      if (f[0] == 'c' && f.length == 4) people[n(1)] = RudraPerson(f[2], f[3]);
       if (f[0] == 'o' && f.length == 5) items.add(RudraItem(n(1), n(2), f[3], f[4]));
       if (f[0] == 'q' && f.length == 5 && n(2) < RudraWorn.places.length) worn.add(RudraWorn(n(1), n(2), f[3], f[4]));
     }
-    return RudraBag(items: items, worn: worn, mantras: RudraMantra.parse(text), readable: readable);
+    return RudraBag(
+        items: items, worn: worn, mantras: RudraMantra.parse(text), people: people, days: days, readable: readable);
   }
 }
 

@@ -30,7 +30,7 @@ void main() {
         'money': 999999,
         for (var i = 0; i < 4; i++) ...{
           'slot_flags.$i': 128, 'level.$i': 99, 'to_next.$i': 65535, 'hp.$i': 999, 'hp_max.$i': 999,
-          'mp.$i': 255, 'mp_max.$i': 255, 'strength.$i': 99, 'agility.$i': 99, 'speed.$i': 99, 'spirit.$i': 99,
+          'mp.$i': 255, 'mp_max.$i': 255, 'attack.$i': 255, 'defence.$i': 255, 'magic_defence.$i': 255, 'strength.$i': 99, 'agility.$i': 99, 'speed.$i': 99, 'spirit.$i': 99,
         },
       };
       await tester.pumpWidget(GetMaterialApp(
@@ -77,19 +77,20 @@ void main() {
     expect([for (final b in [1, 2, 4, 8, 16, 32, 0]) rudraWeakness(b)], [2, 1, 8, 4, 32, 16, 0]);
     expect(RudraBattle.parse(''), isNull);
     expect(RudraBattle.parse(null), isNull);
-    final b = RudraBattle.parse('e\tBrusty\t2\t9\t30\t2\nm\t1\tIG\t1\t10\t1\t0\nm\t2\tTOU\t4\t99\t1\t0\n'
-        'm\t3\tIGNA\t1\t10\t2\t1\nm\t4\tIGREI\t1\t26\t4\t1\nm\t5\tIG\t1\t10\t1\t0\n')!;
+    final b = RudraBattle.parse('e\tBrusty\t2\t9\t30\t2\nm\t1\tIG\t1\t10\t1\t0\t\nm\t2\tTOU\t4\t99\t1\t0\t\n'
+        'm\t3\tIGNA\t1\t10\t2\t1\t\nm\t4\tIGREI\t1\t26\t4\t1\t\nm\t5\tIG\t1\t10\t1\t0\t\n')!;
     expect(b.against(b.enemies.single).map((m) => m.name), ['IGREI', 'IG', 'IGNA']);
   });
 
   test('bag: things, what is worn and mantras; a half line is nothing', () {
     final bag = RudraBag.parse('o\t232\t5\tHierba Medic.\tCura.\nq\t0\t2\tArmad.Pilas\t\nq\t0\t9\tX\t\no\t3\n'
-        'm\t3\tLEF\t0\t20\t2\t0\n');
+        'm\t3\tLEF\t0\t20\t2\t0\tRecupera PV.\nd\t4\nc\t0\tSion\tCazador\n');
     expect(bag.readable, isTrue);
     expect(bag.items.single.count, 5);
     expect(bag.items.single.used, isTrue);
     expect(bag.worn.single.name, 'Armad.Pilas');
-    expect(bag.mantras.single.label, 'LEF');
+    expect((bag.mantras.single.label, bag.mantras.single.about), ('LEF', 'Recupera PV.'));
+    expect((bag.days, bag.people[0]!.name, bag.people[0]!.kind), (4, 'Sion', 'Cazador'));
     expect(RudraBag.parse('x\n').readable, isFalse);
     expect(RudraBag.parse(null).items, isEmpty);
   });
@@ -98,7 +99,8 @@ void main() {
     const channel = MethodChannel('test/bag');
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         channel, (call) async => call.method == 'battle'
-            ? 'o\t1\t2\tAspirade\tUn sable.\no\t232\t5\tHierba Medic.\tRecupera 50 PV.\nq\t0\t0\tEphirade\t\n' : null);
+            ? 'o\t1\t2\tAspirade\tUn sable.\no\t232\t5\tHierba Medic.\tRecupera 50 PV.\nq\t0\t0\tEphirade\t\nd\t3\nc\t0\tSion\tCazador\n'
+                'm\t1\tIG\t1\t10\t1\t0\tDaño: Fuego.\n' : null);
     final json = jsonDecode(File('assets/profiles/rudra.json').readAsStringSync()) as Map<String, dynamic>;
     await tester.pumpWidget(GetMaterialApp(
       translations: AppTranslations(),
@@ -109,6 +111,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump();
     expect(find.textContaining('Ephirade', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Sion', findRichText: true), findsOneWidget);
+    expect(find.text('Días pasados: 3'), findsOneWidget);
     await tester.tap(find.byType(Tab).at(1));
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 400));
@@ -116,6 +120,11 @@ void main() {
     expect(find.text('Recupera 50 PV.'), findsOneWidget);
     expect(find.text('×5'), findsOneWidget);
     expect(find.text('Equipo sin usar'), findsOneWidget);
+    await tester.tap(find.byType(Tab).at(2));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    expect(find.text('Daño: Fuego. · Un objetivo'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -138,7 +147,7 @@ void main() {
 
     await pass();
     expect(find.text('Débil contra'), findsNothing);
-    battle = 'e\tRandigel\t25\t224\t255\t32\nm\t1\tIG\t1\t10\t1\t0\n';
+    battle = 'e\tRandigel\t25\t224\t255\t32\nm\t1\tIG\t1\t10\t1\t0\t\n';
     await pass();
     expect(find.text('Randigel'), findsOneWidget);
     expect(find.text('224 / 255'), findsOneWidget);

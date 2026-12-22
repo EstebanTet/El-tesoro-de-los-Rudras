@@ -7,7 +7,7 @@ import 'rudra_mantras.dart';
 class RudraEnemy {
   const RudraEnemy(this.name, this.level, this.hp, this.hpMax, this.element);
 
-  /// Empty with the Japanese game.
+  /// Empty when this version's letters are not known.
   final String name;
   final int level, hp, hpMax;
 
@@ -16,7 +16,7 @@ class RudraEnemy {
 }
 
 class RudraMantra {
-  const RudraMantra(this.number, this.name, this.element, this.power, this.cost, this.all);
+  const RudraMantra(this.number, this.name, this.element, this.power, this.cost, this.all, [this.about = '']);
 
   /// Place in the player's list, from 1.
   final int number;
@@ -25,13 +25,18 @@ class RudraMantra {
   final int element, power, cost;
   final bool all;
 
+  /// What it does, in the game's own words. Empty with the Japanese game.
+  final String about;
+
+  String get target => (all ? 'rudra_all' : 'rudra_one').tr;
+
   String get label => name.isEmpty ? 'rudra_mantra_n'.trParams({'n': '$number'}) : name;
 
   static List<RudraMantra> parse(String? text) => [
         for (final f in (text ?? '').split('\n').map((l) => l.split('\t')))
-          if (f[0] == 'm' && f.length == 7)
+          if (f[0] == 'm' && f.length == 8)
             RudraMantra(int.tryParse(f[1]) ?? 0, f[2], int.tryParse(f[3]) ?? 0, int.tryParse(f[4]) ?? 0,
-                int.tryParse(f[5]) ?? 0, f[6] == '1')
+                int.tryParse(f[5]) ?? 0, f[6] == '1', f[7])
       ];
 }
 
@@ -143,7 +148,7 @@ class _Enemy extends StatelessWidget {
                     decoration: Snes.panel(),
                     child: Text(
                       '${m.label}'
-                      '  ${m.cost} ${'rudra_mp'.tr}${m.all ? '  · ${'rudra_all'.tr}' : ''}',
+                      '  ${m.cost} ${'rudra_mp'.tr}  · ${m.target}',
                       style: t.titleSmall,
                     ),
                   ),

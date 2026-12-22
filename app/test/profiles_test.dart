@@ -15,7 +15,8 @@ CoreStatus playing(String name) =>
 /// AYN Thor with the maintainer's approval (see each watch's source).
 const _measuredOnly = {
   'rudra.slot_flags',
-  'rudra.level','smrpg.battle_fp', 'smrpg.party_status', 'aladdin.in_level', 'aladdin.red_gems', 'mmpr_movie.in_game'};
+  'rudra.level', 'rudra.attack', 'rudra.defence', 'rudra.magic_defence',
+  'smrpg.battle_fp', 'smrpg.party_status', 'aladdin.in_level', 'aladdin.red_gems', 'mmpr_movie.in_game'};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

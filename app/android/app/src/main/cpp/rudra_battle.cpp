@@ -1,20 +1,27 @@
 // What the game's own menu tells (things carried, what is worn, mantras), and what it knows of a
 // battle and does not tell, for the bottom screen of Rudra no Hihou.
 //
-// $7E0800 holds how many there are of each of the 256 things, 240 for none. The translations keep
-// their names at $C3:4000, 13 letters each, and at $C0:398B where in bank $F0 each description is.
+// $7E0800 holds how many there are of each of the 256 things, 240 for none. Their names are at
+// $C3:0000, 8 kana each; the Spanish version keeps its own at $C3:4000, 13 letters each. At
+// $C0:398B is where in bank $F0 each description is (with kanji in the original: not read).
 // A character wears, from +$16: weapon, shield, armour, helmet and another.
 //
 // $7E0C00 characters and $7E0E00 enemies share a record of $80 bytes:
 //   +$00  bit 7: in use         +$05  level
 //   +$02  kinds (3 bytes)       +$08, +$0A  hit points, and the most
+//   +$01  low 5 bits: class, its name at $C3:2EE0, 12 letters each
+//   +$39  who it is: name at $C3:1608, 12 letters each. The first four are the player's to change
+//         and are read from RAM: from $7E:09B4, 6 letters each, or $7E:FCD0, 8, in the Spanish one
 //   +$40  element, one bit: 1 fire, 2 water, 4 thunder, 8 wind, 16 light, 32 dark
 // The game's own sums ($C2:D241-D287): the opposite element does x1.5 (x2 a weapon), the same
 // one half.
 //
 // $E3:0000 is the table the enemies come from, 50 bytes each; $C3:0808 their names, 8 letters.
 // $7E:E200 holds the mantras written, 32 bytes each: 6 letters, +$06 element (only those that
-// do harm have one), +$10 power, +$16 cost, +$19 bit 0: on everyone.
+// do harm have one), +$10 power, +$16 cost, +$18 what it does, +$19 bit 0: on everyone.
+// $DC:BE97 turns what it does into a sentence, whose place in bank $F0 is in $C0:72F4.
+//
+// $7E:092F goes up as time passes; $E2:E700 turns it into the days the menu tells.
 #include <algorithm>
 #include <cstdint>
 #include <string>
@@ -25,7 +32,7 @@ using namespace SuperFamicom;
 
 namespace {
 
-constexpr int kEnemies = 8, kKinds = 215, kMantras = 32;
+constexpr int kEnemies = 8, kKinds = 215, kMantras = 32, kPeople = 17;
 
 uint8 rom(uint address) { return bus.read(address, 0); }
 
@@ -66,11 +73,67 @@ std::string text(Read read, int size) {
   return out;
 }
 
-std::string thing(int id) { return text([id](int n) { return rom(0xc34000 + id * 13 + n); }, 13); }
+// The original's letters, one after another from $2A.
+template <typename Read>
+std::string kana(Read read, int size) {
+  static const std::string kLetters =
+      "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん"
+      "がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽぁぃぅぇぉっゃゅょー"
+      "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン"
+      "ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポァィゥェォッャュョヴ";
+  std::string out;
+  for (int i = 0; i < size; ++i) {
+    const int c = read(i);
+    if (!c) break;
+    if (c >= 0xe6) out += (char)('A' + c - 0xe6);
+    else if (c >= 0x2a && (c - 0x2a) * 3 < (int)kLetters.size()) out += kLetters.substr((c - 0x2a) * 3, 3);
+    else if (c >= 0x20 && c <= 0x29) out += (char)('0' + c - 0x20);
+    else return "";
+  }
+  return out;
+}
 
-// What the game says of a thing. Its sentences have other marks than the names.
-std::string about(int id) {
-  const uint at = 0xf00000 | rom(0xc0398b + id * 2) | rom(0xc0398c + id * 2) << 8;
+enum class Letters { kUnknown, kLatin, kKana };
+
+template <typename Read>
+std::string name(Letters letters, Read read, int size) {
+  if (letters == Letters::kLatin) return text(read, size);
+  return letters == Letters::kKana ? kana(read, size) : "";
+}
+
+// Told by a name that is known: Randigel, the fifth enemy.
+Letters lettersOfNames() {
+  const int c = rom(0xc30808 + 4 * 8);
+  return c == 0xe6 + 'R' - 'A' ? Letters::kLatin : c == 0xa1 ? Letters::kKana : Letters::kUnknown;
+}
+
+// Aspirade, the first thing.
+Letters lettersOfThings() {
+  if (rom(0xc3400d) == 0xe6 && rom(0xc3400e) == 0xde) return Letters::kLatin;
+  return rom(0xc30008) == 0x7b && rom(0xc30009) == 0x87 ? Letters::kKana : Letters::kUnknown;
+}
+
+std::string thing(Letters letters, int id) {
+  const bool latin = letters == Letters::kLatin;
+  const int size = latin ? 13 : 8;
+  const uint at = (latin ? 0xc34000 : 0xc30000) + id * size;
+  return name(letters, [at](int n) { return rom(at + n); }, size);
+}
+
+std::string person(Letters letters, const uint8* w, int who) {
+  if (who >= kPeople) return "";
+  // The game's own code tells where the names given by the player are, and how long.
+  if (who < 4 && rom(0xc02680) == 0x69 && rom(0xc02685) == 0xa9) {
+    const int size = rom(0xc02686) + 1;
+    const uint8* given = w + (rom(0xc02681) | rom(0xc02682) << 8) + who * size;
+    if (size <= 8 && given[0]) return name(letters, [given](int n) { return given[n]; }, size);
+  }
+  return name(letters, [who](int n) { return rom(0xc31608 + who * 12 + n); }, 12);
+}
+
+// A sentence of the translations, told by its place in a list. They have other marks than names.
+std::string sentence(uint list, int id) {
+  const uint at = 0xf00000 | rom(list + id * 2) | rom(list + 1 + id * 2) << 8;
   std::string out;
   for (int i = 0; i < 160; ++i) {
     const int c = rom(at + i);
@@ -94,6 +157,10 @@ std::string about(int id) {
   return "";  // not a sentence
 }
 
+std::string about(Letters letters, int id) {
+  return letters == Letters::kLatin ? sentence(0xc0398b, id) : "";
+}
+
 // Kind of an enemy, by what is copied as is from the table; -1 when it is not one.
 int kindOf(const uint8* e) {
   if (!(e[0] & 0x80)) return -1;
@@ -113,7 +180,9 @@ int kindOf(const uint8* e) {
 //   "x"                                       this version's names cannot be read
 //   "o", number, how many, name, description  a thing carried
 //   "q", character, place, name, description  a thing worn (place 0 to 4, as above)
-//   "m", number, name, element, power, cost, on everyone (0 or 1)   a mantra written
+//   "d", days                                 those the menu says have passed
+//   "c", character, name, class               one of the party
+//   "m", number, name, element, power, cost, on everyone (0 or 1), what it does   a mantra written
 //   "e", name, level, hit points, the most, element                 an enemy: only in battle
 extern "C" void dsnes_rudra_battle(std::string& out) {
   out.clear();
@@ -122,43 +191,51 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
   bool party = false;
   for (int i = 0; i < 4; ++i) party |= (w[0xc00 + i * 0x80] & 0x80) != 0;
   if (!party) return;
-  if (rom(0xc3400d) == 0xe6 && rom(0xc3400e) == 0xde) {  // "Aspirade", the first one
-    for (int id = 1; id < 256; ++id) {
-      const int count = w[0x800 + id];
-      if (!count || count > 99) continue;
-      out += 'o';
-      field(id);
-      field(count);
-      out += '\t' + thing(id) + '\t' + about(id) + '\n';
-    }
-    for (int i = 0; i < 4; ++i) {
-      const uint8* c = w + 0xc00 + i * 0x80;
-      if (!(c[0] & 0x80)) continue;
-      for (int place = 0; place < 5; ++place) {
-        const int id = c[0x16 + place];
-        if (!id) continue;
-        out += 'q';
-        field(i);
-        field(place);
-        out += '\t' + thing(id) + '\t' + about(id) + '\n';
-      }
-    }
-  } else {
-    out += "x\n";
+  const Letters names = lettersOfNames(), things = lettersOfThings();
+  out += 'd';
+  field(rom(0xe2e700 + w[0x92f]));
+  out += '\n';
+  if (things == Letters::kUnknown) out += "x\n";
+  for (int id = 1; id < 256 && things != Letters::kUnknown; ++id) {
+    const int count = w[0x800 + id];
+    if (!count || count > 99) continue;
+    out += 'o';
+    field(id);
+    field(count);
+    out += '\t' + thing(things, id) + '\t' + about(things, id) + '\n';
   }
-  // The names of enemies are kana in the original: told by one whose name is known.
-  const bool latin = rom(0xc30808 + 4 * 8) == 0xe6 + 'R' - 'A';
+  for (int i = 0; i < 4; ++i) {
+    const uint8* c = w + 0xc00 + i * 0x80;
+    if (!(c[0] & 0x80)) continue;
+    const int kind = c[1] & 0x1f;
+    out += 'c';
+    field(i);
+    out += '\t' + person(names, w, c[0x39]) + '\t';
+    if (kind < kPeople) out += name(names, [kind](int n) { return rom(0xc32ee0 + kind * 12 + n); }, 12);
+    out += '\n';
+    for (int place = 0; place < 5 && things != Letters::kUnknown; ++place) {
+      const int id = c[0x16 + place];
+      if (!id) continue;
+      out += 'q';
+      field(i);
+      field(place);
+      out += '\t' + thing(things, id) + '\t' + about(things, id) + '\n';
+    }
+  }
   for (int i = 0; i < kMantras; ++i) {
     const uint8* m = w + 0xe200 + i * 32;
     if (!m[0]) continue;
     out += 'm';
     field(i + 1);
     out += '\t';
-    if (latin) out += text([m](int n) { return m[n]; }, 6);
+    out += name(names, [m](int n) { return m[n]; }, 6);
     field(m[6]);
     field(m[0x10]);
     field(m[0x16]);
     field(m[0x19] & 1);
+    const int does = rom(0xdcbe97 + m[0x18]);
+    out += '\t';
+    if (things == Letters::kLatin && does) out += sentence(0xc072f4, does);
     out += '\n';
   }
   for (int i = 0; i < kEnemies; ++i) {
@@ -167,7 +244,7 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
     const int hp = e[8] | e[9] << 8, most = e[10] | e[11] << 8;
     if (kind < 0 || !most || hp > most) continue;
     out += "e\t";
-    if (latin) out += text([&](int n) { return rom(0xc30808 + kind * 8 + n); }, 8);
+    out += name(names, [kind](int n) { return rom(0xc30808 + kind * 8 + n); }, 8);
     field(e[5]);
     field(hp);
     field(most);
