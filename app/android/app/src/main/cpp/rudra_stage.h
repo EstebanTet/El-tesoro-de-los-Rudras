@@ -54,8 +54,8 @@ class Stage {
 
   explicit Stage(Host host) : host_(std::move(host)) {}
 
-  // Files kept between runs: <prefix>.room, and <pictures>.title, <pictures>.side and
-  // <pictures>.logo, for the app's first page. Empty = nothing is kept.
+  // Files kept between runs: <prefix>.room, <prefix>.part, <pictures>.title, <pictures>.side
+  // and <pictures>.logo, for the app's first page. Empty = nothing is kept.
   void setCache(std::string prefix, std::string pictures) {
     prefix_ = std::move(prefix);
     pictures_ = std::move(pictures);
@@ -220,9 +220,18 @@ class Stage {
   bool introduction(int frames, const std::function<void(int)>& progress) {
     Picture moon, tower, shot;
     int up = -1;
-    powerOn();
-    for (int f = 0; f < frames; ++f) {
-      if (!host_.keepGoing()) return false;
+    int first = 0;
+    if (!resume(first, up, moon) || first >= frames) {
+      first = 0;
+      up = -1;
+      moon = {};
+      powerOn();
+    }
+    for (int f = first; f < frames; ++f) {
+      if (!host_.keepGoing()) {
+        pause(f, up, moon);
+        return false;
+      }
       if (f % 20 == 0) progress(done(f));
       if (!side_.empty()) {
         host_.run(0);
@@ -244,6 +253,38 @@ class Stage {
       }
     }
     before_ += frames;
+    if (!prefix_.empty()) std::remove((prefix_ + ".part").c_str());
+    return true;
+  }
+
+  // <prefix>.part: an introduction left half way ("Play" was pressed), to go on from there the
+  // next time: frame, frame of the moon, size of its picture, the picture and the console.
+  void pause(int frame, int up, const Picture& moon) {
+    Bytes state;
+    if (frame <= 0 || !host_.save(state)) return;
+    const uint32_t head[4] = {(uint32_t)frame, (uint32_t)up, moon.width, moon.height};
+    const auto* h = reinterpret_cast<const uint8_t*>(head);
+    const auto* p = reinterpret_cast<const uint8_t*>(moon.rgba.data());
+    Bytes file(h, h + sizeof head);
+    file.insert(file.end(), p, p + (size_t)moon.width * moon.height * 4);
+    file.insert(file.end(), state.begin(), state.end());
+    write(prefix_ + ".part", file);
+  }
+
+  bool resume(int& frame, int& up, Picture& moon) {
+    Bytes file;
+    uint32_t head[4];
+    if (!read(prefix_ + ".part", file) || file.size() < sizeof head) return false;
+    std::copy_n(file.begin(), sizeof head, reinterpret_cast<uint8_t*>(head));
+    if (head[2] > 4096 || head[3] > 4096) return false;
+    const size_t size = (size_t)head[2] * head[3] * 4, at = sizeof head + size;
+    if (file.size() <= at || !host_.load(Bytes(file.begin() + (std::ptrdiff_t)at, file.end()))) return false;
+    frame = (int)head[0];
+    up = (int)head[1];
+    moon.width = head[2];
+    moon.height = head[3];
+    moon.rgba.resize(size / 4);
+    std::copy_n(file.begin() + sizeof head, size, reinterpret_cast<uint8_t*>(moon.rgba.data()));
     return true;
   }
 

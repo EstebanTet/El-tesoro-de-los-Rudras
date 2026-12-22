@@ -1139,7 +1139,8 @@ unsigned widen(std::vector<uint32_t>& picture, unsigned width, unsigned height, 
     right.resize((size_t)strip * height);
     map = height == 224 && dsnes_wide_map(side, left.data(), right.data());
   }
-  const bool art = side == rudra::kSideW && g_stage && !g_stage->side().empty();
+  static const std::vector<uint32_t> night = rudra::nightSide();
+  const std::vector<uint32_t>& art = g_stage && !g_stage->side().empty() ? g_stage->side() : night;
   middle.swap(picture);
   picture.assign((size_t)total * height, 0xff000000u);
   for (unsigned y = 0; y < height; ++y) {
@@ -1147,8 +1148,7 @@ unsigned widen(std::vector<uint32_t>& picture, unsigned width, unsigned height, 
     std::copy_n(middle.data() + (size_t)y * width, width, row + pad);
     if (!map) {
       for (unsigned x = 0; light && x < pad; ++x) {
-        row[x] = row[total - 1 - x] = art ? rudra::sidePoint(g_stage->side(), x / scale, y, height, light)
-                                          : rudra::sideFrame(x / scale, y, side, height, light);
+        row[x] = row[total - 1 - x] = rudra::sidePoint(art, std::min<int>(x / scale, rudra::kSideW - 1), y, height, light);
       }
       continue;
     }
