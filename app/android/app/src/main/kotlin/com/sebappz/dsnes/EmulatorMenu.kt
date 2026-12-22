@@ -28,7 +28,7 @@ class EmulatorMenu(
     private val onAction: (Action) -> Unit,
 ) : FrameLayout(context) {
 
-    enum class Action { RESUME, SAVE, LOAD, SPEED, OPTIONS, LANGUAGE, RESET, EXIT, QUIT }
+    enum class Action { RESUME, SAVE, LOAD, SPEED, OPTIONS, GUIDE, LANGUAGE, RESET, EXIT, QUIT }
 
     companion object {
         private const val TEXT = GameStyle.TEXT
@@ -84,6 +84,7 @@ class EmulatorMenu(
             Action.LOAD to t("emu_menu_load", "Load state"),
             Action.SPEED to "",  // written by refresh
             Action.OPTIONS to t("emu_menu_options", "Options"),
+            Action.GUIDE to t("emu_menu_guide", "See the guide\n(in English, opens in the browser)"),
             Action.LANGUAGE to t("emu_menu_language", "Language"),
             Action.RESET to t("emu_menu_reset", "Restart game"),
             Action.EXIT to t("emu_menu_exit", "Back to start"),

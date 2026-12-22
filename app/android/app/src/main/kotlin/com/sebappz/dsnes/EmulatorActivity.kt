@@ -75,6 +75,8 @@ class EmulatorActivity : Activity() {
         /** Volume in percent while fast-forwarding (Settings → Emulator):
          *  100 normal, 30 low, 0 silent. */
         const val EXTRA_FF_VOLUME = "fastForwardVolume"
+        /** A walkthrough on the web; empty: the menu does not offer any. */
+        const val GUIDE_URL = ""
         const val NOTICE_MS = 2500L
 
         /** States: the player's slots, then those saved by themselves and the one of leaving. */
@@ -402,14 +404,16 @@ class EmulatorActivity : Activity() {
             Comforts.Kind.entries.map { MenuListPage.Item(text(it.key, it.fallback), comforts[it]) } +
                 MenuListPage.Item(text("emu_plain_swap", "Turn off the animation when the screens change"), PictureMode(this).plainSwap) +
                 MenuListPage.Item("${text("emu_button_opacity", "Opacity of the ≡ button")}: ${PictureMode(this).buttonOpacity} %") +
-                MenuListPage.Item("${text("emu_disk_opacity", "Opacity of the disk button")}: ${PictureMode(this).diskOpacity} %")
+                MenuListPage.Item("${text("emu_disk_opacity", "Opacity of the disk button")}: ${PictureMode(this).diskOpacity} %") +
+                MenuListPage.Item(text("emu_float", "Small window when going to another app"), PictureMode(this).floats)
         },
     ) { i ->
         when (val kind = Comforts.Kind.entries.getOrNull(i)) {
             null -> when (i - Comforts.Kind.entries.size) {
                 0 -> PictureMode(this).run { plainSwap = !plainSwap }
                 1 -> nextButtonOpacity()
-                else -> nextDiskOpacity()
+                2 -> nextDiskOpacity()
+                else -> PictureMode(this).run { floats = !floats }
             }
             else -> setComfort(kind, !comforts[kind])
         }
@@ -729,7 +733,7 @@ class EmulatorActivity : Activity() {
 
             /** Tops and bottoms of the picture and of the panel. */
             private fun areas(w: Int, h: Int): PortraitLayout {
-                val l = if (portrait) portraitLayout(w, h, this) else PortraitLayout(0, h, 0, h)
+                val l = if (portrait && !floating) portraitLayout(w, h, this) else PortraitLayout(0, h, 0, h)
                 return if (raised) l.copy(panelTop = 0, panelBottom = h) else l
             }
 
@@ -781,6 +785,7 @@ class EmulatorActivity : Activity() {
             this,
             texts,
             hidden = buildSet {
+                if (GUIDE_URL.isEmpty()) add(EmulatorMenu.Action.GUIDE)
                 if (languages < 2) add(EmulatorMenu.Action.LANGUAGE)
             },
             speedLabel = { "X$fixedSpeed" },
@@ -989,13 +994,63 @@ class EmulatorActivity : Activity() {
     }
 
     override fun onPause() {
-        nativePause(true)
+        if (!isInPictureInPictureMode) nativePause(true)
         super.onPause()
     }
 
+    // ---- the small window over other apps ----
+
+    private var floating = false
+
+    /** The player goes to another app: the game stays in sight, and goes on. */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (!PictureMode(this).floats || leaving || isFinishing || start != null || stopped || dealing || raised) return
+        if (!packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)) return
+        val seen = android.graphics.Rect().also { picture.surface.getGlobalVisibleRect(it) }
+        val shape = android.app.PictureInPictureParams.Builder()
+            .setAspectRatio(android.util.Rational(4 * frameBaseW, 3 * 256))
+            .setSourceRectHint(seen)
+            .build()
+        try {
+            enterPictureInPictureMode(shape)
+        } catch (e: IllegalStateException) {
+            android.util.Log.w("Rudras", "no small window", e)
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(isIn: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isIn, newConfig)
+        floating = isIn
+        picture.floating = isIn
+        if (isIn) for (v in listOf(hint, notice)) v.visibility = View.GONE
+        if (portrait && inlinePanel) CardDeal.show(panelBox, !isIn)
+        root?.requestLayout()
+    }
+
+    /** The screen was off with the game in the small window. */
+    override fun onStart() {
+        super.onStart()
+        if (floating && !stopped) nativePause(false)
+    }
+
+    private fun openGuide() {
+        goOn()  // it stays in the small window
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(GUIDE_URL)))
+        } catch (_: android.content.ActivityNotFoundException) {
+            tell(text("emu_guide_failed", "There is no browser to open it"))
+        }
+    }
+
+    /** The player has said what to do with the game. */
+    private var leaving = false
+
     /** Android may close the app from here on without saying so. */
     override fun onStop() {
-        if (!isFinishing && start == null) keepPlace()
+        nativePause(true)
+        // At once: closing the small window ends the game right after this.
+        if (!leaving && start == null && !stateBusy) nativeSaveState(stateFile(EXIT_SLOT).absolutePath)
         super.onStop()
     }
 
@@ -1212,6 +1267,7 @@ class EmulatorActivity : Activity() {
      */
     private fun leaveGame(place: String = MainActivity.TO_LIBRARY) {
         if (isFinishing) return
+        leaving = true
         MainActivity.leftGame(place)
         if (isTaskRoot) {
             val library = getSystemService(android.app.ActivityManager::class.java).appTasks
@@ -1230,6 +1286,7 @@ class EmulatorActivity : Activity() {
      * another task than the game (see LibraryBridge.playInternal).
      */
     private fun quitApp() {
+        leaving = true
         BottomScreenController.hideAll(this)
         val tasks = getSystemService(android.app.ActivityManager::class.java).appTasks
         finishAndRemoveTask()
@@ -1247,6 +1304,7 @@ class EmulatorActivity : Activity() {
                 menu.refresh()
             }
             EmulatorMenu.Action.OPTIONS -> openOptions()
+            EmulatorMenu.Action.GUIDE -> openGuide()
             EmulatorMenu.Action.LANGUAGE -> openLanguages()
             EmulatorMenu.Action.RESET -> {
                 if (stateBusy) return

@@ -52,7 +52,15 @@ class GamePicture(
             showButtons()
         }
 
+    /** In a small window over other apps nothing can be touched. */
+    var floating = false
+        set(value) {
+            field = value
+            showButtons()
+        }
+
     private fun showButtons() {
+        val begun = begun && !floating
         button.visibility = if (begun && fingers && place == ON_MAP) VISIBLE else GONE
         back.visibility = if (begun && fingers && place == WITH_CURSOR) VISIBLE else GONE
         disk.visibility = if (begun && diskOpacity > 0) VISIBLE else GONE

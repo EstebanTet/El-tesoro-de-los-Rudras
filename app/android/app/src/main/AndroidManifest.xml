@@ -42,6 +42,8 @@
             android:name=".EmulatorActivity"
             android:exported="false"
             android:taskAffinity="com.sebappz.dsnes.emulator"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|keyboardHidden|keyboard|navigation|screenSize|smallestScreenSize|screenLayout|density|uiMode"/>

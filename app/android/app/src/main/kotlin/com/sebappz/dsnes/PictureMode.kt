@@ -43,6 +43,11 @@ class PictureMode(context: Context) {
         get() = prefs.getInt(DISK, 35)
         set(percent) = prefs.edit().putInt(DISK, percent).apply()
 
+    /** On going to another app, the game stays in a small window. */
+    var floats: Boolean
+        get() = prefs.getBoolean(FLOATS, true)
+        set(on) = prefs.edit().putBoolean(FLOATS, on).apply()
+
     /** The two screens change places at once, without the cards. */
     var plainSwap: Boolean
         get() = prefs.getBoolean(PLAIN_SWAP, false)
@@ -50,6 +55,7 @@ class PictureMode(context: Context) {
 
     companion object {
         val OPACITIES = listOf(10, 20, 35, 50, 75, 100)
+        private const val FLOATS = "floats"
         private const val DISK = "diskOpacity"
         private const val PLAIN_SWAP = "plainSwap"
         private const val BUTTON = "buttonOpacity"
