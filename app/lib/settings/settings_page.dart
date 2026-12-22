@@ -536,10 +536,11 @@ class _Appearance extends GetView<SettingsController> {
             Icons.translate_rounded,
             'language'.tr,
             DropdownButton<String>(
-              value: config.localeTag,
+              value: config.followGame ? SettingsController.likeTheGame : config.localeTag,
               underline: const SizedBox.shrink(),
               onChanged: (v) => v == null ? null : controller.setLocale(v),
               items: [
+                DropdownMenuItem(value: SettingsController.likeTheGame, child: Text('language_game'.tr)),
                 for (final l in AppLocales.supported)
                   DropdownMenuItem(
                     value: AppLocales.tagOf(l),

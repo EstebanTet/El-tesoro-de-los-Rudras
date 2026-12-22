@@ -5,8 +5,10 @@ package com.sebappz.dsnes
  * the translations are the player's own patch files, applied on the device.
  */
 object RudraRom {
-    enum class Language(val code: String, val label: String) {
-        ES("es", "Español"), JA("ja", "日本語"),
+    enum class Language(val code: String, val label: String, /** Where its authors give the patch. */ val page: String?) {
+        ES("es", "Español", "https://www.romhacking.net/translations/2207/"),
+        EN("en", "English", "https://aeongenesis.net/projects/rnh"),
+        JA("ja", "日本語", null),
     }
 
     /** Unheadered Japanese dump. */
@@ -16,10 +18,12 @@ object RudraRom {
     const val CRC_ES = 0xA097D8B5L
 
     private const val HEADER = 0xFFC0
+    private const val CLASSES = 0x32EE0
+    private const val LETTER_C = 0xE8.toByte()
     private const val TITLE_LENGTH = 21
     private const val TITLE_JA = "RUDORA NO HIHOU"
 
-    /** Title of Aeon Genesis's English translation, kept by the Spanish one made from it. */
+    /** Title of Aeon Genesis's English translation (then "V2.0" or "V2.1"), kept by the Spanish one made from it. */
     private const val TITLE_AGTP = "RUDRA AGTP"
     private const val COPIER_HEADER = 512
 
@@ -49,8 +53,24 @@ object RudraRom {
     fun languageOf(rom: ByteArray): Language? = when {
         RomPatch.crc32(rom) == CRC_ES -> Language.ES
         RomPatch.crc32(rom) == CRC_JA -> Language.JA
-        title(rom).startsWith(TITLE_AGTP) -> Language.ES  // another version of the translation
-        else -> null
+        !title(rom).startsWith(TITLE_AGTP) || rom.size < CLASSES + 1 -> null
+        // The first class: Cazador or Hunter.
+        else -> if (rom[CLASSES] == LETTER_C) Language.ES else Language.EN
+    }
+
+    /** What [patch] makes of [base]. Some were made for a ROM with a copier header. */
+    private fun translated(base: ByteArray, patch: ByteArray): Pair<Language, ByteArray>? {
+        for (header in intArrayOf(0, COPIER_HEADER)) {
+            val out = try {
+                RomPatch.apply(ByteArray(header) + base, patch)
+            } catch (_: IllegalArgumentException) {
+                continue
+            }
+            if (out.size <= header) continue
+            val rom = out.copyOfRange(header, out.size)
+            languageOf(rom)?.takeIf { it != Language.JA }?.let { return it to rom }
+        }
+        return null
     }
 
     /** Every version that [patches] give on the Japanese [rom], itself included. */
@@ -58,20 +78,16 @@ object RudraRom {
         val base = withoutCopierHeader(rom)
         val found = sortedMapOf(Language.JA to base)
         for (patch in patches) {
-            val out = try {
-                RomPatch.apply(base, patch)
-            } catch (_: IllegalArgumentException) {
-                continue
-            }
-            val language = languageOf(out) ?: continue
-            if (language !in found || RomPatch.crc32(out) == CRC_ES) found[language] = out
+            val (language, out) = translated(base, patch) ?: continue
+            val other = found[language]
+            if (other == null || RomPatch.crc32(out) == CRC_ES || language == Language.EN && title(out) > title(other)) found[language] = out
         }
         return found
     }
 
-    /** The one to start: the last choice, else Spanish. */
-    fun choose(available: Set<Language>, saved: String?): Language =
-        sequenceOf(saved, Language.ES.code)
+    /** The one to start: the last choice, else the language of the [device], else a translation. */
+    fun choose(available: Set<Language>, saved: String?, device: String? = null): Language =
+        sequenceOf(saved, device, Language.ES.code, Language.EN.code)
             .mapNotNull { code -> available.firstOrNull { it.code == code } }
             .firstOrNull() ?: Language.JA
 

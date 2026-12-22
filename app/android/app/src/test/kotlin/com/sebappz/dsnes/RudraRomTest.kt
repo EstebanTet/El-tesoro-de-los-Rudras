@@ -51,8 +51,54 @@ class RudraRomTest {
         assertTrue(RudraRom.isRudra(ByteArray(512) + titled("RUDRA AGTP V2.0")))
         assertFalse(RudraRom.isRudra(titled("SUPER METROID")))
         assertFalse(RudraRom.isRudra(ByteArray(10)))
-        assertEquals(RudraRom.Language.ES, RudraRom.languageOf(titled("RUDRA AGTP V2.0")))
         assertNull(RudraRom.languageOf(titled("OTHER")))
+    }
+
+    /** With the first letter of the first class: C of Cazador or H of Hunter. */
+    private fun translation(title: String, letter: Int) =
+        titled(title).copyOf(0x40000).also { it[0x32EE0] = letter.toByte() }
+
+    @Test
+    fun tellsTheTranslationsApart() {
+        assertEquals(RudraRom.Language.ES, RudraRom.languageOf(translation("RUDRA AGTP V2.0", 0xE8)))
+        assertEquals(RudraRom.Language.EN, RudraRom.languageOf(translation("RUDRA AGTP V2.1", 0xED)))
+    }
+
+    @Test
+    fun takesPatchesMadeForARomWithACopierHeader() {
+        val base = titled("RUDORA NO HIHOU").copyOf(0x40000)
+        fun patch(header: Int, version: Char): ByteArray {
+            val title = "RUDRA AGTP V2.$version".toByteArray()
+            val at = 0xFFC0 + header
+            val h = 0x32EE0 + header
+            return "PATCH".toByteArray() + bytes(at shr 16, at shr 8, at, 0, title.size) + title +
+                bytes(h shr 16, h shr 8, h, 0, 1, 0xED) + "EOF".toByteArray()
+        }
+        for (header in listOf(0, 512)) {
+            val made = RudraRom.versions(base, listOf(patch(header, '0')))
+            assertEquals(setOf(RudraRom.Language.EN, RudraRom.Language.JA), made.keys)
+            assertEquals(base.size, made.getValue(RudraRom.Language.EN).size)
+        }
+        // The newest wins, whatever the order.
+        val both = listOf(patch(0, '1'), patch(512, '0'))
+        for (order in listOf(both, both.reversed())) {
+            val en = RudraRom.versions(base, order).getValue(RudraRom.Language.EN)
+            assertEquals('1'.code.toByte(), en[0xFFC0 + 14])
+        }
+    }
+
+    @Test
+    fun findsPatchesInsideAZip() {
+        val out = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(out).use { z ->
+            for (name in listOf("readme.txt", "x/rudra.ips", "other.ips")) {
+                z.putNextEntry(java.util.zip.ZipEntry(name))
+                z.write(name.toByteArray())
+                z.closeEntry()
+            }
+        }
+        val found = RudraVersions.patchesInZip(out.toByteArray().inputStream())
+        assertEquals(listOf("rudra.ips" to "x/rudra.ips"), found.map { it.first to String(it.second) })
     }
 
     @Test
@@ -60,7 +106,11 @@ class RudraRomTest {
         val all = RudraRom.Language.entries.toSet()
         assertEquals(RudraRom.Language.JA, RudraRom.choose(all, "ja"))
         assertEquals(RudraRom.Language.ES, RudraRom.choose(all, null))
-        assertEquals(RudraRom.Language.ES, RudraRom.choose(all, "en"))  // a choice of earlier versions
+        assertEquals(RudraRom.Language.EN, RudraRom.choose(all, "en"))
+        assertEquals(RudraRom.Language.EN, RudraRom.choose(all, null, "en"))
+        assertEquals(RudraRom.Language.ES, RudraRom.choose(all, "es", "en"))
+        assertEquals(RudraRom.Language.ES, RudraRom.choose(all, null, "fr"))
+        assertEquals(RudraRom.Language.EN, RudraRom.choose(all - RudraRom.Language.ES, null, "fr"))
         assertEquals(RudraRom.Language.JA, RudraRom.choose(setOf(RudraRom.Language.JA), "es"))
     }
 

@@ -1,6 +1,8 @@
 import 'package:dsnes/core/display_bridge.dart';
 import 'package:dsnes/core/settings_service.dart';
 import 'package:dsnes/i18n/app_translations.dart';
+import 'package:dsnes/i18n/en_us.dart';
+import 'package:dsnes/i18n/es_es.dart';
 import 'package:dsnes/library/game_entry.dart';
 import 'package:dsnes/library/home_page.dart';
 import 'package:dsnes/library/library_controller.dart';
@@ -88,6 +90,19 @@ void main() {
   testWidgets('says so when the folder can no longer be read', (tester) async {
     expect(await open(tester), isEmpty);
     expect(find.text('library_scan_failed'.tr), findsOneWidget);
+  });
+
+  testWidgets('the first page asks for the language, and the menus follow it', (tester) async {
+    await open(tester, folder: false);
+    expect(find.text('日本語'), findsOneWidget);
+    for (final (name, texts) in [('Español', esES), ('English', enUS)]) {
+      await tester.tap(find.text(name));
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(find.text(texts['settings']!), findsOneWidget);
+    }
   });
 
   testWidgets('leaving the game shows the first page and does not start it again', (tester) async {

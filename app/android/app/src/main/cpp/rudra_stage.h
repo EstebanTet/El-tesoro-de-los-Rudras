@@ -27,6 +27,7 @@ struct Host {
   std::function<void()> reset;
   std::function<void(uint32_t buttons)> run;  // one frame, no sound, no picture on screen
   std::function<uint8_t*()> wram;
+  std::function<bool()> spanish;  // whether it is the Spanish translation
   std::function<Bytes()> readSram;
   std::function<void(const Bytes&)> writeSram;
   std::function<bool(std::vector<uint32_t>&, unsigned&, unsigned&)> picture;  // of the last run
@@ -192,13 +193,25 @@ class Stage {
     return true;
   }
 
-  // The title in Spanish, when it is the translation's, and the logo alone for the first page.
+  // The title in Spanish, when it is that translation's, and the logo of each language alone for
+  // the first page: what there is above "(c) 1996".
   bool translate() {
-    if (!spanishTitle(picture_.rgba, picture_.width, picture_.height)) return true;
-    const unsigned kFrom = 40 + logoTop(picture_.height), kUntil = kFrom + 116;
-    Bytes file{(uint8_t)picture_.width, (uint8_t)(picture_.width >> 8), 116, 0};
+    if (host_.spanish()) spanishTitle(picture_.rgba, picture_.width, picture_.height);
+    const unsigned end = std::min(picture_.height, 184 + logoTop(picture_.height));
+    unsigned from = end, until = 0;
+    for (unsigned y = 0; y < end; ++y) for (unsigned x = 0; x < picture_.width; ++x) {
+      const uint32_t c = picture_.rgba[(size_t)y * picture_.width + x];
+      if (std::max({c & 0xff, c >> 8 & 0xff, c >> 16 & 0xff}) < 40) continue;
+      from = std::min(from, y);
+      until = y + 1;
+    }
+    if (from >= until) return true;
+    from = from > 2 ? from - 2 : 0;
+    until = std::min(until + 2, picture_.height);
+    const unsigned rows = until - from;
+    Bytes file{(uint8_t)picture_.width, (uint8_t)(picture_.width >> 8), (uint8_t)rows, (uint8_t)(rows >> 8)};
     const auto* p = reinterpret_cast<const uint8_t*>(picture_.rgba.data());
-    file.insert(file.end(), p + (size_t)kFrom * picture_.width * 4, p + (size_t)kUntil * picture_.width * 4);
+    file.insert(file.end(), p + (size_t)from * picture_.width * 4, p + (size_t)until * picture_.width * 4);
     write(pictures_ + ".logo", file);
     return true;
   }

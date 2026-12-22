@@ -41,7 +41,9 @@ inline std::string letter(int c) {
     case 0x1a: return ",";
     case 0x1b: return "?";
     case 0x1c: return "!";
+    case 0x35: return "'";
     case 0x36: return ":";
+    case 0x38: return "-";
     case 0x39: case 0x3a: return "\"";
   }
   return "";

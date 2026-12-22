@@ -193,6 +193,7 @@ std::string g_battle;
 
 extern "C" bool dsnes_rudra_fighting();
 extern "C" int dsnes_rudra_members();
+extern "C" bool dsnes_rudra_spanish();
 extern "C" int dsnes_place_shown();
 extern "C" void dsnes_place_name(int k, std::string& out);
 
@@ -223,7 +224,7 @@ int g_placeSeen = 0, g_placeFor = 0;      // emulation thread only
 
 // The hand blinks in battle, and windows take a moment to open: only what stays counts.
 void watchPlace(const rudra::TouchView& v) {
-  const int now = v.cursor ? 2 : v.map ? 1 : 0;
+  const int now = v.cursor ? 2 : v.map && v.free ? 1 : 0;
   if (now != g_placeSeen) g_placeSeen = now, g_placeFor = 0;
   if (++g_placeFor >= (now ? 3 : 24)) g_place = now;
 }
@@ -530,6 +531,7 @@ void makeStage() {
     g_skipOutput = false;
   };
   host.wram = [] { return dsnes_wram_mut(); };
+  host.spanish = [] { return dsnes_rudra_spanish(); };
   host.readSram = [] {
     const unsigned char* p = dsnes_cart_ram();
     return p ? rudra::Bytes(p, p + dsnes_cart_ram_size()) : rudra::Bytes();
@@ -1174,7 +1176,7 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
                picture.data() + (size_t)y * width, width);
   }
   const bool playing = dsnes_rudra_party(), layered = g_pixelFormat == RETRO_PIXEL_FORMAT_XRGB8888;
-  if (!playing) rudra::spanishTitle(picture, width, height);
+  if (!playing && dsnes_rudra_spanish()) rudra::spanishTitle(picture, width, height);
 #ifdef DSNES_SHADERS
   const bool layers = playing && layered && dsnes_shader::wantsLayers();
 #else

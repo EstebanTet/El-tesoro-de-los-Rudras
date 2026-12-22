@@ -7,6 +7,8 @@ class AppConfig {
   const AppConfig({
     this.pollHz = 10,
     this.localeTag = 'en_US',
+    this.followGame = true,
+    this.gameLanguage,
     this.lightTheme = false,
     this.displayMode = DisplayMode.service,
     this.romTreeUri,
@@ -26,6 +28,17 @@ class AppConfig {
 
   /// `languageCode_countryCode`, one of [AppLocales.supported].
   final String localeTag;
+
+  /// Menus in the language the game is played in, when they are translated to it.
+  final bool followGame;
+
+  /// `es`, `en` or `ja`: the one played last; set by the Android side.
+  final String? gameLanguage;
+
+  /// The language of the menus: [localeTag] unless they follow the game.
+  String get menuTag => (followGame ? gameTags[gameLanguage] : null) ?? localeTag;
+
+  static const gameTags = {'es': 'es_ES', 'en': 'en_US'};
 
   /// Light colours instead of the default dark ones (AMOLED).
   final bool lightTheme;
@@ -83,6 +96,8 @@ class AppConfig {
   AppConfig copyWith({
     int? pollHz,
     String? localeTag,
+    bool? followGame,
+    String? gameLanguage,
     bool? lightTheme,
     bool? shaderEnabled,
     String? shaderId,
@@ -99,6 +114,8 @@ class AppConfig {
       AppConfig(
         pollHz: pollHz ?? this.pollHz,
         localeTag: localeTag ?? this.localeTag,
+        followGame: followGame ?? this.followGame,
+        gameLanguage: gameLanguage ?? this.gameLanguage,
         lightTheme: lightTheme ?? this.lightTheme,
         shaderEnabled: shaderEnabled ?? this.shaderEnabled,
         shaderId: clearShaderId ? null : shaderId ?? this.shaderId,
@@ -136,6 +153,8 @@ class AppConfig {
   Map<String, dynamic> toJson() => {
         'pollHz': pollHz,
         'locale': localeTag,
+        'followGame': followGame,
+        'gameLanguage': gameLanguage,
         'lightTheme': lightTheme,
         'shaderEnabled': shaderEnabled,
         'shaderId': shaderId,
@@ -157,6 +176,8 @@ class AppConfig {
       pollHz: ((j['pollHz'] as num?)?.toInt() ?? d.pollHz)
           .clamp(minPollHz, maxPollHz),
       localeTag: j['locale'] as String? ?? d.localeTag,
+      followGame: j['followGame'] as bool? ?? d.followGame,
+      gameLanguage: j['gameLanguage'] as String?,
       lightTheme: j['lightTheme'] as bool? ?? d.lightTheme,
       shaderEnabled: j['shaderEnabled'] as bool? ?? d.shaderEnabled,
       shaderId: j['shaderId'] as String?,

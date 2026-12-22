@@ -62,7 +62,7 @@ class SettingsService extends GetxService {
   }
 
   Future<void> update(AppConfig next) async {
-    final localeChanged = next.localeTag != config.value.localeTag;
+    final localeChanged = next.menuTag != config.value.menuTag;
     final themeChanged = next.lightTheme != config.value.lightTheme;
     final keyChanged = next.raApiKey != config.value.raApiKey;
     final userChanged = next.raUser != config.value.raUser;
@@ -71,7 +71,7 @@ class SettingsService extends GetxService {
     if (userChanged) await secrets.write(SecretStore.raUser, next.raUser);
     await _box.write(_key, next.encodeForStorage());
     if (localeChanged) {
-      await Get.updateLocale(AppLocales.fromTag(next.localeTag));
+      await Get.updateLocale(AppLocales.fromTag(next.menuTag));
     }
     if (themeChanged) applyTheme(next.lightTheme);
     final display = Get.find<DisplayBridge>();

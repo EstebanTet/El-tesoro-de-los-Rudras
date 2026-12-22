@@ -165,7 +165,10 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
   void setPollHz(double hz) =>
       settings.update(config.copyWith(pollHz: hz.round()));
 
-  void setLocale(String tag) => settings.update(config.copyWith(localeTag: tag));
+  /// [tag] of a language, or [likeTheGame].
+  void setLocale(String tag) => settings.update(
+      tag == likeTheGame ? config.copyWith(followGame: true) : config.copyWith(followGame: false, localeTag: tag));
+  static const likeTheGame = 'game';
   void setLightTheme(bool light) => settings.update(config.copyWith(lightTheme: light));
 
 

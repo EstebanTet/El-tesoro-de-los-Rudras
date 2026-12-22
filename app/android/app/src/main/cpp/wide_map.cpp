@@ -349,6 +349,9 @@ extern "C" void dsnes_touch_view(rudra::TouchView* v) {
   const int rules = 0x8400 + u16(s + 0x19), grid = u16(s + 0x17);
   if (rules + 0x200 > 0x10000 || grid + l.w * l.h > 0x6c00) return;
   v->map = true;
+  // The game waits for each frame inside the loop it is in, and its address stays on the stack:
+  // $C1:014A is the one that obeys the player; scenes have theirs, at $C1:0908.
+  v->free = u16(cpu.wram + 0x1fe9) == 0x014a;
   v->scene = dsnes_map_number();
   v->w = l.w;
   v->h = l.h;

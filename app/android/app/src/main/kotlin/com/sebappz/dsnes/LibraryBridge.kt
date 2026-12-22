@@ -45,6 +45,12 @@ class LibraryBridge(private val activity: Activity) {
                 val zip = call.argument<Boolean>("zip") ?: false
                 background(result) { hashRom(Uri.parse(uri), zip) }
             }
+            "gameLanguage" -> result.success(RudraVersions(activity).playing)
+            "chooseLanguage" -> {
+                RudraRom.Language.entries.firstOrNull { it.code == call.argument<String>("code") }
+                    ?.let { RudraVersions(activity).remember(it) }
+                result.success(null)
+            }
             "takeLeftFor" -> result.success(MainActivity.takeLeftFor())
             "playInternal" -> {
                 val uri = call.argument<String>("uri") ?: return result.error("bad_args", null, null)
@@ -59,6 +65,10 @@ class LibraryBridge(private val activity: Activity) {
                     .putExtra(EmulatorActivity.EXTRA_SHADER_BOTTOM, call.argument<Boolean>("shaderBottom") ?: true)
                     .putExtra(EmulatorActivity.EXTRA_TEXTS, android.os.Bundle().apply {
                         call.argument<Map<String, String>>("texts")?.forEach { (k, v) -> putString(k, v) }
+                        // Those of each language of the game, when the menus follow it.
+                        call.argument<Map<String, Map<String, String>>>("textsFor")?.forEach { (language, texts) ->
+                            putBundle(language, android.os.Bundle().apply { texts.forEach { (k, v) -> putString(k, v) } })
+                        }
                     })
                     .putExtra(EmulatorActivity.EXTRA_KEYS, android.os.Bundle().apply {
                         call.argument<Map<String, Int>>("keys")?.forEach { (k, v) -> putInt(k, v) }
@@ -114,6 +124,7 @@ class LibraryBridge(private val activity: Activity) {
             if (!RomFile.isSupportedName(name)) return@walk
             val zip = RomFile.extension(name) == "zip"
             val rom = look(uri, zip)
+            if (zip && rom == null && size in 1..RudraVersions.MAX_PATCH_BYTES) keepZippedPatches(name, uri)
             roms += mapOf(
                 "name" to name,
                 "ext" to RomFile.extension(name),
@@ -151,6 +162,15 @@ class LibraryBridge(private val activity: Activity) {
             activity.contentResolver.openInputStream(uri)?.use { RudraVersions(activity).keepPatch(name, it.readBytes()) }
         } catch (e: Exception) {
             Log.w(TAG, "Could not read patch $name", e)
+        }
+    }
+
+    private fun keepZippedPatches(zip: String, uri: Uri) {
+        try {
+            val found = activity.contentResolver.openInputStream(uri)?.use { RudraVersions.patchesInZip(it) }.orEmpty()
+            found.forEach { (name, bytes) -> RudraVersions(activity).keepPatch("${zip}_$name", bytes) }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read the patches in $zip", e)
         }
     }
 

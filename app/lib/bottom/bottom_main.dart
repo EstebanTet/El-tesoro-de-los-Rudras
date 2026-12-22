@@ -34,11 +34,11 @@ Future<void> runBottomScreen(List<String> args) async {
   channel.setMethodCallHandler((call) async {
     if (call.method == 'config') {
       final next = AppConfig.decode(call.arguments as String?);
-      final localeChanged = next.localeTag != engine.config.value.localeTag;
+      final localeChanged = next.menuTag != engine.config.value.menuTag;
       final themeChanged = next.lightTheme != engine.config.value.lightTheme;
       engine.applyConfig(next);
       if (localeChanged) {
-        await Get.updateLocale(AppLocales.fromTag(next.localeTag));
+        await Get.updateLocale(AppLocales.fromTag(next.menuTag));
       }
       if (themeChanged) applyTheme(next.lightTheme);
     } else if (call.method == 'achievementUnlocked') {
@@ -52,7 +52,7 @@ Future<void> runBottomScreen(List<String> args) async {
     GetMaterialApp(
       debugShowCheckedModeBanner: false,
       translations: AppTranslations(),
-      locale: AppLocales.fromTag(config.localeTag),
+      locale: AppLocales.fromTag(config.menuTag),
       fallbackLocale: AppLocales.fallback,
       supportedLocales: AppLocales.supported,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

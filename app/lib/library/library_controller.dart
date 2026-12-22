@@ -7,6 +7,8 @@ import '../controls/controls_service.dart';
 import '../core/app_config.dart';
 import '../core/display_bridge.dart';
 import '../core/settings_service.dart';
+import '../i18n/app_translations.dart';
+import '../i18n/en_us.dart';
 import 'game_entry.dart';
 import 'library_bridge.dart';
 import 'rom_hash_index.dart';
@@ -47,9 +49,29 @@ class LibraryController extends GetxController {
 
   bool _inSettings = false;
 
+  /// This app's pages speak the language the game was played in.
+  Future<void> _followGame() async {
+    final played = await bridge.gameLanguage();
+    if (played != null && played != config.gameLanguage) await settings.update(config.copyWith(gameLanguage: played));
+  }
+
+  /// The language of the game chosen on the first page, before there is a game or with one.
+  String get gameLanguage => config.gameLanguage ?? (config.menuTag.startsWith('es') ? 'es' : 'en');
+
+  Future<void> chooseLanguage(String code) async {
+    await bridge.chooseLanguage(code);
+    await settings.update(config.copyWith(gameLanguage: code));
+  }
+
+  static Map<String, String> _menuTexts(String tag) {
+    final all = AppTranslations().keys[tag] ?? enUS;
+    return {for (final k in emuMenuKeys) k: all[k]!};
+  }
+
   /// The player left the game for [place]: `settings`, which goes back to the
   /// title screen when closed, or this app's first page.
   Future<void> leftGame(String place) async {
+    await _followGame();
     if (place != 'settings' || _inSettings) return;
     _inSettings = true;
     await Get.toNamed('/settings');
@@ -137,7 +159,7 @@ class LibraryController extends GetxController {
     'emu_savefile_replace', 'emu_savefile_replace_hint', 'emu_savefile_yes',
     'emu_savefile_no',
     'emu_menu_speed', 'emu_menu_cheats', 'emu_cheats_hint',
-    'emu_menu_language', 'emu_language_hint',
+    'emu_lang', 'emu_menu_language', 'emu_language_hint', 'emu_get_patch', 'emu_patch_hint',
     'emu_start_play', 'emu_start_settings', 'emu_start_heading', 'emu_start_waiting',
     'emu_music_note', 'emu_touch_hint', 'emu_button_opacity', 'emu_plain_swap',
     'emu_menu_picture', 'emu_picture_hint', 'emu_picture_none', 'emu_picture_wide', 'emu_picture_square', 'emu_picture_light', 'emu_picture_pixel',
@@ -162,7 +184,11 @@ class LibraryController extends GetxController {
         phoneLayout: layout?.name,
         inlinePanel: single && config.autoShowBottom,
         config: config.encode(),
-        texts: {for (final k in emuMenuKeys) k: k.tr},
+        texts: _menuTexts(config.localeTag),
+        textsFor: {
+          if (config.followGame)
+            for (final e in AppConfig.gameTags.entries) e.key: _menuTexts(e.value),
+        },
         fastForwardVolume: config.fastForwardSound.volume,
         shader: config.shaderEnabled ? config.shaderId : null,
         shaderBottom: config.shaderBottom,

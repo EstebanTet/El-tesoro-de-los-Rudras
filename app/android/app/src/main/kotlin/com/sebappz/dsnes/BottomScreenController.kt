@@ -92,6 +92,15 @@ object BottomScreenController {
     /** Latest AppConfig JSON from Dart (entry-point arg for a new engine). */
     var lastConfig: String = "{}"
 
+    /** Language of the game being played ("es", "en", "ja"), for the panel's own texts. */
+    var gameLanguage: String? = null
+
+    private fun withLanguage(json: String): String = try {
+        org.json.JSONObject(json).apply { gameLanguage?.let { put("gameLanguage", it) } }.toString()
+    } catch (_: org.json.JSONException) {
+        json
+    }
+
     /** The built-in emulator unlocked an achievement: the bottom screen's list reloads. */
     fun achievementUnlocked() {
         main.post { bottomChannel?.invokeMethod("achievementUnlocked", null) }
@@ -270,7 +279,7 @@ object BottomScreenController {
 
     fun sendConfig(json: String) {
         lastConfig = json
-        bottomChannel?.invokeMethod("config", json)
+        bottomChannel?.invokeMethod("config", withLanguage(json))
     }
 
     fun notifyState(error: String?) {
@@ -323,7 +332,7 @@ object BottomScreenController {
             .setMethodCallHandler(ra::handle)
         eng.dartExecutor.executeDartEntrypoint(
             DartExecutor.DartEntrypoint(loader.findAppBundlePath(), ENTRY_POINT),
-            if (inline) listOf(lastConfig, "inline") else listOf(lastConfig),
+            if (inline) listOf(withLanguage(lastConfig), "inline") else listOf(withLanguage(lastConfig)),
         )
         engine = eng
         return eng

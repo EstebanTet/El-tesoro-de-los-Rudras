@@ -52,6 +52,24 @@ class LibraryBridge {
     }
   }
 
+  /// `es`, `en` or `ja`: the one the game was played in last.
+  Future<String?> gameLanguage() async {
+    try {
+      return await _channel.invokeMethod<String>('gameLanguage');
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  /// The language to play in from now on, if its patch is there.
+  Future<void> chooseLanguage(String code) async {
+    try {
+      await _channel.invokeMethod<void>('chooseLanguage', {'code': code});
+    } on MissingPluginException {
+      return;
+    }
+  }
+
   /// Calls [onLeftGame] when the player leaves the game, with where to.
   void listenLeftGame(void Function(String place) onLeftGame) {
     _channel.setMethodCallHandler((call) async {
@@ -68,13 +86,14 @@ class LibraryBridge {
   /// code (a translation key).
   /// With [showBottom], the emulator shows the bottom screen with [config]
   /// (`AppConfig.encode()`). [texts] are the translated strings of the pause
-  /// menu (`emu_menu_*`, `emu_state_*`).
+  /// menu (`emu_menu_*`, `emu_state_*`); [textsFor], those for a game in that language.
   Future<String?> playInternal(
     GameEntry g, {
     required String errorText,
     required bool showBottom,
     required String config,
     required Map<String, String> texts,
+    Map<String, Map<String, String>> textsFor = const {},
     Map<int, int> keys = const {},
     String? phoneLayout,
     bool inlinePanel = false,
@@ -89,6 +108,7 @@ class LibraryBridge {
         'showBottom': showBottom,
         'config': config,
         'texts': texts,
+        'textsFor': textsFor,
         'keys': {for (final e in keys.entries) '${e.key}': e.value},
         'phoneLayout': phoneLayout,
         'inlinePanel': inlinePanel,

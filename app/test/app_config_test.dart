@@ -46,4 +46,14 @@ void main() {
       expect(FastForwardSound.mute.volume, 0);
     });
   });
+
+  test('the menus follow the game unless the player fixes a language', () {
+    const c = AppConfig(localeTag: 'fr_FR');
+    expect(c.menuTag, 'fr_FR');
+    expect(c.copyWith(gameLanguage: 'en').menuTag, 'en_US');
+    expect(c.copyWith(gameLanguage: 'es').menuTag, 'es_ES');
+    expect(c.copyWith(gameLanguage: 'ja').menuTag, 'fr_FR');
+    final fixed = AppConfig.decode(c.copyWith(gameLanguage: 'es', followGame: false).encode());
+    expect((fixed.menuTag, fixed.gameLanguage), ('fr_FR', 'es'));
+  });
 }

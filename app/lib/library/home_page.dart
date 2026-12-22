@@ -47,7 +47,15 @@ class HomePage extends GetView<LibraryController> {
                     _ => 'home_welcome',
                   };
                   return Column(mainAxisSize: MainAxisSize.min, spacing: 14, children: [
-                    const GameLogo(),
+                    Wrap(alignment: WrapAlignment.center, spacing: 10, children: [
+                      for (final (code, name) in const [('en', 'English'), ('es', 'Español'), ('ja', '日本語')])
+                        ChoiceChip(
+                          label: Text(name),
+                          selected: controller.gameLanguage == code,
+                          onSelected: (_) => controller.chooseLanguage(code),
+                        ),
+                    ]),
+                    GameLogo(key: ValueKey(controller.gameLanguage)),
                     if (text != null) Text(text.tr, textAlign: TextAlign.center, style: t.bodyLarge),
                     if (busy)
                       const CircularProgressIndicator()

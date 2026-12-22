@@ -349,7 +349,7 @@ class EmulatorActivity : Activity() {
     private fun loadCheats(rom: File) {
         isRudra = RudraRom.isRudra(rom.readBytes())
         if (!isRudra) return
-        val spanish = resources.configuration.locales[0].language == "es"
+        val spanish = text("emu_lang", "en") == "es"
         cheats = Cheats.parse(assets.open(Cheats.ASSET).bufferedReader().use { it.readText() }, spanish)
         cheatsOn += getSharedPreferences(CHEAT_PREFS, MODE_PRIVATE).getStringSet(CHEATS_ON, emptySet()).orEmpty()
     }
@@ -481,16 +481,44 @@ class EmulatorActivity : Activity() {
     private fun openLanguages() {
         val current = File(intent.getStringExtra(EXTRA_ROM) ?: return)
         val versions = RudraVersions(this).available(current).toList()
+        val missing = RudraRom.Language.entries.filter { l -> l.page != null && versions.none { it.first == l } }
+        val get = text("emu_get_patch", "Get the patch")
         listPage().open(
             text("emu_menu_language", "Language"),
-            text("emu_language_hint", "Changing it restarts the game. Each language keeps its own saves."),
-            { versions.map { (language, file) -> MenuListPage.Item(language.label, file == current) } },
+            text("emu_language_hint", "Changing it restarts the game. Each language keeps its own saves.") +
+                if (missing.isEmpty()) "" else "\n" + text("emu_patch_hint", "To add a language, get its patch from its authors' page, put it in the ROM's folder as it is (.zip too), close the app and open it again."),
+            {
+                versions.map { (language, file) -> MenuListPage.Item(language.label, file == current) } +
+                    missing.map { MenuListPage.Item("${it.label}: $get", null) }
+            },
         ) { i ->
-            val (language, file) = versions[i]
-            if (file == current || stateBusy) return@open
-            RudraVersions(this).remember(language)
-            startAgain(file)
+            missing.getOrNull(i - versions.size)?.let { return@open openPage(it.page!!) }
+            versions[i].let { (language, file) -> playIn(language, file) }
         }
+    }
+
+    private fun playIn(language: RudraRom.Language, file: File) {
+        if (file.path == intent.getStringExtra(EXTRA_ROM) || stateBusy) return
+        RudraVersions(this).remember(language)
+        startAgain(file)
+    }
+
+    /** English, Español and 日本語, always the three: the first screen's own choice. */
+    private fun languageChoice(): List<StartMenu.Language> {
+        val current = File(intent.getStringExtra(EXTRA_ROM) ?: return emptyList())
+        val ready = RudraVersions(this).available(current)
+        return listOf(RudraRom.Language.EN, RudraRom.Language.ES, RudraRom.Language.JA).map { language ->
+            val file = ready[language]
+            StartMenu.Language(language.label, file == current, file != null) {
+                if (file != null) playIn(language, file) else openLanguages()
+            }
+        }
+    }
+
+    private fun openPage(url: String) = try {
+        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: android.content.ActivityNotFoundException) {
+        Toast.makeText(this, url, Toast.LENGTH_LONG).show()
     }
 
     /** Closes the game, does [between] once it has written its files, and starts it with [rom]. */
@@ -602,7 +630,17 @@ class EmulatorActivity : Activity() {
     private var stateName = "game"
 
     private fun text(key: String, fallback: String) =
-        intent.getBundleExtra(EXTRA_TEXTS)?.getString(key)?.takeIf { it.isNotBlank() } ?: fallback
+        texts?.getString(key)?.takeIf { it.isNotBlank() } ?: fallback
+
+    /** Language of the ROM being played, when it is one of this game's. */
+    private val language by lazy {
+        intent.getStringExtra(EXTRA_ROM)?.let(::File)?.takeIf { it.exists() }?.let { RudraRom.languageOf(RudraRom.withoutCopierHeader(it.readBytes())) }
+    }
+
+    /** The menus' texts: in the game's language when the player wants so and there are. */
+    private val texts by lazy {
+        intent.getBundleExtra(EXTRA_TEXTS)?.let { all -> language?.let { all.getBundle(it.code) } ?: all }
+    }
 
     private val placeTick = object : Runnable {
         override fun run() {
@@ -707,16 +745,20 @@ class EmulatorActivity : Activity() {
         root.addView(panelBox, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val romFile = intent.getStringExtra(EXTRA_ROM)?.let(::File)?.takeIf { it.exists() }
         romFile?.let(::loadCheats)
-        val languages = romFile?.let { RudraVersions(this).available(it) }?.takeIf { romFile in it.values }?.size ?: 0
+        val languages = romFile?.let { RudraVersions(this).available(it).size } ?: 0
+        language?.code.let {
+            BottomScreenController.gameLanguage = it
+            RudraVersions(this).playing = it
+        }
         menu = EmulatorMenu(
             this,
-            intent.getBundleExtra(EXTRA_TEXTS),
+            texts,
             stateFile = ::stateFile,
             hidden = buildSet {
                 if (!ShaderNative.nativeAvailable() && !isRudra) add(EmulatorMenu.Action.PICTURE)
                 if (cheats.isEmpty()) add(EmulatorMenu.Action.CHEATS)
                 if (!isRudra) addAll(listOf(EmulatorMenu.Action.COMFORTS, EmulatorMenu.Action.SAVE_FILE))
-                if (languages < 2) add(EmulatorMenu.Action.LANGUAGE)
+                if (languages == 0) add(EmulatorMenu.Action.LANGUAGE)
             },
             speedLabel = { "X$fixedSpeed" },
             onAction = ::onMenuAction,
@@ -730,13 +772,12 @@ class EmulatorActivity : Activity() {
         if (isRudra) {
             start = StartMenu(this, buildList {
                 add(text("emu_start_play", "Play") to ::leaveTitle)
-                if (languages > 1) add(text("emu_menu_language", "Language") to ::openLanguages)
                 add(text("emu_menu_picture", "Picture") to ::openPictures)
                 add(text("emu_menu_comforts", "Comforts") to { openComforts() })
                 add(text("emu_menu_cheats", "Cheats") to { openCheats() })
                 add(text("emu_menu_savefile", "Save file") to { openSaveFile() })
                 add(text("emu_start_settings", "Settings") to { leaveGame(MainActivity.TO_SETTINGS) })
-            }, text("emu_start_heading", "El Tesoro de los Rudras"), portrait, CoverArt(this).load()).also {
+            }, if (languages > 0) languageChoice() else emptyList(), text("emu_start_heading", "El Tesoro de los Rudras"), portrait, CoverArt(this).load()).also {
                 root.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             }
             main.post(stageTick)
@@ -782,6 +823,7 @@ class EmulatorActivity : Activity() {
         } else if (intent.getBooleanExtra(EXTRA_SHOW_BOTTOM, false)) {
             intent.getStringExtra(EXTRA_CONFIG)?.let { BottomScreenController.lastConfig = it }
             BottomScreenController.showFor(this)
+            BottomScreenController.sendConfig(BottomScreenController.lastConfig)  // it may be there since another language
             BottomScreenController.table?.onSwipe = ::changeScreens
         }
 

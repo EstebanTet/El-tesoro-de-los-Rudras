@@ -114,8 +114,15 @@ atrás, 5,9 MB por minuto en un mapa tranquilo.
 ### Idiomas
 - Hay que elegir la ROM japonesa sin parchear. Los parches `.ips` o `.bps` se buscan en la
   carpeta de ROMs; su nombre debe contener `rudra` o `rudora`.
-- El idioma se reconoce por el resultado: CRC32 `A097D8B5` es español; otro resultado con
-  título `RUDRA AGTP` se toma como otra versión de la traducción española. El inglés se quitó del selector.
+- El idioma se reconoce por el resultado: título `RUDRA AGTP` y la primera letra de la primera clase (`$C3:2EE0`):
+  C de Cazador, español; H de Hunter, inglés. CRC32: español 1.02 `A097D8B5`, inglés 2.10 `2D7BD150`, 2.00 `5B029EDB`.
+- El parche inglés 2.00 está hecho para ROM con cabecera de copiador: cada parche se prueba sin ella y con ella.
+  Los dos ingleses se diferencian en 106 bytes. Con los dos en la carpeta gana el más nuevo.
+- Nombres, objetos, clases, sitios y descripciones están en las mismas direcciones que en el español. `$35` es el
+  apóstrofo y `$38` el guion.
+- Los menús van en el idioma del juego (`AppConfig.menuTag`), salvo que se fije otro en Ajustes.
+- Quién manda en el mapa: `$7E:1FE9` vale `$014A` cuando es el jugador (vuelta del bucle, en la pila) y otra cosa en las
+  escenas, igual en los tres idiomas. De ahí sale cuándo se ve el botón ≡.
 - Cada idioma guarda partidas y estados aparte.
 
 RetroAchievements: juego 367, 80 logros y 500 puntos según el buscador (página no

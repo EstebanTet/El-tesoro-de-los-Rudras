@@ -35,6 +35,7 @@ namespace rudra {
 // What is on screen (wide_map.cpp). Pixels of the game's picture, 256x224.
 struct TouchView {
   bool map = false;    // a map that can be walked, with nothing over it
+  bool free = false;   // and it is the player who walks: the game's menu can be opened
   int scene = 0;
   int w = 0, h = 0;    // blocks
   int left = 0, top = 0;  // pixel of the map at the corner of the screen

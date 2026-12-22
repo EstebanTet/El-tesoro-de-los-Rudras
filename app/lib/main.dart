@@ -32,7 +32,7 @@ Future<void> main() async {
     debugShowCheckedModeBanner: false,
     onGenerateTitle: (_) => appName,
     translations: AppTranslations(),
-    locale: AppLocales.fromTag(settings.config.value.localeTag),
+    locale: AppLocales.fromTag(settings.config.value.menuTag),
     fallbackLocale: AppLocales.fallback,
     supportedLocales: AppLocales.supported,
     localizationsDelegates: GlobalMaterialLocalizations.delegates,

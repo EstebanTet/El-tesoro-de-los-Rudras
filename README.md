@@ -26,14 +26,16 @@ japonesa. La portada y los temas se generan en tu consola a partir de ella.
 - **Las pantallas se cambian como cartas**: desliza hacia arriba por el lateral derecho para traer el panel a la pantalla del juego.
 - **Menú de combate táctil** en el panel: atacar, mantras, objetos, defender y a quién. Se puede mezclar con los botones.
 - **Usar objetos** desde el panel, sin abrir el menú del juego.
-- **Diálogos**: los últimos 200, con quién habla y dónde, por si te pierdes algo. Solo en español.
+- **Diálogos**: los últimos 200, con quién habla y dónde, por si te pierdes algo. En español y en inglés.
 - **Mapas** en el panel, que el juego no trae: el del mundo, con los nombres de los sitios visitados, y el de la zona en la
   que estás, con las puertas que has cruzado. Se descubren a medida que avanzas.
 - **Cuaderno de mantras**: los tuyos, los escritos en las otras historias y los nombrados en los diálogos.
 - **Comodidades**, cada una con su interruptor: texto rápido, más de nueve de cada objeto, combate automático y
   guardado automático (tres copias).
 - **Reproductor** con los temas del juego. La partida espera mientras escuchas.
-- **Idiomas**: español, con el parche de Lukas, o el japonés original. Cada uno guarda sus partidas.
+- **Idiomas**: inglés, con el parche de Aeon Genesis, español, con el de Lukas, o el japonés original. Se eligen en la
+  primera pantalla. Cada uno tiene su portada y guarda sus partidas, y los menús y el panel hablan el del juego
+  (en japonés, el de la aplicación).
 - **Imagen**: la versión original siempre está disponible. También hay una versión retocada, con luz según
   la escena, sombras bajo los personajes y contornos redibujados, y píxel HD, televisor CRT, suavizado HD y LCD.
 - **Formato**: mapas en 16:9 o el 4:3 original.
@@ -48,8 +50,9 @@ japonesa. La portada y los temas se generan en tu consola a partir de ella.
 1. Descarga el APK desde *Releases* e instálalo. Hace falta Android 8 o posterior y un
    procesador ARM de 64 bits.
 2. Pon en una carpeta la ROM japonesa sin modificar (CRC32 `5D8CB7AC`).
-3. Para jugar traducido, añade a esa carpeta el parche `.ips` o `.bps`. Su nombre debe contener
-   `rudra`. No hace falta aplicarlo.
+3. Para jugar traducido, añade a esa carpeta el parche: el [español de Lukas](https://www.romhacking.net/translations/2207/)
+   o el [inglés de Aeon Genesis](https://aeongenesis.net/projects/rnh) (2.10 o 2.00), o los dos. Vale el `.zip` tal como
+   se descarga, o el `.ips` o `.bps` con `rudra` en el nombre. No hace falta aplicarlo.
    Si quieres ver la carátula al abrir, añade también su imagen (`.jpg`, `.png` o `.webp`), con el nombre
    `caratula` si hay más imágenes en la carpeta. La aplicación no la incluye.
 4. Abre la aplicación y elige esa carpeta. Encuentra el juego aunque el archivo tenga otro nombre.
@@ -129,7 +132,7 @@ Proyecto de aficionados sin relación con Square Enix. *Rudra no Hihou* pertenec
 
 ## English
 
-*El Tesoro de los Rudras* ("The Treasure of the Rudras") is an app for a single game, *Rudra no Hihou*
+*El Tesoro de los Rudras* ("Treasure of the Rudras") is an app for a single game, *Rudra no Hihou*
 (SNES), on Android (based on [DSnes](https://github.com/zhelon/DSnes)).
 
 **It plays well on both dual-screen and single-screen devices.** It is made to be fully touch-driven and a good
@@ -139,13 +142,15 @@ experience on phones: you walk, talk, choose, fight and type by touching the gam
 (CRC32 `5D8CB7AC`). The title screen and the music are made on your device from it.
 
 Maps are shown in 16:9 with more scenery at the sides, never stretched; battles and menus stay in 4:3 with the introduction's moon and tower at the sides. It has a
-spoiler-free party and mantra panel, what the game's menu holds (party, gear, items, mantras), enemies' hit points and weaknesses, a touch battle menu, items used from the panel, a log of the latest dialogues (Spanish only), maps of the world and of each place revealed as you go, a mantra notebook, party portraits, save file export and import (`.srm`), optional comforts (fast text, more than nine of each item, automatic battle, autosave), a soundtrack player, a Spanish/Japanese selector, picture
+spoiler-free party and mantra panel, what the game's menu holds (party, gear, items, mantras), enemies' hit points and weaknesses, a touch battle menu, items used from the panel, a log of the latest dialogues (English and Spanish), maps of the world and of each place revealed as you go, a mantra notebook, party portraits, save file export and import (`.srm`), optional comforts (fast text, more than nine of each item, automatic battle, autosave), a soundtrack player, an English / Spanish / Japanese selector on the first screen, each with its own title and with menus to match, picture
 a retouched picture with light, shadows and redrawn outlines (the original is always a choice), filters (HD pixel, CRT, LCD and more), X2/X3 speed, rewind, save states, 34 cheats (double experience, half damage and half the random battles among them) and
 RetroAchievements (softcore).
 
 1. Install the APK from *Releases* (Android 8 or later, 64-bit ARM).
-2. Put the unmodified ROM in a folder. To play in Spanish, add Lukas's `.ips` or `.bps` patch there,
-   with `rudra` in the file name. You don't need to apply it.
+2. Put the unmodified ROM in a folder. To play in English, add there the
+   [Aeon Genesis patch](https://aeongenesis.net/projects/rnh) (2.10 or 2.00); in Spanish,
+   [Lukas's](https://www.romhacking.net/translations/2207/). The `.zip` works as downloaded, and so does an `.ips` or
+   `.bps` with `rudra` in its name. You don't need to apply it.
 3. Open the app and choose that folder.
 
 You play by touching the picture (where to go, whom to talk to, what to choose) or with a gamepad; there is no on-screen pad. Swiping up along the right side brings the panel to the game's screen. L2 opens the menu, holding R2 speeds up and holding L3 rewinds. It has run on a virtual

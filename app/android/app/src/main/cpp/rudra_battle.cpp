@@ -41,7 +41,7 @@ uint8 rom(uint address) { return bus.read(address, 0); }
 
 using rudra::accent;
 
-// Letters of the translations; '.' stands for a space and '-' for a full stop in names. Empty when
+// Letters of the translations; $2E stands for a space and $2D for a full stop in names. Empty when
 // there is anything else: the Japanese ones.
 template <typename Read>
 std::string text(Read read, int size) {
@@ -53,7 +53,10 @@ std::string text(Read read, int size) {
     else if (const char* a = accent(c)) out += a;
     else if (c == '.') out += ' ';
     else if (c == '-') out += '.';
-    else if (c >= '0' && c <= '9') out += (char)c;
+    else if (c >= 0x20 && c <= 0x29) out += (char)('0' + c - 0x20);
+    else if (c == 0x35) out += '\'';
+    else if (c == 0x38) out += '-';
+    else if (c == 0x7a) out += '.';
     else if (!c) break;
     else return "";
   }
@@ -99,6 +102,9 @@ Letters lettersOfThings() {
   if (rom(0xc3400d) == 0xe6 && rom(0xc3400e) == 0xde) return Letters::kLatin;
   return rom(0xc30008) == 0x7b && rom(0xc30009) == 0x87 ? Letters::kKana : Letters::kUnknown;
 }
+
+// The hunter, the first class, starts with C in the Spanish version (Cazador) and H in the English.
+bool spanish() { return lettersOfThings() == Letters::kLatin && rom(0xc32ee0) == 0xe6 + 'C' - 'A'; }
 
 std::string thing(Letters letters, int id) {
   const bool latin = letters == Letters::kLatin;
@@ -161,6 +167,8 @@ static bool member(const uint8* c) {
   const int hp = c[8] | c[9] << 8, most = c[10] | c[11] << 8;
   return (c[0] & 0x80) && c[5] >= 1 && c[5] <= 99 && most >= 1 && most <= 9999 && hp <= most;
 }
+
+extern "C" bool dsnes_rudra_spanish() { return spanish(); }
 
 // Whether there is a game going on, and not the introduction.
 extern "C" bool dsnes_rudra_party() {

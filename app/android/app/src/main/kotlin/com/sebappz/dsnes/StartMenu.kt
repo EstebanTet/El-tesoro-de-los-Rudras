@@ -20,12 +20,17 @@ import android.widget.TextView
 class StartMenu(
     context: Context,
     private val options: List<Pair<String, () -> Unit>>,
+    /** Languages of the game, at the top. */
+    private val languages: List<Language>,
     heading: String,
     /** One screen held upright: the options go in rows over the picture. */
     private val upright: Boolean = false,
     /** The player's box art, shown while the title picture is made. */
     cover: Bitmap? = null,
 ) : FrameLayout(context) {
+    /** [ready] false: its patch is missing, and [pick] tells how to get it. */
+    class Language(val label: String, val chosen: Boolean, val ready: Boolean, val pick: () -> Unit)
+
     /** Rows (top, bottom) the title may use; null = the whole height. */
     var area: Pair<Int, Int>? = null
     private val content = FrameLayout(context)
@@ -94,17 +99,19 @@ class StartMenu(
                 setPadding(0, dp(4f), 0, 0)
             }.also { rows.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)) }
         }
+        fun button(i: Int, label: String) = TextView(context).apply {
+            text = label
+            textSize = if (upright) 9.5f else 11.5f
+            maxLines = 1
+            typeface = GameStyle.headingFont(context)
+            gravity = Gravity.CENTER
+            setPadding(dp(16f), dp(8f), dp(16f), dp(8f))
+            setOnClickListener { index = i; activate() }
+            lightAtOnce({ before = index; index = i; refresh() }) { index = before; refresh() }
+            buttons += this
+        }
         options.forEachIndexed { i, (label, _) ->
-            val button = TextView(context).apply {
-                text = label
-                textSize = if (upright) 9.5f else 11.5f
-                maxLines = 1
-                typeface = GameStyle.headingFont(context)
-                setPadding(dp(16f), dp(8f), dp(16f), dp(8f))
-                setOnClickListener { index = i; activate() }
-                lightAtOnce({ before = index; index = i; refresh() }) { index = before; refresh() }
-            }
-            buttons += button
+            val button = button(i, label)
             line[if (i < first) 0 else if (upright) 1 + (i - first) / 2 else 1].addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 marginStart = dp(4f)
                 marginEnd = dp(4f)
@@ -112,6 +119,17 @@ class StartMenu(
         }
         content.addView(rows, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
             bottomMargin = dp(12f)
+        })
+        // In the corner: the Japanese logo reaches the top.
+        val corner = LinearLayout(context)
+        languages.forEachIndexed { i, language ->
+            corner.addView(button(options.size + i, language.label), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
+                marginStart = dp(8f)
+            })
+        }
+        content.addView(corner, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
+            topMargin = dp(12f)
+            marginEnd = dp(12f)
         })
         addView(content, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         addView(page, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -155,11 +173,12 @@ class StartMenu(
     fun activate() {
         if (page.isOpen) return page.activate()
         refresh()
-        options[index].second()
+        if (index < options.size) options[index].second() else languages[index - options.size].pick()
     }
 
     private fun refresh() = buttons.forEachIndexed { i, b ->
-        b.setTextColor(if (i == index) GameStyle.GOLD else GameStyle.TEXT)
+        val language = languages.getOrNull(i - options.size)
+        b.setTextColor(if (i == index || language?.chosen == true) GameStyle.GOLD else if (language?.ready == false) MUTED else GameStyle.TEXT)
         b.background = GameStyle.box(context, selected = i == index)
     }
 

@@ -29,18 +29,21 @@ class _GameLogoState extends State<GameLogo> {
   Future<void> _load() async {
     try {
       final cache = await getTemporaryDirectory();
+      // One for each language of the game: that of the last one played.
+      final logos = <File>[];
       await for (final dir in cache.list()) {
         if (dir is! Directory || !dir.path.split('/').last.startsWith('rudra-')) continue;
         await for (final file in dir.list()) {
-          if (file is! File || !file.path.endsWith('.logo')) continue;
-          final logo = decodeLogo(await file.readAsBytes());
-          if (logo == null) continue;
-          ui.decodeImageFromPixels(logo.rgba, logo.width, logo.height, ui.PixelFormat.rgba8888, (image) {
-            if (mounted) setState(() => _logo = image);
-          });
-          return;
+          if (file is File && file.path.endsWith('.logo')) logos.add(file);
         }
       }
+      if (logos.isEmpty) return;
+      logos.sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
+      final logo = decodeLogo(await logos.first.readAsBytes());
+      if (logo == null) return;
+      ui.decodeImageFromPixels(logo.rgba, logo.width, logo.height, ui.PixelFormat.rgba8888, (image) {
+        if (mounted) setState(() => _logo = image);
+      });
     } catch (_) {
       // Without the file the name is shown.
     }
