@@ -286,6 +286,12 @@ extern "C" bool dsnes_map_where(int where[8], const uint8_t** grid) {
   return true;
 }
 
+// How lit the last frame was, 0 to 15: the game's fades.
+extern "C" int dsnes_screen_light() {
+  const auto& line = ppufast.lines[kLines / 2];
+  return line.io.displayDisable ? 0 : line.io.displayBrightness;
+}
+
 // Number of the map the game is in ($7E0A27, 10 bits). The first ten are the world: below,
 // above and under the sea, some of them for certain days.
 extern "C" int dsnes_map_number() { return cpu.wram[0xa27] | (cpu.wram[0xa28] & 3) << 8; }

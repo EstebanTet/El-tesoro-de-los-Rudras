@@ -130,7 +130,8 @@ leída). MD5 de nuestra ROM española: `b4af6c70b31b64723ac5971253ded204`. Falta
 ### Mapas en 16:9
 El juego no se modifica. Tras cada fotograma, `cpp/wide_map.cpp` dibuja dos franjas de 44 píxeles leyendo el
 mapa completo que el juego deja en RAM. Solo lo hace si las casillas en pantalla coinciden con ese
-mapa. Si no coinciden (menús, portada), los lados quedan negros y el juego centrado en 344x224.
+mapa. Si no coinciden (combates, menús), los lados llevan un marco propio (`cpp/side_frame.h`) que sigue los
+fundidos del juego; quedan negros en la portada y antes de haber grupo.
 
 Estructura de cada fondo n (0 a 2) en `$7E0F00 + $100 * n`:
 
@@ -153,6 +154,11 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Coste en ese PC: 3 a 4 ms por fotograma. Sin medir en una consola.
 - Los sprites que el juego pone en pantalla también se dibujan en las franjas, pero el juego quita a los
   personajes poco después de salir de la zona 4:3 (visto con el guardia de la biblioteca).
+
+### Nombres de lugares
+- Tabla en `$C3:6000` de la ROM española, 24 letras por nombre (mayúsculas ASCII + 165, minúsculas ASCII + 107):
+  1 Heg, 13 Avdol, 16 Babel, 19 Castillo Cryunne, 84 Shumisen... Más de 90 lugares.
+- Falta saber qué número de lugar corresponde a cada escenario (`$7E0A27`). La pantalla de guardar no lo muestra.
 
 ### Mapa del panel
 - El juego no trae mapa: ni botón en el mundo exterior ni opción en el menú (probado al principio de la partida).

@@ -37,6 +37,7 @@
 #include "play_tools.h"
 #include "map_store.h"
 #include "rudra_stage.h"
+#include "side_frame.h"
 #include "target-libretro/libretro.h"
 #ifdef DSNES_SHADERS
 #include "shaders/shader_output.h"
@@ -150,6 +151,8 @@ void showPicture(const rudra::Picture& picture);
 
 extern "C" bool dsnes_map_where(int where[8], const uint8_t** grid);
 extern "C" int dsnes_map_number();
+extern "C" int dsnes_screen_light();
+extern "C" bool dsnes_rudra_party();
 extern "C" void dsnes_map_draw(const uint8_t* seen, uint32_t* out, uint32_t sea);
 extern "C" void dsnes_rudra_battle(std::string& out);
 
@@ -730,8 +733,8 @@ inline uint32_t toPicture(uint32_t p) {
 }
 
 // Puts `picture` (width x height) in the middle of one that is `side` base pixels wider at
-// each side. With `map`, the game's map goes on there.
-unsigned widen(std::vector<uint32_t>& picture, unsigned width, unsigned height, int side, bool map) {
+// each side. With `map`, the game's map goes on there; without one, a frame as lit as `light`.
+unsigned widen(std::vector<uint32_t>& picture, unsigned width, unsigned height, int side, bool map, int light) {
   constexpr int kEdge = 8;  // dsnes_wide_map also gives the pixels the game covers
   static std::vector<uint32_t> middle, left, right;
   const unsigned scale = width / 256, pad = side * scale, total = width + 2 * pad;
@@ -746,7 +749,12 @@ unsigned widen(std::vector<uint32_t>& picture, unsigned width, unsigned height, 
   for (unsigned y = 0; y < height; ++y) {
     uint32_t* row = picture.data() + (size_t)y * total;
     std::copy_n(middle.data() + (size_t)y * width, width, row + pad);
-    if (!map) continue;
+    if (!map) {
+      for (unsigned x = 0; light && x < pad; ++x) {
+        row[x] = row[total - 1 - x] = rudra::sideFrame(x / scale, y, side, height, light);
+      }
+      continue;
+    }
     for (unsigned x = 0; x < strip * scale; ++x) {
       row[x] = toPicture(left[(size_t)y * strip + x / scale]);
       row[total - strip * scale + x] = toPicture(right[(size_t)y * strip + x / scale]);
@@ -781,7 +789,8 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitc
                picture.data() + (size_t)y * width, width);
   }
   if (side) {
-    width = widen(picture, width, height, side, g_pixelFormat == RETRO_PIXEL_FORMAT_XRGB8888);
+    width = widen(picture, width, height, side, g_pixelFormat == RETRO_PIXEL_FORMAT_XRGB8888,
+                  dsnes_rudra_party() ? dsnes_screen_light() : 0);
   }
 #ifdef DSNES_SHADERS
   {
@@ -803,7 +812,7 @@ void showPicture(const rudra::Picture& p) {
   const int side = sideFor(width);
   g_frameW = side ? 256 + 2 * side : (int)width;
   g_frameH = (int)p.height;
-  if (side) width = widen(picture, width, p.height, side, false);
+  if (side) width = widen(picture, width, p.height, side, false, 0);
 #ifdef DSNES_SHADERS
   {
     std::lock_guard<std::mutex> lock(g_windowMutex);

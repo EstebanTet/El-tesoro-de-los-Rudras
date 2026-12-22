@@ -183,6 +183,12 @@ static bool member(const uint8* c) {
   return (c[0] & 0x80) && c[5] >= 1 && c[5] <= 99 && most >= 1 && most <= 9999 && hp <= most;
 }
 
+// Whether there is a game going on, and not the introduction.
+extern "C" bool dsnes_rudra_party() {
+  for (int i = 0; i < 4; ++i) if (member(cpu.wram + 0xc00 + i * 0x80)) return true;
+  return false;
+}
+
 // Lines of fields split by tabs; nothing without a party.
 //   "x"                                       this version's names cannot be read
 //   "o", number, how many, name, description  a thing carried
@@ -195,9 +201,7 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
   out.clear();
   const uint8* w = cpu.wram;
   auto field = [&out](int v) { out += '\t'; out += std::to_string(v); };
-  bool party = false;
-  for (int i = 0; i < 4; ++i) party |= member(w + 0xc00 + i * 0x80);
-  if (!party) return;
+  if (!dsnes_rudra_party()) return;
   const Letters names = lettersOfNames(), things = lettersOfThings();
   out += 'd';
   field(rom(0xe2e700 + w[0x92f]));
