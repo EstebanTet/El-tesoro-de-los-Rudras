@@ -421,6 +421,8 @@ class EmulatorActivity : Activity() {
         }
     }
 
+    private fun View.unlessGone() = takeIf { it.visibility != View.GONE }
+
     private fun listPage() = start?.page ?: if (menu.isOpen) menu.page else quick
 
     /** All that the port adds, in one place: the same from the first page and from the pause menu. */
@@ -753,12 +755,13 @@ class EmulatorActivity : Activity() {
                 val areas = areas(w, fullH)
                 picture.layout(0, areas.gameTop, w, areas.gameBottom)
                 panelBox.layout(0, areas.panelTop, w, areas.panelBottom)
-                menu.layout(0, 0, w, fullH)
-                start?.layout(0, 0, w, fullH)
-                musicNote.layout((w - musicNote.measuredWidth) / 2, 0, (w + musicNote.measuredWidth) / 2, musicNote.measuredHeight)
-                quick.layout(0, 0, w, fullH)
-                notice.layout((w - notice.measuredWidth) / 2, areas.gameTop + notice.measuredHeight / 2, (w + notice.measuredWidth) / 2, areas.gameTop + notice.measuredHeight * 3 / 2)
-                hint.layout((w - hint.measuredWidth) / 2, areas.gameTop, (w + hint.measuredWidth) / 2, areas.gameTop + hint.measuredHeight)
+                // What is closed has not been measured: laid out now, it would never show its new rows.
+                menu.unlessGone()?.layout(0, 0, w, fullH)
+                start?.unlessGone()?.layout(0, 0, w, fullH)
+                musicNote.unlessGone()?.layout((w - musicNote.measuredWidth) / 2, 0, (w + musicNote.measuredWidth) / 2, musicNote.measuredHeight)
+                quick.unlessGone()?.layout(0, 0, w, fullH)
+                notice.unlessGone()?.layout((w - notice.measuredWidth) / 2, areas.gameTop + notice.measuredHeight / 2, (w + notice.measuredWidth) / 2, areas.gameTop + notice.measuredHeight * 3 / 2)
+                hint.unlessGone()?.layout((w - hint.measuredWidth) / 2, areas.gameTop, (w + hint.measuredWidth) / 2, areas.gameTop + hint.measuredHeight)
                 deal?.layout(0, 0, w, fullH)
             }
         }
