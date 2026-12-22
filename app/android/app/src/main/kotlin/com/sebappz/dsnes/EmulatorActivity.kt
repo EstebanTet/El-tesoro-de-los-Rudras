@@ -784,6 +784,7 @@ class EmulatorActivity : Activity() {
             hidden = buildSet {
                 if (GUIDE_URL.isEmpty()) add(EmulatorMenu.Action.GUIDE)
             },
+            disk = { PictureMode(this).diskOpacity > 0 },
             speedLabel = { "X$fixedSpeed" },
             onAction = ::onMenuAction,
         )

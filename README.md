@@ -71,7 +71,7 @@ Si tenías la versión anterior, llamada Hihou, instala esta encima: conserva pa
 
 | Botón | Acción |
 |---|---|
-| L2 | Menú de pausa: guardar, cargar, velocidad, opciones (imagen, comodidades, trucos, archivo de guardado) y guía |
+| L2 | Menú de pausa: velocidad, opciones (imagen, comodidades, trucos, archivo de guardado) y guía |
 | R2 (mantener) | Un paso más de velocidad |
 | L3 (mantener) | Rebobinar |
 
@@ -100,7 +100,7 @@ Los mapas en 16:9 funcionan con la pantalla en horizontal, tengas una o dos.
 
 Con mando, cada botón hace lo que dice su letra (disposición de Nintendo; la de Xbox se elige en *Ajustes → Controles*). El personaje corre siempre y con B anda, Select abre y cierra el menú del juego, y Start pulsa «Salir» y «Configurar controles» dentro de él.
 
-Los botones ≡ y atrás se esconden al usar un mando. Su opacidad y la del disquete se cambian en *Opciones → Comodidades*; el disquete también se puede quitar. Allí también se puede desactivar la animación del cambio de pantallas.
+Los botones ≡ y atrás se esconden al usar un mando. Su opacidad y la del disquete se cambian en *Opciones → Comodidades*; el disquete también se puede quitar, y entonces guardar y cargar salen en el menú de pausa. Allí también se puede desactivar la animación del cambio de pantallas.
 
 ## Qué se ha probado
 

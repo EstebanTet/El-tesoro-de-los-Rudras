@@ -16,8 +16,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 /**
- * Pause menu of the in-app emulator, opened with L2: continue, save and load states, speed,
- * the port's options, the guide, restart, back to the first page and close the game. Whatever
+ * Pause menu of the in-app emulator, opened with L2: continue, speed, the port's options,
+ * the guide, restart, back to the first page and close the game. Whatever
  * needs a list or a question opens it in [page].
  *
  * [move] / [activate] are called by [EmulatorActivity] for gamepads. Texts come translated
@@ -27,6 +27,8 @@ class EmulatorMenu(
     context: Context,
     private val texts: Bundle?,
     private val hidden: Set<Action> = emptySet(),
+    /** Saving and loading are on the disk button: here only when the player has taken it away. */
+    private val disk: () -> Boolean = { true },
     private val speedLabel: () -> String = { "X1" },
     private val onAction: (Action) -> Unit,
 ) : FrameLayout(context) {
@@ -36,6 +38,7 @@ class EmulatorMenu(
     companion object {
         private const val TEXT = GameStyle.TEXT
         private const val MUTED = GameStyle.MUTED
+        private val ON_DISK = setOf(Action.SAVE, Action.LOAD)
         private val DOTS = intArrayOf(0xFF4C7EE8.toInt(), 0xFFE5484D.toInt(), 0xFF3DBA6A.toInt(), 0xFFF5C02E.toInt())
     }
 
@@ -148,6 +151,7 @@ class EmulatorMenu(
 
     fun open() {
         page.closeAll()
+        rows.forEachIndexed { i, row -> row.visibility = if (disk() && actions[i] in ON_DISK) GONE else VISIBLE }
         index = 0
         refresh()
         visibility = VISIBLE
@@ -160,7 +164,7 @@ class EmulatorMenu(
 
     fun move(delta: Int) {
         if (page.isOpen) return page.move(delta)
-        index = (index + delta + actions.size) % actions.size
+        do index = (index + delta + actions.size) % actions.size while (rows[index].visibility == GONE)
         refresh()
         showSelected()
     }
