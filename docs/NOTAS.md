@@ -275,6 +275,9 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   si se choca con él (gente, cofres, estanterías), bit 0 si es un cofre, `+$0C` columna y `+$0E` fila en 1/256 de bloque.
 - En las salas pegadas al borde de su mapa, la posición de la cámara da la vuelta (984 en vez de -40): de las
   posiciones posibles, vale la que deja a quien juega más cerca del centro de la imagen. Norma para todos los mapas.
+- 16:9: la casilla de cada fondo se busca comparando la pantalla con el mapa. Un fondo casi vacío (sombras) coincide igual una
+  casilla más allá, y sus laterales saltaban al andar (unos 20 mapas: 244-255, 256, 296, 390-396, 428-432). Los fondos con
+  el mismo tamaño y la misma cámara usan la casilla del que no tiene dudas (`readLayers`), salvo que esté a más de dos.
 - Un paso dura 16 fotogramas, 8 corriendo (B). El juego lee el mando justo al acabar cada paso, así que la ruta se calcula
   desde el bloque en el que se está entrando.
 - Los cursores se reconocen por sus sprites: la mano son los caracteres 176 y 192 (al revés cuando señala a un enemigo), el

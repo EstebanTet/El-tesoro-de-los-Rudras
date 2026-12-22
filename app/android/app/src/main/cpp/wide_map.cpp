@@ -35,6 +35,8 @@ constexpr int kEdge = 8;    // the game covers this many pixels at each side
 struct Layer {
   bool on = false;     // shown and usable
   bool match = false;  // the screen shows this map
+  float seen = 0;      // part of the screen that is this map's, where it is now
+  float sure = 0;      // how much better its place is than the next one
   int w = 0, h = 0;
   const uint8* grid = nullptr;
   const uint8* tiles = nullptr;
@@ -75,7 +77,8 @@ float score(const Layer& l, PPUfast::IO::Background& bg) {
   return all ? (float)same / all : 0;
 }
 
-Layer readLayer(int n, PPUfast::IO::Background& bg) {
+// `quick`: the first place that is good enough, without asking how sure it is.
+Layer readLayer(int n, PPUfast::IO::Background& bg, bool quick = true) {
   Layer l;
   const uint8* s = cpu.wram + 0xf00 + n * 0x100;
   l.w = s[0x13];
@@ -91,17 +94,46 @@ Layer readLayer(int n, PPUfast::IO::Background& bg) {
   l.camY = s16(s + 0x95) >> 4;
   // The column and the camera are not written at the same time: try the neighbours too.
   const int col = s[0x23] - (l.camX >> 4), row = s[0x24] - (l.camY >> 4);
-  float best = -1;
-  for (int i = 0; i < 9 && best < 0.98f; ++i) {
+  float best = -1, second = -1;
+  for (int i = 0; i < 9 && !(quick && best >= 0.98f); ++i) {
     static const int step[3] = {0, -1, 1};
     Layer t = l;
     t.colOf = col + step[i % 3];
     t.rowOf = row + step[i / 3];
-    float v = score(t, bg);
-    if (v > best) { best = v; l = t; }
+    const float v = score(t, bg);
+    if (v > best) { second = best; best = v; l.colOf = t.colOf; l.rowOf = t.rowOf; }
+    else if (v > second) second = v;
   }
+  l.seen = best;
+  l.sure = best - second;
   l.match = best >= (g_wasMap ? 0.6f : 0.8f);
   return l;
+}
+
+// The three backgrounds. One that is almost empty where the screen is (some shadows, a roof)
+// looks the same a block further on, and what it has at the sides would jump from one place to
+// another. Those that move with the same camera over grids of the same size have the same
+// place: it is asked to the one that has no doubt.
+void readLayers(PPUfast::Line& line, Layer layers[3]) {
+  for (int n = 0; n < 3; ++n) layers[n] = readLayer(n, bgOf(line, n), false);
+  const Layer* guide = nullptr;
+  for (int n = 0; n < 3; ++n) {
+    if (layers[n].match && (!guide || layers[n].sure > guide->sure)) guide = &layers[n];
+  }
+  if (!guide) return;
+  for (int n = 0; n < 3; ++n) {
+    Layer& l = layers[n];
+    if (&l == guide || !l.on || l.w != guide->w || l.h != guide->h || l.camX != guide->camX || l.camY != guide->camY) continue;
+    Layer t = l;
+    t.colOf = guide->colOf;
+    t.rowOf = guide->rowOf;
+    // More than the doubt there can be: it is somewhere else on purpose.
+    if (abs(t.colOf - l.colOf) > 2 || abs(t.rowOf - l.rowOf) > 2) continue;
+    t.seen = score(t, bgOf(line, n));
+    if (t.seen < 0.6f) continue;
+    l = t;
+    l.match = true;
+  }
 }
 
 // The third background is often a scene as large as its tilemap that goes round behind or over
@@ -139,7 +171,7 @@ bool draw(int side, int edge, uint32_t* left, uint32_t* right) {
   if (!ref) return fail();
 
   Layer layers[3];
-  for (int n = 0; n < 3; ++n) layers[n] = readLayer(n, bgOf(*ref, n));
+  readLayers(*ref, layers);
   if (!layers[0].match && !layers[1].match) return fail();
   g_wasMap = true;
   const Layer& main = layers[0].match ? layers[0] : layers[1];
@@ -449,6 +481,19 @@ extern "C" bool dsnes_wide_map(int side, uint32_t* left, uint32_t* right) {
 // For the tests: strips that go further into the picture, to compare them with the game's.
 extern "C" bool dsnes_wide_map_check(int side, int edge, uint32_t* left, uint32_t* right) {
   return draw(side, edge, left, right);
+}
+
+// For the tests: for each background, its place (column and row), whether it is shown at the
+// sides, and how much of the screen agrees and how surely, in thousandths.
+extern "C" void dsnes_wide_places(int out[15]) {
+  Layer layers[3];
+  PPUfast::Line* ref = mapLine();
+  if (ref) readLayers(*ref, layers);
+  for (int n = 0; n < 3; ++n) {
+    const Layer& l = layers[n];
+    const int all[5] = {l.colOf, l.rowOf, l.match, (int)(l.seen * 1000), (int)(l.sure * 1000)};
+    memcpy(out + n * 5, all, sizeof(all));
+  }
 }
 
 // Frames that nobody sees or hears: without drawing them they take much less.
