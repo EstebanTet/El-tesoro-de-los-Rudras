@@ -55,12 +55,13 @@ class StartMenu(
             addView(waiting)
         }
         content.addView(middle, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
-        // Upright (a phone) the options do not fit side by side.
+        // The options do not fit side by side, and less upright (a phone).
+        val first = if (upright) minOf(3, options.size) else 4  // in the first row; then, upright, two in each
         val rows = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
-        val line = List(if (upright) 2 else 1) {
+        val line = List(if (upright) 1 + (options.size - first + 1) / 2 else if (options.size > first) 2 else 1) {
             // The gap is the line's: a margin on centred buttons would cut their lower edge.
             LinearLayout(context).apply {
                 gravity = Gravity.CENTER
@@ -77,7 +78,7 @@ class StartMenu(
                 setOnClickListener { index = i; activate() }
             }
             buttons += button
-            line[if (upright && i >= FIRST_ROW) 1 else 0].addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            line[if (i < first) 0 else if (upright) 1 + (i - first) / 2 else 1].addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 marginStart = dp(4f)
                 marginEnd = dp(4f)
             })
@@ -131,8 +132,6 @@ class StartMenu(
     }
 
     private companion object {
-        /** Options on the first row when upright. */
-        const val FIRST_ROW = 3
         const val MUTED = GameStyle.MUTED
     }
 }

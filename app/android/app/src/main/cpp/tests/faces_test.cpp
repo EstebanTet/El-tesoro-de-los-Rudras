@@ -7,7 +7,7 @@
 int main(int argc, char** argv) {
   std::vector<uint8_t> rom(0x400000);
   // Nothing drawn: no crash.
-  assert(rudra::face(rom.data(), rom.size(), 0, true).size() == 128 * 192 * 4);
+  assert(rudra::face(rom.data(), rom.size(), 0, true).size() == 128 * 128 * 4);
   assert(rudra::face(rom.data(), rom.size(), 4, true).size() == 128 * 128 * 4);
   assert(rudra::face(rom.data(), 100, 0, true).empty() && rudra::face(rom.data(), rom.size(), 15, true).empty() &&
          rudra::face(rom.data(), rom.size(), -1, true).empty() && rudra::face(nullptr, 0, 0, true).empty());

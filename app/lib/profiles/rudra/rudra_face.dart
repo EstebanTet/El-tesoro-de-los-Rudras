@@ -17,13 +17,15 @@ class RudraFace extends StatefulWidget {
   /// Goes up when the version changes, for the other faces.
   static final _version = ValueNotifier(0);
 
+  /// The faces already made of the version in use, to show them at once on coming back.
+  static final _made = <int, ui.Image>{};
+
   @override
   State<RudraFace> createState() => _RudraFaceState();
 }
 
 class _RudraFaceState extends State<RudraFace> {
   static const _wide = 128;
-  ui.Image? _image;
 
   @override
   void initState() {
@@ -41,44 +43,50 @@ class _RudraFaceState extends State<RudraFace> {
   @override
   void dispose() {
     RudraFace._version.removeListener(_load);
-    _image?.dispose();
     super.dispose();
   }
 
-  Future<void> _load() => _ask(false);
-
-  Future<void> _ask(bool flip) async {
-    final look = widget.look;
-    Uint8List? dots;
+  Future<Uint8List?> _dots(bool flip) async {
     try {
-      dots = await widget.channel.invokeMethod<Uint8List>('face', {'who': look, 'flip': flip});
+      return await widget.channel.invokeMethod<Uint8List>('face', {'who': widget.look, 'flip': flip});
     } on PlatformException {
-      // Without a face, then.
+      return null; // Without a face, then.
     } on MissingPluginException {
-      // The same.
+      return null;
     }
-    if (flip) RudraFace._version.value++;
-    ui.Image? image;
-    if (dots != null && dots.isNotEmpty && dots.length % (_wide * 4) == 0) {
-      final done = Completer<ui.Image>();
-      ui.decodeImageFromPixels(dots, _wide, dots.length ~/ (_wide * 4), ui.PixelFormat.rgba8888, done.complete);
-      image = await done.future;
-    }
-    if (!mounted || look != widget.look) return image?.dispose();
-    final old = _image;
-    setState(() => _image = image);
-    old?.dispose();
+  }
+
+  Future<void> _load() async {
+    final look = widget.look, version = RudraFace._version.value;
+    if (RudraFace._made.containsKey(look)) return;
+    final dots = await _dots(false);
+    if (dots == null || dots.isEmpty || dots.length % (_wide * 4) != 0) return;
+    final done = Completer<ui.Image>();
+    ui.decodeImageFromPixels(dots, _wide, dots.length ~/ (_wide * 4), ui.PixelFormat.rgba8888, done.complete);
+    final image = await done.future;
+    if (version != RudraFace._version.value) return image.dispose();
+    RudraFace._made[look] = image;
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _flip() async {
+    await _dots(true);
+    RudraFace._made.clear();
+    RudraFace._version.value++;
   }
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-        onTap: () => _ask(true),
-        child: Container(
-          width: 76,
-          height: _image == null ? 76 : 76 * _image!.height / _image!.width,
-          clipBehavior: Clip.antiAlias,
-          decoration: Snes.panel(),
-          child: _image == null ? null : RawImage(image: _image, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final image = RudraFace._made[widget.look];
+    return GestureDetector(
+      onTap: _flip,
+      child: Container(
+        width: 76,
+        height: image == null ? 76 : 76 * image.height / image.width,
+        clipBehavior: Clip.antiAlias,
+        decoration: Snes.panel(),
+        child: image == null ? null : RawImage(image: image, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
+      ),
+    );
+  }
 }

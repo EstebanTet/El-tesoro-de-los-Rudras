@@ -1,13 +1,10 @@
 // The faces of the party, out of the player's ROM: made on the device, as they are or with their
 // outlines redrawn. The same in Japanese and Spanish.
 //
-// The four who lead a story (classes 0 to 3) have a portrait in the introduction, beside the
-// tower: 32x48 pixels, in the sheet of tiles at $F9:0000 from tile $60, 4 tiles each and 16 a row.
-// Colours at $F7:0181, 32 bytes each.
-//
-// The rest only have the figure of the game's menu: 16x24 pixels, one tile after another, and
-// 24x32 that of class 5. Each has three frames and one lying down. Colours at $C0:CC30, 32 bytes
-// a class. Of those, the head.
+// All from the same kind of drawing, the figure of the game's menu: 16x24 pixels, one tile after
+// another, and 24x32 that of class 5. Each has three frames and one lying down. Colours at
+// $C0:CC30, 32 bytes a class. Of those, the head. The four who lead a story also have a painted
+// portrait in the introduction, but nobody else has: side by side they do not match.
 #pragma once
 #include <algorithm>
 #include <array>
@@ -19,7 +16,7 @@
 namespace rudra {
 
 constexpr int kFaces = 15;
-constexpr int kFaceWidth = 128;  // of the picture, in pixels; the height tells one kind from another
+constexpr int kFaceWidth = 128;  // of the picture, in pixels, and its height
 
 namespace detail {
 
@@ -62,7 +59,7 @@ inline Dots head(const Dots& d, int n) {
 
 // Each colour takes the place where it weighs most, with those like it: curves instead of steps.
 // `reach` in dots; `blend`, how different two colours can be and still melt.
-inline void redraw(const Dots& d, int height, float reach, float blend, std::vector<uint8_t>& out) {
+inline void redraw(const Dots& d, float reach, float blend, std::vector<uint8_t>& out) {
   float like[16][16];
   for (int a = 0; a < 16; ++a) {
     for (int b = 0; b < 16; ++b) {
@@ -72,24 +69,39 @@ inline void redraw(const Dots& d, int height, float reach, float blend, std::vec
     }
   }
   const float step = (float)d.w / kFaceWidth;
-  for (int y = 0; y < height; ++y) {
+  // What each half pixel takes of the five dots around it, the same across and down.
+  struct Near { int at; float part[5]; };
+  std::vector<Near> near(kFaceWidth * 2);
+  for (size_t k = 0; k < near.size(); ++k) {
+    const float p = (k * .5f + .25f) * step - .5f;
+    near[k].at = (int)std::lround(p) - 2;
+    for (int i = 0; i < 5; ++i) {
+      const float off = p - (near[k].at + i);
+      near[k].part[i] = std::exp(-off * off / (2 * reach * reach));
+    }
+  }
+  for (int y = 0; y < kFaceWidth; ++y) {
     for (int x = 0; x < kFaceWidth; ++x) {
       float sum[3] = {}, solid = 0;
       for (int s = 0; s < 4; ++s) {  // four points for each pixel
-        const float px = (x + .25f + .5f * (s & 1)) * step - .5f, py = (y + .25f + .5f * (s >> 1)) * step - .5f;
-        const int cx = (int)std::lround(px), cy = (int)std::lround(py);
+        const Near &across = near[x * 2 + (s & 1)], &down = near[y * 2 + (s >> 1)];
         float weight[16] = {};
-        for (int j = cy - 2; j <= cy + 2; ++j) {
-          for (int i = cx - 2; i <= cx + 2; ++i) {
-            if (i < 0 || j < 0 || i >= d.w || j >= d.h) continue;
-            weight[d.at(i, j)] += std::exp(-((px - i) * (px - i) + (py - j) * (py - j)) / (2 * reach * reach));
+        for (int j = 0; j < 5; ++j) {
+          for (int i = 0; i < 5; ++i) {
+            const int cx = across.at + i, cy = down.at + j;
+            if (cx < 0 || cy < 0 || cx >= d.w || cy >= d.h) continue;
+            weight[d.at(cx, cy)] += across.part[i] * down.part[j];
           }
+        }
+        int has[16], n = 0;
+        for (int b = 0; b < 16; ++b) {
+          if (weight[b] > 0) has[n++] = b;
         }
         int best = 0;
         float most = -1;
         for (int a = 0; a < 16; ++a) {
           float v = 0;
-          for (int b = 0; b < 16; ++b) v += like[a][b] * weight[b];
+          for (int k = 0; k < n; ++k) v += like[a][has[k]] * weight[has[k]];
           if (v > most) most = v, best = a;
         }
         if (!best) continue;
@@ -109,25 +121,17 @@ inline void redraw(const Dots& d, int height, float reach, float blend, std::vec
 
 // RGBA, kFaceWidth wide; empty for a class with no figure.
 inline std::vector<uint8_t> face(const uint8_t* rom, size_t size, int who, bool redrawn) {
-  if (!rom || size < 0x392000 || who < 0 || who >= kFaces) return {};
-  const bool portrait = who < 4;
-  detail::Dots d;
-  if (portrait) {
-    d = detail::dots(rom, 4, 6, 0x370181 + who * 32,
-                     [who](int k) { return 0x390000 + (0x60 + who * 4 + k % 4 + k / 4 * 16) * 32; });
-  } else {
-    const bool big = who == 5;
-    const uint32_t at = who == 4 ? 0xa830 : big ? 0xab30 : 0xb130 + (who - 6) * 0x300;
-    d = detail::head(detail::dots(rom, big ? 3 : 2, big ? 4 : 3, 0xcc30 + who * 32, [at](int k) { return at + k * 32; }),
-                     big ? 20 : 16);
-  }
-  const int height = d.h * kFaceWidth / d.w;
-  std::vector<uint8_t> out(kFaceWidth * height * 4);
+  if (!rom || size < 0xd000 || who < 0 || who >= kFaces) return {};
+  const bool big = who == 5;
+  const uint32_t at = who < 5 ? 0x9c30 + who * 0x300 : big ? 0xab30 : 0xb130 + (who - 6) * 0x300;
+  const detail::Dots d = detail::head(
+      detail::dots(rom, big ? 3 : 2, big ? 4 : 3, 0xcc30 + who * 32, [at](int k) { return at + k * 32; }), big ? 20 : 16);
+  std::vector<uint8_t> out(kFaceWidth * kFaceWidth * 4);
   if (redrawn) {
-    detail::redraw(d, height, portrait ? .6f : .55f, portrait ? 90 : 45, out);
+    detail::redraw(d, .55f, 45, out);
     return out;
   }
-  for (int y = 0; y < height; ++y) {
+  for (int y = 0; y < kFaceWidth; ++y) {
     for (int x = 0; x < kFaceWidth; ++x) {
       const int c = d.at(x * d.w / kFaceWidth, y * d.w / kFaceWidth);
       uint8_t* o = &out[(y * kFaceWidth + x) * 4];

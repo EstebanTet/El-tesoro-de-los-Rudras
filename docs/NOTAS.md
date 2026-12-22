@@ -219,8 +219,10 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Los mantras nombrados son palabras enteras en mayúsculas de 2 a 6 letras: puede colarse alguna que no lo sea.
 
 ### Retratos (`faces.h`)
-- Protagonistas (clases 0-3): los de la introducción, 32x48, tiles sin comprimir en `$F9:0000` desde el `$60`, colores en
-  `$F7:0181`. Los demás: la cabeza de su figura del menú, en `$C0:9B70` y siguientes, colores en `$C0:CC30`.
+- Todos salen del mismo tipo de dibujo, para no mezclar estilos: la cabeza de su figura del menú. Clases 0-4 en
+  `$C0:9C30` + `$300` por clase, 5 (24x32) en `$C0:AB30`, 6 en adelante en `$C0:B130`; colores en `$C0:CC30`.
+- Los protagonistas (0-3) tienen además un retrato pintado en la introducción (32x48, `$F9:0000` desde el tile `$60`,
+  colores en `$F7:0181`), pero los demás no: juntos desentonan y no se usa.
 - La versión retocada se calcula en el dispositivo; no hay ninguna imagen del juego en el repositorio.
 
 ### Archivo de guardado
