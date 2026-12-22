@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -28,6 +31,8 @@ Future<void> main() async {
   Snes.pixelFont = true;
   Get.put(ControlsService(), permanent: true);
 
+  await _ready(HomePage.cover);
+
   runApp(GetMaterialApp(
     debugShowCheckedModeBanner: false,
     onGenerateTitle: (_) => appName,
@@ -41,7 +46,7 @@ Future<void> main() async {
     // The system bars are hidden (MainActivity), so app bars would touch the
     // top edge of the screen: keep a little room above them.
     builder: (_, child) => ColoredBox(
-      color: Snes.bg,
+      color: Snes.light ? Snes.bg : HomePage.night,
       child: Padding(
         padding: const EdgeInsets.only(top: 12),
         child: ControlsShortcuts(child: child ?? const SizedBox.shrink()),
@@ -59,6 +64,16 @@ Future<void> main() async {
           name: '/controls', page: () => const ControlsPage(), binding: ControlsBinding()),
     ],
   ));
+}
+
+/// Decodes an image, so that the first frame has it already.
+Future<void> _ready(ImageProvider image) {
+  final done = Completer<void>();
+  image.resolve(ImageConfiguration(bundle: rootBundle)).addListener(ImageStreamListener(
+        (_, _) => done.isCompleted ? null : done.complete(),
+        onError: (_, _) => done.isCompleted ? null : done.complete(),
+      ));
+  return done.future;
 }
 
 /// Bottom screen entry point, run by the second FlutterEngine that
