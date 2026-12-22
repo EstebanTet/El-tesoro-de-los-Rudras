@@ -21,6 +21,10 @@ abstract final class Snes {
   /// is rebuilt (`Get.forceAppUpdate`), since widgets read these directly.
   static bool light = false;
 
+  /// Font of the whole app; the lower panel sets one like the game's own.
+  static String? font;
+  static const gameFont = 'DotGothic16';
+
   // Shell.
   static Color get bg => light ? const Color(0xFFF3F2F7) : const Color(0xFF05052E);
   static Color get surface => light ? const Color(0xFFFFFFFF) : const Color(0xFF16104F);
@@ -84,7 +88,8 @@ abstract final class Snes {
     );
     final rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
     final pill = RoundedRectangleBorder(borderRadius: BorderRadius.circular(100));
-    final base = (light ? ThemeData.light() : ThemeData.dark()).textTheme.apply(bodyColor: text, displayColor: text);
+    final base = (light ? ThemeData.light() : ThemeData.dark()).textTheme
+        .apply(bodyColor: text, displayColor: text, fontFamily: font);
     final tt = base.copyWith(
       titleLarge: base.titleLarge?.copyWith(fontWeight: FontWeight.w700),
       titleMedium: base.titleMedium?.copyWith(fontWeight: FontWeight.w600),
@@ -100,6 +105,7 @@ abstract final class Snes {
       borderSide: BorderSide(color: edge),
     );
     return ThemeData(
+      fontFamily: font,
       useMaterial3: true,
       brightness: light ? Brightness.light : Brightness.dark,
       colorScheme: scheme,

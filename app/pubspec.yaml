@@ -65,6 +65,10 @@ flutter:
   assets:
     - assets/profiles/
     - assets/branding/
+  fonts:
+    - family: DotGothic16
+      fonts:
+        - asset: assets/fonts/DotGothic16.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

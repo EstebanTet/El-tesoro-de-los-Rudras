@@ -33,6 +33,7 @@ class StartMenu(
     private val waiting = TextView(context).apply {
         setTextColor(MUTED)
         textSize = 15f
+        typeface = GameStyle.font(context)
         gravity = Gravity.CENTER
         visibility = GONE
     }
@@ -72,7 +73,7 @@ class StartMenu(
                 text = label
                 textSize = if (upright) 14f else 17f
                 maxLines = 1
-                typeface = Typeface.DEFAULT_BOLD
+                typeface = GameStyle.font(context)
                 setPadding(dp(16f), dp(8f), dp(16f), dp(8f))
                 setOnClickListener { index = i; activate() }
             }

@@ -1,6 +1,7 @@
 package com.sebappz.dsnes
 
 import android.content.Context
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
@@ -23,6 +24,12 @@ object GameStyle {
     const val SKY = 0xFF8CCBFF.toInt()
     const val TEXT = 0xFFF4F4FA.toInt()
     const val MUTED = 0xFFB4B6D6.toInt()
+
+    private var typeface: Typeface? = null
+
+    /** DotGothic16 (OFL), close to the letters of the game; the panel uses it too. */
+    fun font(context: Context): Typeface = typeface
+        ?: Typeface.createFromAsset(context.assets, "flutter_assets/assets/fonts/DotGothic16.ttf").also { typeface = it }
 
     private fun px(context: Context, dp: Float) =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, context.resources.displayMetrics).toInt().coerceAtLeast(1)

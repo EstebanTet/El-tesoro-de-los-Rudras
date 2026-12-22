@@ -88,6 +88,7 @@ flutter build apk --release --target-platform android-arm64 --android-project-ar
 - Basado en [DSnes](https://github.com/zhelon/DSnes) 0.15.1, de zhelon (Sebappz) y colaboradores. Puedes
   [apoyar su trabajo](https://ko-fi.com/sebappz).
 - Emulación: bsnes y bsnes-hd. Filtros: librashader y slang-shaders. Logros: rcheevos.
+- Letra de los menús: DotGothic16, de Fontworks (licencia OFL).
 - Trucos: [libretro-database](https://github.com/libretro/libretro-database).
 
 Licencia GPLv3 ([app/LICENSE](app/LICENSE)). Si compartes el APK, comparte también este código.

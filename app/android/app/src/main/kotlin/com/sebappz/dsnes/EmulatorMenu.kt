@@ -3,7 +3,6 @@ package com.sebappz.dsnes
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Rect
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.util.TypedValue
@@ -86,10 +85,10 @@ class EmulatorMenu(
             }, LinearLayout.LayoutParams(dp(9f).toInt(), dp(9f).toInt()).apply { marginEnd = dp(4f).toInt() })
         }
         title.addView(TextView(context).apply {
+            typeface = GameStyle.font(context)
             text = t("emu_menu_title", "Paused")
             setTextColor(TEXT)
             textSize = 22f
-            typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(10f).toInt(), 0, 0, 0)
         })
         card.addView(title)
@@ -102,11 +101,12 @@ class EmulatorMenu(
             setPadding(p, p / 2, p, p / 2)
         }
         slotLabel = TextView(context).apply {
+            typeface = GameStyle.font(context)
             setTextColor(GameStyle.SKY)
             textSize = 18f
-            typeface = Typeface.DEFAULT_BOLD
         }
         slotInfo = TextView(context).apply {
+            typeface = GameStyle.font(context)
             setTextColor(MUTED)
             textSize = 14f
         }
@@ -133,9 +133,9 @@ class EmulatorMenu(
         )
         actions.forEach { a ->
             val row = TextView(context).apply {
+                typeface = GameStyle.font(context)
                 text = labels[a]
                 textSize = 18f
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 val h = dp(18f).toInt()
                 val v = dp(8f).toInt()
                 setPadding(h, v, h, v)
@@ -148,6 +148,7 @@ class EmulatorMenu(
         }
 
         card.addView(TextView(context).apply {
+            typeface = GameStyle.font(context)
             text = t("emu_menu_hint", "◀ ▶ slot  ·  A select  ·  B / L2 back")
             setTextColor(MUTED)
             textSize = 13f
@@ -180,12 +181,13 @@ class EmulatorMenu(
             setPadding(p, p, p, p)
         }
         card.addView(TextView(context).apply {
+            typeface = GameStyle.font(context)
             text = t("emu_quit_title", "Close the game?")
             setTextColor(TEXT)
             textSize = 22f
-            typeface = Typeface.DEFAULT_BOLD
         })
         card.addView(TextView(context).apply {
+            typeface = GameStyle.font(context)
             text = t("emu_quit_message", "Progress since your last save, in the game or in a state, will be lost.")
             setTextColor(MUTED)
             textSize = 16f
@@ -196,9 +198,9 @@ class EmulatorMenu(
             t("emu_quit_confirm", "Quit"),
         ).forEachIndexed { i, label ->
             val button = TextView(context).apply {
+                typeface = GameStyle.font(context)
                 text = label
                 textSize = 18f
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 val h = dp(18f).toInt()
                 val v = dp(12f).toInt()
                 setPadding(h, v, h, v)

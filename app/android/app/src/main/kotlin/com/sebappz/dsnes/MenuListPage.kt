@@ -3,7 +3,6 @@ package com.sebappz.dsnes
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Rect
-import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
@@ -16,7 +15,7 @@ import android.widget.TextView
 class MenuListPage(context: Context) : FrameLayout(context) {
     class Item(val label: String, val checked: Boolean)
 
-    private val title = text(22f, TEXT, bold = true)
+    private val title = text(22f, TEXT)
     private val note = text(14f, MUTED)
     private val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private val rows = mutableListOf<TextView>()
@@ -46,10 +45,10 @@ class MenuListPage(context: Context) : FrameLayout(context) {
     }
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
-    private fun text(size: Float, color: Int, bold: Boolean = false) = TextView(context).apply {
+    private fun text(size: Float, color: Int) = TextView(context).apply {
         textSize = size
         setTextColor(color)
-        if (bold) typeface = Typeface.DEFAULT_BOLD
+        typeface = GameStyle.font(context)
     }
 
     fun open(heading: String, hint: String, source: () -> List<Item>, pick: (Int) -> Unit) {
@@ -61,7 +60,7 @@ class MenuListPage(context: Context) : FrameLayout(context) {
         rows.clear()
         list.removeAllViews()
         source().forEachIndexed { i, _ ->
-            val row = text(17f, TEXT, bold = true).apply {
+            val row = text(17f, TEXT).apply {
                 setPadding(dp(18f), dp(8f), dp(18f), dp(8f))
                 setOnClickListener { index = i; activate() }
             }
