@@ -18,7 +18,7 @@ int main(int argc, char** argv) {
     assert(rudra::keepPeople(rom.data(), rom.size()));
     int changed = 0;
     for (size_t i = 0; i < rom.size(); ++i) changed += rom[i] != file[i];
-    assert(changed == 4);
+    assert(changed == 6);
     assert(!rudra::keepPeople(rom.data(), rom.size()));  // once
   }
   std::puts("ok");

@@ -182,10 +182,12 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - En el mundo exterior el mar es el fondo 3, con un dibujo que se repite: las franjas lo prolongan fila a fila si
   se repite, para no copiar cajas de texto.
 - Coste en ese PC: 3 a 4 ms por fotograma. Sin medir en una consola.
-- El juego quita a los personajes al salir del 4:3. `wide_people.h` cambia cuatro bytes en memoria: `$C1:4B47` (personaje,
+- El juego quita a los personajes al salir del 4:3. `wide_people.h` cambia seis bytes en memoria: `$C1:4B47` (personaje,
   ahora de -64 a 320) y `$C1:324F` (cada trozo, de -64 a 304). El bit 7 de `+$06` de su ficha es "fuera de pantalla".
   Como mucho se han visto 34 sprites a la vez en los 512 mapas; caben 128.
+  `$C1:4AF2` manda al otro extremo del mapa a quien esté a más de 48 píxeles a la izquierda: ahora son 72. Comprobado andando por los 512 mapas.
 - `$7E0A30` bit `$10`: la cámara se para en el borde del mapa. Si está a 0, el mapa da la vuelta y se dibuja más allá.
+  Al cruzar una puerta ya trae el valor del mapa siguiente mientras se ve el anterior: `cameraStops` guarda el leído hasta que la pantalla se apaga.
 - La tercera capa del mundo (nubes) mide 512 de ancho: `roundRows` la prolonga aparte.
 
 ### Nombres de lugares

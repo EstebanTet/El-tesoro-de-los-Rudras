@@ -1,0 +1,14 @@
+# 1.5.7
+
+**Para actualizar no desinstales: instala el APK nuevo encima.** Al desinstalar, Android borra las partidas.
+**To update, do not uninstall: install the new APK over the old one.** Uninstalling makes Android delete the saves.
+
+## Español
+
+- Los personajes ya salen y entran poco a poco por el borde izquierdo de la pantalla. Antes desaparecían de golpe justo antes de llegar.
+- Al cruzar una puerta cerca del límite de un mapa, el lateral ya no se dibuja de golpe mientras la pantalla se oscurece.
+
+## English
+
+- Characters now leave and enter little by little at the left edge of the screen. They used to vanish all at once just before reaching it.
+- When going through a door near the limit of a map, the side is no longer drawn all of a sudden while the screen fades out.

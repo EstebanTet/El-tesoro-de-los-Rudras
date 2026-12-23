@@ -160,6 +160,24 @@ void roundRows(const Layer& l, const PPUfast::IO::Background& bg, bool rows[32])
   }
 }
 
+// Whether the camera stops at the edges of the map on screen ($7E0A30, bit 4). On going through a
+// door the game writes there what the next map does while this one is still fading out: what was
+// read stays until the screen is dark or shows another map.
+bool cameraStops(const Layer& l, bool fresh) {
+  constexpr int kStep = 16;
+  static bool stops = false;
+  static int w = 0, h = 0;
+  static uint8_t blocks[0x6c00 / kStep + 1];
+  int other = 0;
+  const int size = l.w * l.h;
+  for (int i = 0; i < size; i += kStep) other += blocks[i / kStep] != l.grid[i];
+  if (fresh || w != l.w || h != l.h || other * kStep * 4 > size) stops = cpu.wram[0xa30] & 0x10;
+  w = l.w;
+  h = l.h;
+  for (int i = 0; i < size; i += kStep) blocks[i / kStep] = l.grid[i];
+  return stops;
+}
+
 PPUfast::Line* mapLine() {
   for (int y : {112, 60, 170, 30, 200}) {
     auto& line = ppufast.lines[y];
@@ -181,8 +199,9 @@ bool draw(int side, int edge, uint32_t* left, uint32_t* right) {
   Layer layers[3];
   readLayers(*ref, layers);
   if (!layers[0].match && !layers[1].match) return fail();
-  g_wasMap = true;
   const Layer& main = layers[0].match ? layers[0] : layers[1];
+  const bool stops = cameraStops(main, !g_wasMap || !ref->io.displayBrightness);
+  g_wasMap = true;
 
   bool goesRound[32];
   roundRows(layers[2], bgOf(*ref, 2), goesRound);
@@ -223,13 +242,13 @@ bool draw(int side, int edge, uint32_t* left, uint32_t* right) {
     for (int i = 0; i < 128; ++i) ppufast.objects[i].x = (objects[i].x - shift) & 511;
 
     // Most maps go round, and the game shows it to whoever gets near an edge: so do the sides,
-    // from the start. In others its camera stops there ($7E0A30, bit 4): the edges do not match.
+    // from the start. In others its camera stops there: the edges do not match.
     // In a map hardly wider than the picture the sides would repeat what is on it: nothing,
     // until the game itself has gone past the edge.
     const int world = near(main.camX, bgOf(*ref, layers[0].match ? 0 : 1).hoffset);
     const int first = main.colOf + ((world + kEdge) >> 4), last = main.colOf + ((world + 247) >> 4);
     const bool round = first < 0 || last >= main.w ||
-                       (!(cpu.wram[0xa30] & 0x10) && main.w * 16 >= 256 + 2 * side + 16);
+                       (!stops && main.w * 16 >= 256 + 2 * side + 16);
 
     uint32_t* out = pass ? right : left;
     for (int y = 1; y <= kLines; ++y, out += width) {
