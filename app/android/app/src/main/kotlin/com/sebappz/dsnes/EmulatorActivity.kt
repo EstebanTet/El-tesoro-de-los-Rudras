@@ -148,7 +148,7 @@ class EmulatorActivity : Activity() {
         @JvmStatic private external fun nativeSetWideMaps(on: Boolean)
         @JvmStatic private external fun nativeSetWindowColors(inside: Int, letters: Int)
         @JvmStatic private external fun nativeSetAutosavePrefix(prefix: String)
-        @JvmStatic private external fun nativeSetComforts(battle: Boolean, items: Boolean, saves: Boolean, run: Boolean, turns: Boolean)
+        @JvmStatic private external fun nativeSetComforts(battle: Boolean, items: Boolean, saves: Boolean, run: Boolean, turns: Boolean, text: Int)
 
         /** Width of the picture with the maps in 16:9 (cpp/dsnes_emu.cpp). */
         private const val WIDE_WIDTH = 344
@@ -423,7 +423,7 @@ class EmulatorActivity : Activity() {
     private fun pushCheats() {
         val codes = Cheats.flatten(cheats.filter { it.id in cheatsOn })
         val (address, bytes) = Comforts.FAST_TEXT_CODE
-        nativeSetCheats(if (isRudra && comforts[Comforts.Kind.FAST_TEXT]) codes + address + bytes else codes)
+        nativeSetCheats(if (isRudra && comforts.textSpeed != Comforts.TextSpeed.ORIGINAL) codes + address + bytes else codes)
     }
 
     private val comforts by lazy { Comforts(this) }
@@ -440,6 +440,7 @@ class EmulatorActivity : Activity() {
             isRudra && comforts[Comforts.Kind.AUTOSAVE],
             isRudra && comforts[Comforts.Kind.RUN],
             isRudra && comforts[Comforts.Kind.FAIR_TURNS],
+            if (isRudra) comforts.textSpeed.ordinal else 0,
         )
         pushCheats()
     }
@@ -448,14 +449,16 @@ class EmulatorActivity : Activity() {
         text("emu_menu_comforts", "Comforts"),
         text("emu_comforts_hint", "The original has none of these."),
         {
-            Comforts.Kind.entries.map { MenuListPage.Item(text(it.key, it.fallback), comforts[it]) } +
+            listOf(MenuListPage.Item("${text("emu_text_speed", "Speed of the dialogue")}: ${comforts.textSpeed.let { text(it.key, it.fallback) }}")) +
+                Comforts.Kind.entries.map { MenuListPage.Item(text(it.key, it.fallback), comforts[it]) } +
                 MenuListPage.Item(text("emu_plain_swap", "Turn off the animation when the screens change"), PictureMode(this).plainSwap) +
                 MenuListPage.Item("${text("emu_button_opacity", "Opacity of the ≡ button")}: ${PictureMode(this).buttonOpacity} %") +
                 MenuListPage.Item("${text("emu_disk_opacity", "Opacity of the disk button")}: ${PictureMode(this).diskOpacity} %") +
                 MenuListPage.Item(text("emu_float", "Small window when going to another app"), PictureMode(this).floats)
         },
-    ) { i ->
-        when (val kind = Comforts.Kind.entries.getOrNull(i)) {
+    ) { row ->
+        val i = row - 1
+        if (i < 0) openTextSpeed() else when (val kind = Comforts.Kind.entries.getOrNull(i)) {
             null -> when (i - Comforts.Kind.entries.size) {
                 0 -> PictureMode(this).run { plainSwap = !plainSwap }
                 1 -> nextButtonOpacity()
@@ -464,6 +467,15 @@ class EmulatorActivity : Activity() {
             }
             else -> setComfort(kind, !comforts[kind])
         }
+    }
+
+    private fun openTextSpeed() = listPage().open(
+        text("emu_text_speed", "Speed of the dialogue"),
+        text("emu_text_hint", "The game's own pauses stay, and it still waits for you to turn the page."),
+        { Comforts.TextSpeed.entries.map { MenuListPage.Item(text(it.key, it.fallback), it == comforts.textSpeed) } },
+    ) {
+        comforts.textSpeed = Comforts.TextSpeed.entries[it]
+        applyComforts()
     }
 
     private fun View.unlessGone() = takeIf { it.visibility != View.GONE }

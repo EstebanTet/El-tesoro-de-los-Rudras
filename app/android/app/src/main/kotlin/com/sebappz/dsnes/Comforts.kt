@@ -5,7 +5,6 @@ import android.content.Context
 /** Changes that make playing easier, off as in the original unless they say so. */
 class Comforts(context: Context) {
     enum class Kind(val key: String, val fallback: String, val byDefault: Boolean = false) {
-        FAST_TEXT("emu_comfort_text", "Fast text, without holding A"),
         MORE_ITEMS("emu_comfort_items", "More than nine of each item (the rest goes to a reserve)"),
         AUTO_BATTLE("emu_comfort_battle", "Automatic battle (stops when someone is below 25 % HP)"),
         RUN("emu_comfort_run", "Always run with the gamepad (hold B to walk)", true),
@@ -13,12 +12,28 @@ class Comforts(context: Context) {
         AUTOSAVE("emu_comfort_save", "Save by itself on changing place", true),
     }
 
+    /** Of the dialogue. The order is that of dsnes_emu.cpp. */
+    enum class TextSpeed(val key: String, val fallback: String) {
+        ORIGINAL("emu_text_original", "Original"),
+        FAST("emu_text_fast", "Fast"),
+        VERY_FAST("emu_text_very_fast", "Very fast"),
+        AT_ONCE("emu_text_at_once", "All at once"),
+    }
+
     private val prefs = context.getSharedPreferences("comforts", Context.MODE_PRIVATE)
 
     operator fun get(kind: Kind) = prefs.getBoolean(kind.name, kind.byDefault)
     operator fun set(kind: Kind, on: Boolean) = prefs.edit().putBoolean(kind.name, on).apply()
 
+    /** Until 1.5.3 it was only on or off. */
+    var textSpeed: TextSpeed
+        get() = prefs.getString(TEXT_SPEED, null)?.let { name -> TextSpeed.entries.firstOrNull { it.name == name } }
+            ?: if (prefs.getBoolean("FAST_TEXT", false)) TextSpeed.FAST else TextSpeed.ORIGINAL
+        set(speed) = prefs.edit().putString(TEXT_SPEED, speed.name).apply()
+
     companion object {
+        private const val TEXT_SPEED = "text_speed"
+
         /** $C0:2DFA: a letter each frame, as with the button held. */
         val FAST_TEXT_CODE = 0xC02DFA to 0xD080
     }

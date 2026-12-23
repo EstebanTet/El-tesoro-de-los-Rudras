@@ -313,6 +313,15 @@ Diálogos, menús y combates dibujan sus ventanas en líneas de modo 5 con los m
 solo si son los del juego, en la copia de la paleta de esa línea: la del juego no se toca. La llamada se mete en `line.cpp` con
 CMake. El degradado de los menús es una resta de gris, así que sale igual en cualquier color. Colores en `WindowColors.kt`.
 
+### Velocidad de los diálogos
+El juego escribe una letra cada 4 fotogramas (`$7E:0B34`). «Rápida» es el truco de `$C0:2DFA`: una por fotograma, que es el máximo
+del juego porque solo copia una letra a la pantalla en cada uno. Por encima, `rushText()` añade fotogramas que no se ven mientras
+`TextRush` nota que el puntero del texto (`$7E:0B26`) avanza en cada uno: hasta 3 en «Muy rápida» y los que quepan mientras quede sonido preparado en
+«Instantánea». En ellos `dsnes_hold_sound()` pone a 0 la frecuencia del SMP, y la música queda igual que sin acelerar.
+
+### Atributos del grupo
+Ataque, defensa y los atributos con equipo valen 0 hasta que el juego los calcula, al abrir su menú o en el primer combate. El panel los oculta mientras tanto.
+
 ### Tutorial
 `Tutorial.kt`: el juego espera mientras está abierto. Las páginas dependen del aparato (una o dos pantallas, con o sin mando, disquete visible).
 

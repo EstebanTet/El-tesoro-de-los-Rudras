@@ -268,9 +268,12 @@ class _Character extends StatelessWidget {
           ])),
         ]),
         const SizedBox(height: 8),
-        numbers(const ['attack', 'defence', 'magic_defence']),
-        const SizedBox(height: 2),
-        numbers(const ['strength', 'agility', 'speed', 'spirit']),
+        // The game works them out on opening its menu or in the first battle: until then they are 0.
+        if (_v('strength') != 0) ...[
+          numbers(const ['attack', 'defence', 'magic_defence']),
+          const SizedBox(height: 2),
+          numbers(const ['strength', 'agility', 'speed', 'spirit']),
+        ],
         Text('rudra_next'.trParams({'n': _n(_v('to_next'))}),
             style: t.bodySmall?.copyWith(color: Snes.muted)),
         if (worn.isNotEmpty) ...[

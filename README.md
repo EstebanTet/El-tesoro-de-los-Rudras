@@ -88,7 +88,7 @@ dentro del APK, gracias a [sus autores](#créditos-y-licencia).
   que estás, con las puertas que has cruzado. Se descubren a medida que avanzas.
 - **Cuaderno de mantras**: los tuyos, los escritos en las otras historias y los nombrados en los diálogos.
 - **Colores de las ventanas** del juego (diálogos, menús y combates): ocho fondos y siete colores de letra, o los originales.
-- **Comodidades**, cada una con su interruptor: texto rápido, más de nueve de cada objeto, combate automático y
+- **Comodidades**, cada una con su interruptor: velocidad de los diálogos (hasta instantánea), más de nueve de cada objeto, combate automático y
   guardado automático (tres copias).
 - **Reproductor** con los temas del juego. La partida espera mientras escuchas.
 - **Idiomas**: inglés, con el parche de Aeon Genesis, español, con el de Lukas, o el japonés original. Se eligen en la
@@ -250,7 +250,7 @@ music are made on your device from it.
 - **Maps the game never had**: the world and the place you are in, revealed as you go.
 - **Dialogue log** with the last 200 lines (English and Spanish) and a **mantra notebook**.
 - **Colours of the game's windows** (dialogue, menus and battles): eight backgrounds and seven letter colours, or the original ones.
-- **Comforts**, each with its switch: fast text, more than nine of each item, automatic battle and autosave.
+- **Comforts**, each with its switch: dialogue speed (up to all at once), more than nine of each item, automatic battle and autosave.
 - **Picture**: the original, or a retouched one with light, shadows and redrawn outlines, plus HD pixel, CRT and LCD filters.
 - **Save at any moment** with the floppy disk at the upper left: six slots with picture and date. The app asks before exiting, and
   *Continue* brings you back to the same moment.

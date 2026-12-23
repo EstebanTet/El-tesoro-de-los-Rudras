@@ -37,6 +37,7 @@
 
 #include "achievements/ra_session.h"
 #include "play_tools.h"
+#include "text_rush.h"
 #include "reserve.h"
 #include "room_store.h"
 #include "rudra_text.h"
@@ -248,6 +249,7 @@ int g_areaInfo[6] = {0, 0, 0, -1, -1, 1};
 // The finger on the picture. What Kotlin sends waits here for the emulation thread.
 extern "C" void dsnes_touch_view(rudra::TouchView* v);
 extern "C" void dsnes_blind(bool on);
+extern "C" void dsnes_hold_sound(bool on);
 using TouchClock = std::chrono::steady_clock;
 struct TouchEvent { int what; float x, y; TouchClock::time_point at; };  // 0 down, 1 move, 2 up, 3 the menu button, 4 forget it
 std::mutex g_touchMutex;
@@ -1337,6 +1339,8 @@ int16_t inputState(unsigned port, unsigned device, unsigned, unsigned id) {
   return 0;
 }
 
+rudra::TextRush g_textRush;  // emulation thread only
+
 // A frame of the game that is neither seen nor heard.
 void hiddenFrame(bool blind) {
   applyCheats();
@@ -1345,10 +1349,33 @@ void hiddenFrame(bool blind) {
   dsnes_blind(blind);
   retro_run();
   dsnes_blind(false);
+  dsnes_hold_sound(false);  // before saving anything, which waits for the sound
   g_skipOutput = false;
+  g_textRush.see(dsnes_wram_mut());
   followText();
   dsnes_ra::RaSession::afterFrame();  // a real frame: see RaSession::afterFrame
   recordHistory();
+}
+
+// How fast the dialogue is written. Up to kTextFast it is the game that does it, a letter each
+// frame (see pushCheats); above that, frames that are not seen are added while it writes, with
+// the music held where it is.
+enum { kTextOriginal, kTextFast, kTextVeryFast, kTextAtOnce };
+std::atomic<int> g_textSpeed{kTextOriginal};
+
+int rushText() {
+  if (g_textSpeed < kTextVeryFast || g_mapPath.empty()) return 0;
+  using clock = std::chrono::steady_clock;
+  const auto end = clock::now() + std::chrono::milliseconds(8);
+  const int most = g_textSpeed == kTextVeryFast ? 3 : 60;
+  int frames = 0;
+  while (frames < most && g_textRush.writing() &&
+         (clock::now() < end || (g_audioOk && ringFill() > kTargetFrames / 3))) {  // as in hurry()
+    dsnes_hold_sound(true);
+    hiddenFrame(true);
+    ++frames;
+  }
+  return frames;
 }
 
 // The game's cursor goes step by step to what was touched. All that fits while there is
@@ -1410,6 +1437,7 @@ void emuThread(std::string romPath) {
   g_rooms.open(beside(".rooms"));
   g_reserve.open(beside(".reserve"));
   g_journalShown = -1;
+  g_textRush.forget();
   g_hands.drop();
   g_touch.drop();
   g_fought = false;
@@ -1479,11 +1507,13 @@ void emuThread(std::string romPath) {
         ++frames;
       }
       frames += hurry();
+      frames += rushText();
       applyCheats();
       beforeGameFrame();
       g_holdPicture = g_touch.pointing() || g_hands.going();
       retro_run();
       g_holdPicture = false;
+      g_textRush.see(dsnes_wram_mut());
       followText();
       followGame();
       dsnes_ra::RaSession::afterFrame();
@@ -1598,12 +1628,13 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetAutosavePrefix(JNIEnv* env, jcl
 // The party fights by itself, more than nine of each thing, states saved by themselves. Any time.
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeSetComforts(JNIEnv*, jclass, jboolean battle, jboolean items,
-                                                          jboolean saves, jboolean run, jboolean turns) {
+                                                          jboolean saves, jboolean run, jboolean turns, jint text) {
   g_autoBattle = battle == JNI_TRUE;
   g_moreItems = items == JNI_TRUE;
   g_autosave = saves == JNI_TRUE;
   g_alwaysRun = run == JNI_TRUE;
   g_fairTurns = turns == JNI_TRUE;
+  g_textSpeed = text;
 }
 
 // Maps in 16:9 (Rudra no Hihou). Any time.

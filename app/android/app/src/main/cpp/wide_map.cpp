@@ -532,4 +532,12 @@ extern "C" void dsnes_wide_places(int out[15]) {
 }
 
 // Frames that nobody sees or hears: without drawing them they take much less.
+// Between on and off the console goes on with its sound stopped: the music neither
+// skips nor goes faster. Off before saving a state, which waits for the sound.
+extern "C" void dsnes_hold_sound(bool on) {
+  static uint32_t frequency = 0;
+  if (on == (frequency != 0)) return;
+  std::swap(frequency, SuperFamicom::smp.frequency);
+}
+
 extern "C" void dsnes_blind(bool on) { SuperFamicom::system.runAhead = on; }
