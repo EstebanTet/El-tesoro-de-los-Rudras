@@ -101,7 +101,7 @@ class RudraBattle {
 }
 
 class RudraBattleView extends StatelessWidget {
-  const RudraBattleView({super.key, required this.battle, this.orders, this.auto = false, this.onAuto, this.numbers = true, this.onNumbers, this.life = true, this.onLife});
+  const RudraBattleView({super.key, required this.battle, this.orders, this.auto = false, this.onAuto, this.numbers = true, this.onNumbers, this.life = true, this.onLife, this.weakness = true, this.onWeakness});
 
   /// The menu to touch, while the game asks for something.
   final Widget? orders;
@@ -118,30 +118,41 @@ class RudraBattleView extends StatelessWidget {
   final bool life;
   final ValueChanged<bool>? onLife;
 
+  /// Whether what they are weak to is told.
+  final bool weakness;
+  final ValueChanged<bool>? onWeakness;
+
   final RudraBattle? battle;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final b = battle;
+    // What the game itself never tells.
+    final reveal = onLife == null || onWeakness == null
+        ? null
+        : Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 16, children: [
+            Text('rudra_reveal'.tr, style: t.bodyLarge?.copyWith(color: Snes.muted)),
+            _Check('rudra_foe_life'.tr, on: life, onChanged: onLife!),
+            _Check('rudra_foe_weak'.tr, on: weakness, onChanged: onWeakness!),
+          ]);
     if (b == null) {
       return Center(
-        child: Text('rudra_battle_none'.tr,
-            textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: Snes.muted)),
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('rudra_battle_none'.tr,
+                textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: Snes.muted)),
+            if (reveal != null) ...[const SizedBox(height: 28), reveal],
+          ]),
+        ),
       );
     }
     if (orders case final o?) return o;
     return ListView(children: [
       if (onAuto != null)
         RudraAuto(on: auto, onChanged: onAuto!),
-      for (final (i, e) in b.enemies.indexed) _Enemy(number: i + 1, enemy: e, mantras: b.against(e), numbers: numbers, life: life),
-      if (onLife != null)
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text('rudra_foe_life'.tr, style: t.bodyLarge),
-          value: life,
-          onChanged: onLife,
-        ),
+      for (final (i, e) in b.enemies.indexed) _Enemy(number: i + 1, enemy: e, mantras: b.against(e), numbers: numbers, life: life, weakness: weakness),
+      ?reveal,
       if (onNumbers != null && life)
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -151,6 +162,24 @@ class RudraBattleView extends StatelessWidget {
         ),
     ]);
   }
+}
+
+/// A box to tick, with its name: touching either does.
+class _Check extends StatelessWidget {
+  const _Check(this.name, {required this.on, required this.onChanged});
+  final String name;
+  final bool on;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onChanged(!on),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Checkbox(value: on, onChanged: (v) => onChanged(v ?? false)),
+          Text(name, style: Theme.of(context).textTheme.bodyLarge),
+        ]),
+      );
 }
 
 /// The switch for the party to fight by itself.
@@ -169,12 +198,12 @@ class RudraAuto extends StatelessWidget {
 }
 
 class _Enemy extends StatelessWidget {
-  const _Enemy({required this.number, required this.enemy, required this.mantras, required this.numbers, required this.life});
+  const _Enemy({required this.number, required this.enemy, required this.mantras, required this.numbers, required this.life, required this.weakness});
 
   final int number;
   final RudraEnemy enemy;
   final List<RudraMantra> mantras;
-  final bool numbers, life;
+  final bool numbers, life, weakness;
 
   @override
   Widget build(BuildContext context) {
@@ -196,8 +225,10 @@ class _Enemy extends StatelessWidget {
             const SizedBox(height: 6),
             RudraBar(label: 'rudra_hp'.tr, value: enemy.hp, max: enemy.hpMax, color: const Color(0xFFD8434A), numbers: numbers),
           ],
-          const SizedBox(height: 8),
-          if (weak == null)
+          if (weakness) const SizedBox(height: 8),
+          if (!weakness)
+            const SizedBox()
+          else if (weak == null)
             Text('rudra_no_weakness'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted))
           else ...[
             Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [

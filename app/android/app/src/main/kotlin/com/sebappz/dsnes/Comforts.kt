@@ -10,7 +10,8 @@ class Comforts(context: Context) {
         RUN("emu_comfort_run", "Always run with the gamepad (hold B to walk)", true),
         FAIR_TURNS("emu_comfort_turns", "Battles without the slips of the translations (turns by speed; mantras do not change strength)", true),
         AUTOSAVE("emu_comfort_save", "Save by itself on changing place", true),
-        ENEMY_LIFE("emu_comfort_foe_life", "Show the enemies' life bars", true),
+        ENEMY_LIFE("emu_comfort_foe_life", "Reveal the enemies' life bars", true),
+        ENEMY_WEAKNESS("emu_comfort_foe_weak", "Reveal the enemies' weaknesses", true),
         ENEMY_NUMBERS("emu_comfort_numbers", "Numbers beside the enemies' life bars", true),
     }
 

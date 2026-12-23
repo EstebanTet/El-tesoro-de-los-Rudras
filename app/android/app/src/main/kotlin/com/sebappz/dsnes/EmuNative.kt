@@ -76,8 +76,9 @@ object EmuNative {
             "battle" -> {
                 val text = nativeBattle()
                 val on = { kind: Comforts.Kind -> EmulatorActivity.running?.hasComfort(kind) ?: true }
-                // "n", without numbers in the enemies' life; "v", without their life at all.
-                val hidden = (if (on(Comforts.Kind.ENEMY_NUMBERS)) "" else "n\n") + if (on(Comforts.Kind.ENEMY_LIFE)) "" else "v\n"
+                // "n", without numbers in the enemies' life; "v", without their life at all; "w", without what they are weak to.
+                val hidden = (if (on(Comforts.Kind.ENEMY_NUMBERS)) "" else "n\n") + (if (on(Comforts.Kind.ENEMY_LIFE)) "" else "v\n") +
+                    if (on(Comforts.Kind.ENEMY_WEAKNESS)) "" else "w\n"
                 result.success(if (text.isEmpty()) text else text + hidden)
             }
             "journal" -> result.success(nativeJournal(call.argument<Int>("version") ?: 0))
@@ -101,6 +102,10 @@ object EmuNative {
             }
             "enemyLife" -> {
                 EmulatorActivity.running?.setComfort(Comforts.Kind.ENEMY_LIFE, call.argument<Boolean>("on") ?: true)
+                result.success(null)
+            }
+            "enemyWeakness" -> {
+                EmulatorActivity.running?.setComfort(Comforts.Kind.ENEMY_WEAKNESS, call.argument<Boolean>("on") ?: true)
                 result.success(null)
             }
             "useItem" -> {

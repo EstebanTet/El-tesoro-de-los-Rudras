@@ -193,6 +193,8 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
                       onAuto: _setAuto),
               life: _bag.life,
               onLife: (on) => widget.channel.invokeMethod<void>('enemyLife', {'on': on}).catchError((_) {}),
+              weakness: _bag.weakness,
+              onWeakness: (on) => widget.channel.invokeMethod<void>('enemyWeakness', {'on': on}).catchError((_) {}),
               numbers: _bag.numbers,
               onNumbers: (on) => widget.channel.invokeMethod<void>('enemyNumbers', {'on': on}).catchError((_) {}),
             ),

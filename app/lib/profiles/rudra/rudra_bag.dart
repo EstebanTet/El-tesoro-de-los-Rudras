@@ -45,7 +45,7 @@ class RudraPerson {
 
 /// What the game's menu tells, from the emulator (rudra_battle.cpp).
 class RudraBag {
-  const RudraBag({this.items = const [], this.worn = const [], this.mantras = const [], this.people = const {}, this.days, this.readable = true, this.order = const {}, this.auto = false, this.numbers = true, this.life = true});
+  const RudraBag({this.items = const [], this.worn = const [], this.mantras = const [], this.people = const {}, this.days, this.readable = true, this.order = const {}, this.auto = false, this.numbers = true, this.life = true, this.weakness = true});
 
   final List<RudraItem> items;
   final List<RudraWorn> worn;
@@ -66,6 +66,9 @@ class RudraBag {
   /// Whether the life of the enemies is shown: the game never tells it.
   final bool life;
 
+  /// Whether what they are weak to is told: nor does the game.
+  final bool weakness;
+
   /// False with the Japanese game: its dialogues cannot be read.
   bool get latin => people.isEmpty || people.values.every((p) => !p.kind.contains(RegExp('[ぁ-ヿ一-龯]')));
 
@@ -82,7 +85,7 @@ class RudraBag {
     final extra = <int, int>{};
     final order = <int, int>{};
     int? days;
-    var readable = true, auto = false, numbers = true, life = true;
+    var readable = true, auto = false, numbers = true, life = true, weakness = true;
     for (final line in (text ?? '').split('\n')) {
       final f = line.split('\t');
       int n(int i) => int.tryParse(f[i]) ?? 0;
@@ -90,6 +93,7 @@ class RudraBag {
       if (f[0] == 'a') auto = true;
       if (f[0] == 'n') numbers = false;
       if (f[0] == 'v') life = false;
+      if (f[0] == 'w') weakness = false;
       if (f[0] == 'r' && f.length == 3) extra[n(1)] = n(2);
       if (f[0] == 'b' && f.length == 3) order[n(1)] = n(2);
       if (f[0] == 'd' && f.length == 2) days = int.tryParse(f[1]);
@@ -99,7 +103,7 @@ class RudraBag {
     }
     return RudraBag(
         items: [for (final i in items) RudraItem(i.id, i.count, i.name, i.about, extra[i.id] ?? 0, i.tone)],
-        order: order, auto: auto, numbers: numbers, life: life, worn: worn, mantras: RudraMantra.parse(text), people: people, days: days, readable: readable);
+        order: order, auto: auto, numbers: numbers, life: life, weakness: weakness, worn: worn, mantras: RudraMantra.parse(text), people: people, days: days, readable: readable);
   }
 }
 

@@ -70,11 +70,13 @@ class RudraOrders extends StatelessWidget {
 
   /// The enemies standing it does more harm to, each name once.
   String _strong(RudraMantra m) {
+    if (!bag.weakness) return '';
     final names = {for (final e in battle.enemies) if (e.hp > 0 && m.element & rudraWeakness(e.element) != 0) _name(e)};
     return names.isEmpty ? '' : 'rudra_strong'.trParams({'n': names.join(', ')});
   }
 
   String _weakness(RudraEnemy e) {
+    if (!bag.weakness) return '';
     final weak = rudraElement(rudraWeakness(e.element));
     return weak == null ? '' : '${'rudra_weak_to'.tr} ${weak.nameKey.tr}';
   }

@@ -16,7 +16,7 @@
 - Al elegir objetivo se ve la figura de cada enemigo y de cada aliado, tal como salen en el combate.
 - Nuevo: escribe mantras con el teclado de Android desde la pestaña *Mantras*, con una pantalla o con dos. Hay que estar andando por el mapa.
 - El panel se adapta a cualquier pantalla inferior: 4:3, cuadrada, panorámica o vertical, pequeña o grande. En *Ajustes* se puede cambiar además su tamaño.
-- La vida de los enemigos se puede ocultar, para quien no quiera pistas que el juego no da: *Mostrar barras de vida de los enemigos*, en el panel o en *Comodidades*.
+- Las barras de vida y las debilidades de los enemigos se pueden ocultar por separado, para quien no quiera pistas que el juego no da: *Revelar*, en la pestaña *Combate* o en *Comodidades*.
 - Con el juego en japonés, el panel ya muestra los mantras escritos.
 
 ## English
@@ -32,5 +32,5 @@
 - When choosing a target you see the sprite of each enemy and each ally, just as they are in the battle.
 - New: write mantras with the Android keyboard from the *Mantras* tab, with one screen or two. You have to be walking on the map.
 - The panel fits any lower screen: 4:3, square, wide or upright, small or big. Its size can also be changed in *Settings*.
-- The enemies' life can be hidden, if you do not want hints the game does not give: *Show the enemies' life bars*, in the panel or in *Comforts*.
+- The enemies' life bars and weaknesses can each be hidden, if you do not want hints the game does not give: *Reveal*, in the *Battle* tab or in *Comforts*.
 - With the Japanese game, the panel now shows the mantras you have written.

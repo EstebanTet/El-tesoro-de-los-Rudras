@@ -368,19 +368,30 @@ void main() {
     }
   });
 
-  testWidgets('the life of the enemies can be hidden', (tester) async {
+  testWidgets('the life of the enemies and their weaknesses are revealed or not, each by itself', (tester) async {
     const text = 'e\tLugal\t2\t19\t30\t2\t1';
-    expect(RudraBag.parse(text).life, isTrue);
-    expect(RudraBag.parse('$text\nv').life, isFalse);
-    bool? asked;
-    for (final life in [true, false]) {
+    expect((RudraBag.parse(text).life, RudraBag.parse(text).weakness), (true, true));
+    expect((RudraBag.parse('$text\nv').life, RudraBag.parse('$text\nw').weakness), (false, false));
+    final asked = <String>[];
+    Future<void> show(RudraBattle? battle, bool life, bool weakness) async {
       await tester.pumpWidget(GetMaterialApp(
-        home: Scaffold(body: RudraBattleView(battle: RudraBattle.parse(text), life: life, onLife: (on) => asked = on)),
+        translations: AppTranslations(),
+        locale: const Locale('es', 'ES'),
+        home: Scaffold(body: RudraBattleView(battle: battle, life: life, weakness: weakness,
+            onLife: (on) => asked.add('life $on'), onWeakness: (on) => asked.add('weakness $on'))),
       ));
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('19 / 30'), life ? findsOneWidget : findsNothing);
     }
-    await tester.tap(find.byType(Switch).first);
-    expect(asked, isTrue);
+    await show(RudraBattle.parse(text), true, false);
+    expect(find.text('19 / 30'), findsOneWidget);
+    expect(find.text('Fuego'), findsNothing);
+    await show(RudraBattle.parse(text), false, true);
+    expect(find.text('19 / 30'), findsNothing);
+    expect(find.text('Fuego'), findsOneWidget);
+    // Also out of battle, before it can spoil anything.
+    await show(null, false, true);
+    await tester.tap(find.text('Barras de vida'));
+    await tester.tap(find.byType(Checkbox).last);
+    expect(asked, ['life true', 'weakness false']);
   });
 }
