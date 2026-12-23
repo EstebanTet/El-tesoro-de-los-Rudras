@@ -221,7 +221,7 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Combates aleatorios: `$C1:3846` descuenta un paso de `$7E0923` y al llegar a 0 empieza el combate. Se sortea en
   `$C2:F0F0`, que usa los bits 5 y 6. El truco de la mitad de combates usa el bit 7 para descontar un paso de cada dos.
 - Tabla en la ROM: `$E3:0000`, 50 bytes por enemigo; nombres en `$C3:0808`, 8 letras. Igual en japonés y español.
-- Mantras escritos: `$7E:E200`, 32 bytes. `+$06` elemento (solo los de daño), `+$10` potencia, `+$16` coste, `+$18` efecto.
+- Mantras escritos: `$7E:E200`, 32 bytes; el nombre en `+$00`, o en `+$1A` en japonés. Nombres enteros otra vez en `$7E:E600` (12 bytes; 6 en japonés). `+$06` elemento (solo los de daño), `+$10` potencia, `+$16` coste, `+$18` efecto.
 - Frase del efecto: `$DC:BE97` + efecto da un número, y la tabla `$C0:72F4` su sitio en el banco `$F0`.
 - Comprobado en dos combates (uno y dos enemigos). Agua se deduce por descarte; los demás los nombra el juego.
 - Menú (`battle_hands.h`): `$7E0BD4` fase (1 órdenes, 2 mantras, 3 objetos, 5 a quién), `$0BB9` de quién es el turno,
@@ -323,6 +323,17 @@ El juego escribe una letra cada 4 fotogramas (`$7E:0B34`). «Rápida» es el tru
 del juego porque solo copia una letra a la pantalla en cada uno. Por encima, `rushText()` añade fotogramas que no se ven mientras
 `TextRush` nota que el puntero del texto (`$7E:0B26`) avanza en cada uno: hasta 3 en «Muy rápida» y los que quepan mientras quede sonido preparado en
 «Instantánea». En ellos `dsnes_hold_sound()` pone a 0 la frecuencia del SMP, y la música queda igual que sin acelerar.
+
+### Colores por efecto
+`toneOfMantra` y `toneOfThing` (`rudra_battle.cpp`) sacan un tono del elemento o del número de la frase que explica el efecto, iguales
+en todas las versiones. Los nombres y colores están en `rudra_mantras.dart` (`_tones`). Los objetos no tienen dibujo en el juego.
+
+### Dibujos de los enemigos (`enemy_art.h`)
+Se sacan de los sprites del combate la primera vez que pide órdenes, y no se repiten: después pueden estar parpadeando por un golpe.
+Un enemigo hecho con el fondo y no con sprites se queda sin dibujo.
+
+### Escribir mantras (`write_mantra.h`)
+Lo hace el propio menú del juego, sin que se vea, y luego se recupera el momento anterior con el mantra nuevo. Solo andando por un mapa.
 
 ### Actualizaciones
 `Updates.kt` lee la última Release (`releases/latest`), saca la versión de la etiqueta (`1.5.6`, `v.1.5.6`) y usa su primer `.apk`.

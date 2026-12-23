@@ -45,11 +45,13 @@
 #include "room_store.h"
 #include "rudra_text.h"
 #include "battle_hands.h"
+#include "enemy_art.h"
 #include "faces.h"
 #include "journal.h"
 #include "map_store.h"
 #include "rudra_stage.h"
 #include "use_item.h"
+#include "write_mantra.h"
 #include "side_frame.h"
 #include "pad_play.h"
 #include "touch_play.h"
@@ -210,6 +212,7 @@ extern "C" int dsnes_screen_light();
 extern "C" bool dsnes_rudra_party();
 extern "C" void dsnes_map_draw(const uint8_t* seen, uint32_t* out, uint32_t sea);
 extern "C" void dsnes_rudra_battle(std::string& out);
+extern "C" bool dsnes_enemy_art(int place, rudra::EnemyArt& art);
 
 constexpr int kWorldMaps = 10, kWorldSize = 96;
 constexpr uint32_t kSea = 0xff9a8668;  // RGBA from the low byte: a greyish blue
@@ -225,6 +228,8 @@ std::vector<uint32_t> g_mapPicture;   // RGBA, 8x8 pixels a block, transparent w
 std::vector<uint8_t> g_mapPlaces;
 int g_mapInfo[6] = {0, 0, 0, -1, -1, 0};  // version, width, height, column, row, inside a place
 std::string g_battle;
+struct Drawn { int number = 0; rudra::EnemyArt art; };
+Drawn g_drawn[8];  // the enemies, by their place; guarded by g_mapMutex
 
 // ---- the notebook, the rooms, the reserve and the hands of the bottom screen ----
 
@@ -506,6 +511,30 @@ void autosave(int scene) {
   g_rooms.save();
 }
 
+// Draws each enemy once, the first time the battle asks for orders with it standing: later it may be
+// flashing or half gone. Its line: "p", place, number of the drawing.
+void drawEnemies(std::string& battle) {
+  static int last = 0;
+  const uint8_t* w = dsnes_wram_mut();
+  const bool fighting = dsnes_rudra_fighting();
+  const int phase = rudra::battleMoment(w, fighting, dsnes_rudra_members()).phase;
+  for (int i = 0; i < 8; ++i) {
+    const uint8_t* e = w + 0xe00 + i * 0x80;
+    Drawn now;
+    {
+      std::lock_guard<std::mutex> lock(g_mapMutex);
+      if (!fighting || !(e[0] & 0x80) || !(e[8] | e[9])) g_drawn[i] = Drawn();
+      now.number = g_drawn[i].number;
+    }
+    if (!now.number && phase && dsnes_enemy_art(i, now.art)) {
+      now.number = ++last;
+      std::lock_guard<std::mutex> lock(g_mapMutex);
+      g_drawn[i] = now;
+    }
+    if (now.number) battle += "p\t" + std::to_string(i) + '\t' + std::to_string(now.number) + '\n';
+  }
+}
+
 // After a frame of the game: notes what it shows of the world, a few times a second.
 void followGame() {
   if (g_mapPath.empty() || --g_mapWait > 0) return;
@@ -524,6 +553,7 @@ void followGame() {
         if (extra[i]) battle += "r\t" + std::to_string(rudra::Reserve::kFirst + i) + '\t' + std::to_string(extra[i]) + '\n';
       }
       if (g_autoBattle) battle += "a\n";  // the party fights by itself
+      drawEnemies(battle);
     }
     std::lock_guard<std::mutex> lock(g_mapMutex);
     g_battle.swap(battle);
@@ -702,8 +732,9 @@ void saveBattery() {
   lastPath = g_batteryPath;
 }
 
-enum class StateOp { None, Save, Load, Reset, Use };
+enum class StateOp { None, Save, Load, Reset, Use, Write };
 int g_useWhat[2] = {0, 0};  // thing and character
+rudra::Written g_written = rudra::Written::kNotNow;
 std::mutex g_stateMutex;
 std::condition_variable g_stateCv;
 StateOp g_stateOp = StateOp::None;
@@ -774,7 +805,8 @@ void keepPicture(const uint8_t* data, unsigned width, unsigned height, size_t pi
   }
 }
 
-bool useThing(int id, int slot) {
+// Does something with the game's own menu, out of sight. False if the menu cannot be opened now.
+bool outOfSight(const std::function<void(const rudra::UseHost&)>& what) {
   int where[8];
   const uint8_t* grid = nullptr;
   if (g_mapPath.empty() || (g_stage && g_stage->active()) || !dsnes_map_where(where, &grid)) return false;
@@ -790,10 +822,25 @@ bool useThing(int id, int slot) {
   };
   host.wram = [] { return dsnes_wram_mut(); };
   g_stageInput = g_skipOutput = true;
-  const bool ok = rudra::useItem(host, id, slot);
+  what(host);
   g_stageInput = g_skipOutput = false;
   g_stageButtons = 0;
+  return true;
+}
+
+bool useThing(int id, int slot) {
+  bool ok = false;
+  outOfSight([&](const rudra::UseHost& host) { ok = rudra::useItem(host, id, slot); });
   return ok;
+}
+
+bool writeWord(const std::string& word) {
+  g_written = rudra::Written::kNotNow;
+  // The translations have other letters: Aspirade, the first thing (see rudra_battle.cpp).
+  const uint8_t* rom = dsnes_rom_mut();
+  const bool latin = dsnes_rom_size() > 0x3400e && rom[0x3400d] == 0xe6;
+  outOfSight([&](const rudra::UseHost& host) { g_written = rudra::writeMantra(host, word, latin); });
+  return g_written == rudra::Written::kDone;
 }
 
 // The game's own saves at that moment, in "<state>.sram": loading a state puts them back, so
@@ -846,8 +893,8 @@ bool loadState(const std::string& path) {
 void serviceStateRequest() {
   std::lock_guard<std::mutex> lock(g_stateMutex);
   if (g_stateOp == StateOp::None) return;
-  if (g_stateOp == StateOp::Use) {
-    g_stateOk = useThing(g_useWhat[0], g_useWhat[1]);
+  if (g_stateOp == StateOp::Use || g_stateOp == StateOp::Write) {
+    g_stateOk = g_stateOp == StateOp::Use ? useThing(g_useWhat[0], g_useWhat[1]) : writeWord(g_statePath);
     g_stateOp = StateOp::None;
     g_stateCv.notify_all();
     return;
@@ -1919,6 +1966,40 @@ Java_com_sebappz_dsnes_EmuNative_nativeUseItem(JNIEnv*, jclass, jint id, jint sl
   g_useWhat[0] = id;
   g_useWhat[1] = slot;
   return requestState(StateOp::Use, std::string()) ? JNI_TRUE : JNI_FALSE;
+}
+
+// Writes a mantra (write_mantra.h, with what the answer means). About a second too: not from the main thread.
+JNIEXPORT jint JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeWriteMantra(JNIEnv* env, jclass, jstring word) {
+  static std::mutex one;
+  std::lock_guard<std::mutex> lock(one);
+  const char* text = word ? env->GetStringUTFChars(word, nullptr) : nullptr;
+  if (!text) return (jint)rudra::Written::kBadWord;
+  const std::string asked = text;
+  env->ReleaseStringUTFChars(word, text);
+  {
+    std::lock_guard<std::mutex> state(g_stateMutex);
+    g_written = rudra::Written::kNotNow;
+  }
+  if (requestState(StateOp::Write, asked)) return (jint)rudra::Written::kDone;
+  std::lock_guard<std::mutex> state(g_stateMutex);
+  return (jint)(g_written == rudra::Written::kDone ? rudra::Written::kNotNow : g_written);
+}
+
+// A drawing of an enemy, by its number (enemy_art.h): width and height, 2 bytes each, and RGBA. Null if none.
+JNIEXPORT jbyteArray JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeEnemyArt(JNIEnv* env, jclass, jint number) {
+  std::lock_guard<std::mutex> lock(g_mapMutex);
+  for (const Drawn& d : g_drawn) {
+    if (!number || d.number != number) continue;
+    const uint8_t head[4] = {(uint8_t)d.art.w, (uint8_t)(d.art.w >> 8), (uint8_t)d.art.h, (uint8_t)(d.art.h >> 8)};
+    jbyteArray out = env->NewByteArray((jsize)(4 + d.art.rgba.size()));
+    if (!out) return nullptr;
+    env->SetByteArrayRegion(out, 0, 4, reinterpret_cast<const jbyte*>(head));
+    env->SetByteArrayRegion(out, 4, (jsize)d.art.rgba.size(), reinterpret_cast<const jbyte*>(d.art.rgba.data()));
+    return out;
+  }
+  return nullptr;
 }
 
 }  // extern "C"

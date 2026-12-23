@@ -7,9 +7,11 @@ import 'package:dsnes/profiles/rudra/rudra_battle.dart';
 import 'package:dsnes/profiles/rudra/rudra_face.dart';
 import 'package:dsnes/profiles/rudra/rudra_journal.dart';
 import 'package:dsnes/profiles/rudra/rudra_map.dart';
+import 'package:dsnes/profiles/rudra/rudra_mantras.dart';
 import 'package:dsnes/profiles/rudra/rudra_music.dart';
 import 'package:dsnes/profiles/rudra/rudra_orders.dart';
 import 'package:dsnes/profiles/rudra/rudra_panel.dart';
+import 'package:dsnes/profiles/rudra/rudra_writer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -314,5 +316,39 @@ void main() {
     for (var i = 0; i < RudraFace.painted; i++) {
       expect(File('assets/faces/$i.png').existsSync(), isTrue);
     }
+  });
+
+  testWidgets('a mantra is written with the keyboard, in capitals, and the answer is told', (tester) async {
+    const channel = MethodChannel('test/writer');
+    final asked = <Object?>[];
+    var answer = 1;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      asked.add(call.arguments);
+      return answer;
+    });
+    await tester.pumpWidget(GetMaterialApp(
+      translations: AppTranslations(),
+      locale: const Locale('es', 'ES'),
+      home: const Scaffold(body: RudraWriter(channel: channel, latin: true)),
+    ));
+    await tester.enterText(find.byType(TextField), 'lef na2');
+    await tester.tap(find.text('Escribir'));
+    await tester.pump();
+    await tester.pump();
+    expect(asked, [{'word': 'LEFNA'}]);
+    expect(find.text('LEFNA escrito.'), findsOneWidget);
+    answer = 2;
+    await tester.enterText(find.byType(TextField), 'LEF');
+    await tester.tap(find.text('Escribir'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Ya tienes LEF.'), findsOneWidget);
+  });
+
+  test('those alike share a colour, and each enemy has its drawing', () {
+    const text = 'm\t1\tLEF\t0\t20\t3\t0\tRecupera PV.\t64\ne\tLugal\t2\t19\t30\t2\t1\np\t1\t7';
+    expect(rudraTone(RudraMantra.parse(text).single.tone)?.$1, 'rudra_cure');
+    expect(RudraBag.parse('o\t232\t8\tHierba\t\t64').items.single.tone, 64);
+    expect(RudraBattle.parse(text)?.enemies.single.art, 7);
   });
 }

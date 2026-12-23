@@ -11,7 +11,11 @@
 - Combate en el panel: cada mantra y cada objeto dice en pequeño qué hace y a quién, y los botones son más grandes.
 - Al elegir a quién atacar se ve la barra de vida de cada enemigo, que baja con los golpes, y su debilidad. Los números se pueden quitar en el mismo panel o en *Comodidades*.
 - Caras nuevas en el panel para los quince personajes, todas en el mismo estilo de píxel. Al tocar una se cambia a la figura del juego.
-- Las órdenes de combate son ahora botones grandes de colores. Cada mantra lleva el color de su elemento y avisa si es eficaz contra algún enemigo.
+- Las órdenes de combate son ahora botones grandes de colores. Cada mantra avisa si es eficaz contra algún enemigo.
+- Colores por efecto en mantras y objetos: curar es verde, fuego rojo, agua azul, trueno amarillo, viento turquesa, luz plateado, oscuridad morado, tierra marrón, reforzar naranja y debilitar magenta. La leyenda está en la pestaña *Mantras*.
+- Al elegir objetivo se ve el dibujo de cada enemigo, tal como sale en el juego, y la cara de cada aliado.
+- Nuevo: escribe mantras con el teclado de Android desde la pestaña *Mantras*, con una pantalla o con dos. Hay que estar andando por el mapa.
+- Con el juego en japonés, el panel ya muestra los mantras escritos.
 
 ## English
 
@@ -21,4 +25,8 @@
 - Battle in the panel: each mantra and item says in small letters what it does and to whom, and the buttons are bigger.
 - When choosing a target, each enemy shows its life bar, which goes down with every blow, and its weakness. The numbers can be turned off in the panel or in *Comforts*.
 - New faces in the panel for the fifteen characters, all in the same pixel style. Touch one to switch to the game's figure.
-- The battle orders are now big coloured buttons. Each mantra has its element's colour and tells you when it is strong against an enemy.
+- The battle orders are now big coloured buttons. Each mantra tells you when it is strong against an enemy.
+- Colours by effect for mantras and items: healing is green, fire red, water blue, thunder yellow, wind turquoise, light silver, dark purple, earth brown, strengthening orange and weakening magenta. The key is in the *Mantras* tab.
+- When choosing a target you see each enemy's drawing, just as it is in the game, and each ally's face.
+- New: write mantras with the Android keyboard from the *Mantras* tab, with one screen or two. You have to be walking on the map.
+- With the Japanese game, the panel now shows the mantras you have written.

@@ -79,9 +79,10 @@ class RudraJournal {
         case ['d', _, _, final outside, final name]: doors.add(RudraDoor(at(), outside == '1', name));
         case ['t', final name, final part, final words]:
           said.add(RudraSaid(_place(name, part), words.replaceAll('\x1f', '\n')));
-        case ['m', final name, final element, final power, final cost, final all, final about]:
+        case ['m', final name, final element, final power, final cost, final all, final about, ...final more]:
           mantras.add(RudraMantra(mantras.length + 1, name, int.tryParse(element) ?? 0, int.tryParse(power) ?? 0,
-              int.tryParse(cost) ?? 0, all == '1', about));
+              int.tryParse(cost) ?? 0, all == '1', about,
+              int.tryParse(more.isEmpty ? element : more.first) ?? 0));
         case ['h', final word]: heard.add(word);
       }
     }

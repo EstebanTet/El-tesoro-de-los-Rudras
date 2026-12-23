@@ -17,7 +17,7 @@
 // one half.
 //
 // $E3:0000 is the table the enemies come from, 50 bytes each; $C3:0808 their names, 8 letters.
-// $7E:E200 holds the mantras written, 32 bytes each: 6 letters, +$06 element (only those that
+// $7E:E200 holds the mantras written, 32 bytes each: 6 letters (at +$1A in the original), +$06 element (only those that
 // do harm have one), +$10 power, +$16 cost, +$18 what it does, +$19 bit 0: on everyone.
 // $DC:BE97 turns what it does into a sentence, whose place in bank $F0 is in $C0:72F4.
 //
@@ -27,6 +27,7 @@
 #include <string>
 
 #include "battle_hands.h"
+#include "enemy_art.h"
 #include "rudra_text.h"
 
 #include <sfc/sfc.hpp>
@@ -146,6 +147,30 @@ std::string about(Letters letters, int id) {
   return letters == Letters::kLatin ? sentence(0xc0398b, id) : "";
 }
 
+// What a mantra or a thing is about, to give the same colour to those alike: an element as above, or
+enum Tone { kCure = 64, kEarth = 128, kHelp = 256, kHarm = 512, kVoid = 1024 };
+
+// A mantra: by its element, or by the sentence that tells what it does. The same in every version.
+int toneOfMantra(int element, int sentence) {
+  if (element & 63) return element & 63;
+  switch (sentence) {
+    case 21: case 24: case 25: case 26: case 36: case 46: return kCure;
+    case 8: return kEarth;
+    case 9: case 10: case 11: case 12: case 17: case 27: case 28: case 30: case 31: case 37: case 38: case 39:
+    case 40: case 41: case 42: case 43: case 57: return kHelp;
+    case 13: case 14: case 15: case 16: case 19: case 20: case 23: case 34: case 35: case 63: return kHarm;
+    case 1: case 22: case 32: case 33: case 45: return kVoid;
+    default: return 0;
+  }
+}
+
+// A thing: weapons have their element at $DC:6B9C, one every 18 bytes; those that are used are few.
+int toneOfThing(int id) {
+  if (id <= 104) return rom(0xdc6b9c + id * 18) & 63;
+  if ((id >= 232 && id <= 235) || (id >= 241 && id <= 248) || id == 114) return kCure;
+  return id == 236 ? kHelp : 0;
+}
+
 // Kind of an enemy, by what is copied as is from the table; -1 when it is not one.
 int kindOf(const uint8* e) {
   if (!(e[0] & 0x80)) return -1;
@@ -192,13 +217,25 @@ extern "C" bool dsnes_rudra_fighting() {
   return false;
 }
 
+// The drawing of the enemy in a place, now (enemy_art.h). False when it has none.
+extern "C" bool dsnes_enemy_art(int place, rudra::EnemyArt& art) {
+  const uint8* e = cpu.wram + 0xe00 + place * 0x80;
+  if (place < 0 || place >= kEnemies || kindOf(e) < 0) return false;
+  const auto& obj = ppufast.io.obj;
+  art = rudra::enemyArt(cpu.wram, place, [&obj](int n) {
+    const uint at = obj.tiledataAddress + (n & 0x100 ? (1 + obj.nameselect) << 12 : 0) + ((n & 0xff) << 4);
+    return reinterpret_cast<const uint8*>(&ppufast.vram[at & 0x7ff0]);
+  }, [](int c) { return (int)ppufast.cgram[c]; });
+  return art.w > 0;
+}
+
 // Lines of fields split by tabs; nothing without a party.
 //   "x"                                       this version's names cannot be read
-//   "o", number, how many, name, description  a thing carried
+//   "o", number, how many, name, description, tone    a thing carried
 //   "q", character, place, name, description  a thing worn (place 0 to 4, as above)
 //   "d", days                                 those the menu says have passed
 //   "c", character, name, class               one of the party
-//   "m", number, name, element, power, cost, on everyone (0 or 1), what it does   a mantra written
+//   "m", number, name, element, power, cost, on everyone (0 or 1), what it does, tone   a mantra written
 //   "b", place, number                        a thing where the battle lists it, from 0
 //   "e", name, level, hit points, the most, element, place          an enemy: only in battle
 //   "k", phase, character, row, page          the battle asks for something (battle_hands.h)
@@ -218,7 +255,9 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
     out += 'o';
     field(id);
     field(count);
-    out += '\t' + thing(things, id) + '\t' + about(things, id) + '\n';
+    out += '\t' + thing(things, id) + '\t' + about(things, id);
+    field(toneOfThing(id));
+    out += '\n';
   }
   for (int i = 0; i < 4; ++i) {
     const uint8* c = w + 0xc00 + i * 0x80;
@@ -241,11 +280,12 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
   }
   for (int i = 0; i < kMantras; ++i) {
     const uint8* m = w + 0xe200 + i * 32;
-    if (!m[0]) continue;
+    const uint8* called = m + (names == Letters::kKana ? 0x1a : 0);
+    if (!called[0]) continue;
     out += 'm';
     field(i + 1);
     out += '\t';
-    out += name(names, [m](int n) { return m[n]; }, 6);
+    out += name(names, [called](int n) { return called[n]; }, 6);
     field(m[6]);
     field(m[0x10]);
     field(m[0x16]);
@@ -253,6 +293,7 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
     const int does = rom(0xdcbe97 + m[0x18]);
     out += '\t';
     if (things == Letters::kLatin && does) out += sentence(0xc072f4, does);
+    field(toneOfMantra(m[6], does));
     out += '\n';
   }
   for (int i = 0; i < kEnemies; ++i) {

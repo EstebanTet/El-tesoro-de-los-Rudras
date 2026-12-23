@@ -6,6 +6,8 @@ import '../../ui/app_theme.dart';
 import 'rudra_bag.dart';
 import 'rudra_battle.dart';
 import 'rudra_face.dart';
+import 'rudra_foe.dart';
+import 'rudra_mantras.dart';
 
 /// What the battle is asking for (battle_hands.h). The cursor is the game's: buttons and
 /// touch can be mixed.
@@ -50,7 +52,7 @@ class RudraOrders extends StatelessWidget {
   final ValueChanged<bool>? onAuto;
 
   static const _attack = Color(0xFFC8343C), _mantra = Color(0xFF5A4FD6), _item = Color(0xFFC07A14), _defend = Color(0xFF2B8F55);
-  static const _plain = Color(0xFF2C7C8C), _foe = Color(0xFF8C2A3C), _friend = Color(0xFF23704A);
+  static const _plain = Color(0xFF4A5A86), _foe = Color(0xFF8C2A3C), _friend = Color(0xFF23704A);
 
   void _hand(int phase, [int row = 0, int page = 0]) =>
       channel.invokeMethod<void>('hand', {'phase': phase, 'row': row, 'page': page}).catchError((_) {});
@@ -77,9 +79,9 @@ class RudraOrders extends StatelessWidget {
     return weak == null ? '' : '${'rudra_weak_to'.tr} ${weak.nameKey.tr}';
   }
 
-  /// The colour of an element, dark enough for white letters.
-  static Color _dye(int element) {
-    final c = rudraElement(element)?.color;
+  /// The colour of what it is about, dark enough for white letters.
+  static Color _dye(int tone) {
+    final c = rudraTone(tone)?.$2;
     return c == null ? _plain : Color.lerp(Color(c), const Color(0xFF14102C), c == 0xFFF1F0F5 ? .5 : .32)!;
   }
 
@@ -113,13 +115,14 @@ class RudraOrders extends StatelessWidget {
         ],
       RudraOrder.mantras => [
           for (final m in bag.mantras)
-            _Choice(m.label, detail: '${m.cost} ${'rudra_mp'.tr}', color: _dye(m.element),
+            _Choice(m.label, detail: '${m.cost} ${'rudra_mp'.tr}', color: _dye(m.tone),
                 about: _does(m), extra: _strong(m), weak: mp != null && mp < m.cost,
                 on: place == m.number - 1, onTap: () => _nth(order.phase, m.number - 1)),
         ],
       RudraOrder.things => [
           for (final e in things)
-            _Choice(names[e.value]!.name, detail: '×${names[e.value]!.count + names[e.value]!.extra}', color: _item,
+            _Choice(names[e.value]!.name, detail: '×${names[e.value]!.count + names[e.value]!.extra}',
+                color: _dye(names[e.value]!.tone),
                 about: names[e.value]!.about,
                 on: place == e.key, onTap: () => _nth(order.phase, e.key)),
         ],
@@ -127,6 +130,7 @@ class RudraOrders extends StatelessWidget {
           for (final e in battle.enemies)
             if (e.hp > 0)
               _Choice(_name(e), color: _foe, about: _weakness(e),
+                  face: e.art == 0 ? null : RudraFoe(number: e.art, channel: channel),
                   bar: RudraBar(label: '', value: e.hp, max: e.hpMax, color: const Color(0xFFFF5A5F), numbers: bag.numbers),
                   on: order.page == 1 && order.row == e.place, onTap: () => _hand(order.phase, e.place, 1)),
           for (final (i, s) in people.indexed)
@@ -269,7 +273,7 @@ class _Choice extends StatelessWidget {
   final String label;
   final Color color;
 
-  /// Of someone of the party.
+  /// Of whom it is on.
   final Widget? face;
   final Widget? icon;
   final String? detail;

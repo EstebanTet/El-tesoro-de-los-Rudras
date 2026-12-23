@@ -46,6 +46,12 @@ object EmuNative {
     /** Takes about a second. */
     @JvmStatic external fun nativeUseItem(id: Int, slot: Int): Boolean
 
+    /** Takes about a second. What the answer means: Written, in cpp/write_mantra.h. */
+    @JvmStatic external fun nativeWriteMantra(word: String): Int
+
+    /** Width and height, 2 bytes each, and RGBA: see cpp/enemy_art.h. */
+    @JvmStatic external fun nativeEnemyArt(number: Int): ByteArray?
+
     private val main = Handler(Looper.getMainLooper())
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
@@ -99,6 +105,14 @@ object EmuNative {
                     main.post { result.success(ok) }
                 }.start()
             }
+            "writeMantra" -> {
+                val word = call.argument<String>("word") ?: ""
+                Thread {
+                    val answer = nativeWriteMantra(word)
+                    main.post { result.success(answer) }
+                }.start()
+            }
+            "enemyArt" -> result.success(nativeEnemyArt(call.argument<Int>("number") ?: 0))
             "stage" -> result.success(nativeStage().toList())
             else -> result.notImplemented()
         }

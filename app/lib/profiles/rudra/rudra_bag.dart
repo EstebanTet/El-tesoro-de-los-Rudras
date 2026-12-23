@@ -3,9 +3,10 @@ import 'package:get/get.dart';
 
 import '../../ui/app_theme.dart';
 import 'rudra_battle.dart';
+import 'rudra_mantras.dart';
 
 class RudraItem {
-  const RudraItem(this.id, this.count, this.name, this.about, [this.extra = 0]);
+  const RudraItem(this.id, this.count, this.name, this.about, [this.extra = 0, this.tone = 0]);
 
   /// The game's number: weapons first, then what is worn, then what is used.
   final int id;
@@ -14,6 +15,9 @@ class RudraItem {
   /// More of them, in the reserve (reserve.h).
   final int extra;
   final String name, about;
+
+  /// What it is about: see [rudraTone].
+  final int tone;
 
   static const firstUsed = 232;
   bool get used => id >= firstUsed;
@@ -86,11 +90,11 @@ class RudraBag {
       if (f[0] == 'b' && f.length == 3) order[n(1)] = n(2);
       if (f[0] == 'd' && f.length == 2) days = int.tryParse(f[1]);
       if (f[0] == 'c' && f.length == 5) people[n(1)] = RudraPerson(f[2], f[3], n(4));
-      if (f[0] == 'o' && f.length == 5) items.add(RudraItem(n(1), n(2), f[3], f[4]));
+      if (f[0] == 'o' && f.length >= 5) items.add(RudraItem(n(1), n(2), f[3], f[4], 0, f.length > 5 ? n(5) : 0));
       if (f[0] == 'q' && f.length == 5 && n(2) < RudraWorn.places.length) worn.add(RudraWorn(n(1), n(2), f[3], f[4]));
     }
     return RudraBag(
-        items: [for (final i in items) RudraItem(i.id, i.count, i.name, i.about, extra[i.id] ?? 0)],
+        items: [for (final i in items) RudraItem(i.id, i.count, i.name, i.about, extra[i.id] ?? 0, i.tone)],
         order: order, auto: auto, numbers: numbers, worn: worn, mantras: RudraMantra.parse(text), people: people, days: days, readable: readable);
   }
 }
@@ -126,6 +130,29 @@ class RudraItems extends StatelessWidget {
   }
 }
 
+/// A line of a list, with the colour of what it is about at its side.
+class RudraLine extends StatelessWidget {
+  const RudraLine({super.key, required this.tone, required this.child});
+  final int tone;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = rudraTone(tone)?.$2;
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      clipBehavior: Clip.antiAlias,
+      decoration: Snes.panel(color: Snes.surface),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(left: BorderSide(width: 6, color: color == null ? Colors.transparent : Color(color))),
+        ),
+        child: Padding(padding: const EdgeInsets.fromLTRB(14, 8, 12, 8), child: child),
+      ),
+    );
+  }
+}
+
 class _Item extends StatelessWidget {
   const _Item(this.item, {this.onUse});
   final RudraItem item;
@@ -134,10 +161,8 @@ class _Item extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Container(
-      margin: const EdgeInsets.only(top: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: Snes.panel(color: Snes.surface),
+    return RudraLine(
+      tone: item.tone,
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

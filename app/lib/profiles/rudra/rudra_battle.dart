@@ -5,7 +5,7 @@ import '../../ui/app_theme.dart';
 import 'rudra_mantras.dart';
 
 class RudraEnemy {
-  const RudraEnemy(this.name, this.level, this.hp, this.hpMax, this.element, this.place);
+  const RudraEnemy(this.name, this.level, this.hp, this.hpMax, this.element, this.place, [this.art = 0]);
 
   /// Empty when this version's letters are not known.
   final String name;
@@ -16,10 +16,13 @@ class RudraEnemy {
 
   /// Where the game has it, for its cursor.
   final int place;
+
+  /// Number of its drawing (RudraFoe); 0 for none.
+  final int art;
 }
 
 class RudraMantra {
-  const RudraMantra(this.number, this.name, this.element, this.power, this.cost, this.all, [this.about = '']);
+  const RudraMantra(this.number, this.name, this.element, this.power, this.cost, this.all, [this.about = '', this.tone = 0]);
 
   /// Place in the player's list, from 1.
   final int number;
@@ -31,15 +34,19 @@ class RudraMantra {
   /// What it does, in the game's own words. Empty with the Japanese game.
   final String about;
 
+  /// What it is about: see [rudraTone].
+  final int tone;
+
   String get target => (all ? 'rudra_all' : 'rudra_one').tr;
 
   String get label => name.isEmpty ? 'rudra_mantra_n'.trParams({'n': '$number'}) : name;
 
   static List<RudraMantra> parse(String? text) => [
         for (final f in (text ?? '').split('\n').map((l) => l.split('\t')))
-          if (f[0] == 'm' && f.length == 8)
+          if (f[0] == 'm' && f.length >= 8)
             RudraMantra(int.tryParse(f[1]) ?? 0, f[2], int.tryParse(f[3]) ?? 0, int.tryParse(f[4]) ?? 0,
-                int.tryParse(f[5]) ?? 0, f[6] == '1', f[7])
+                int.tryParse(f[5]) ?? 0, f[6] == '1', f[7],
+                f.length > 8 ? int.tryParse(f[8]) ?? 0 : int.tryParse(f[3]) ?? 0)
       ];
 }
 
@@ -64,12 +71,18 @@ class RudraBattle {
   /// Null out of battle.
   static RudraBattle? parse(String? text) {
     final enemies = <RudraEnemy>[];
+    final drawn = <int, int>{};
     for (final line in (text ?? '').split('\n')) {
       final f = line.split('\t');
       int n(int i) => int.tryParse(f[i]) ?? 0;
+      if (f[0] == 'p' && f.length == 3) drawn[n(1)] = n(2);
       if (f[0] == 'e' && f.length == 7) enemies.add(RudraEnemy(f[1], n(2), n(3), n(4), n(5), n(6)));
     }
-    return enemies.isEmpty ? null : RudraBattle(enemies, RudraMantra.parse(text));
+    return enemies.isEmpty
+        ? null
+        : RudraBattle([
+            for (final e in enemies) RudraEnemy(e.name, e.level, e.hp, e.hpMax, e.element, e.place, drawn[e.place] ?? 0)
+          ], RudraMantra.parse(text));
   }
 
   /// The player's mantras the enemy is weak to, strongest first, each once.

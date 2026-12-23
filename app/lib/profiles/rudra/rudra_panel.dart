@@ -14,6 +14,7 @@ import 'rudra_face.dart';
 import 'rudra_map.dart';
 import 'rudra_music.dart';
 import 'rudra_orders.dart';
+import 'rudra_writer.dart';
 
 /// Bottom-screen panel for Rudra no Hihou: what the game's own menu tells (party
 /// and what it wears, things, mantras), the enemies and their weaknesses (shown
@@ -160,7 +161,13 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
           child: TabBarView(controller: _tabs, children: [
             _Party(channel: widget.channel, values: widget.values, bag: _bag, journal: _journal, onSaid: () => _tabs.animateTo(4)),
             RudraItems(bag: _bag, onUse: _battle != null || _using ? null : _use),
-            _Mantras(mantras: _bag.mantras, journal: _journal),
+            _Mantras(
+              mantras: _bag.mantras,
+              journal: _journal,
+              writer: _battle != null || _bag.people.isEmpty || !_bag.readable
+                  ? null
+                  : RudraWriter(channel: widget.channel, latin: _bag.latin),
+            ),
             RudraBattleView(
               battle: _battle,
               auto: _bag.auto,
@@ -298,7 +305,10 @@ class _Character extends StatelessWidget {
 }
 
 class _Mantras extends StatelessWidget {
-  const _Mantras({required this.mantras, required this.journal});
+  const _Mantras({required this.mantras, required this.journal, this.writer});
+
+  /// To write another; null in a battle.
+  final Widget? writer;
   final RudraJournal journal;
   final List<RudraMantra> mantras;
 
@@ -312,6 +322,7 @@ class _Mantras extends StatelessWidget {
           child: Text(key.tr, style: t.titleMedium?.copyWith(color: Snes.lavender)),
         );
     return ListView(children: [
+      ?writer,
       for (final m in mantras) _Mantra(m),
       if (others.isNotEmpty) heading('rudra_mantras_others'),
       for (final m in others) _Mantra(m),
@@ -339,7 +350,17 @@ class _Mantras extends StatelessWidget {
             Expanded(child: _Element(b)),
           ]),
         ),
-      const SizedBox(height: 4),
+      heading('rudra_tones'),
+      Wrap(spacing: 18, runSpacing: 6, children: [
+        for (final tone in rudraOtherTones)
+          if (rudraTone(tone) case (final name, final color)?)
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.circle, size: 14, color: Color(color)),
+              const SizedBox(width: 6),
+              Text(name.tr, style: t.bodyMedium),
+            ]),
+      ]),
+      const SizedBox(height: 10),
       Text('rudra_latin_note'.tr, style: t.bodySmall?.copyWith(color: Snes.muted)),
     ]);
   }
@@ -352,21 +373,19 @@ class _Mantra extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final element = rudraElement(mantra.element);
-    return Container(
-      margin: const EdgeInsets.only(top: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: Snes.panel(color: Snes.surface),
+    final tone = rudraTone(mantra.tone);
+    return RudraLine(
+      tone: mantra.tone,
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Text(mantra.label, style: t.titleMedium),
-              if (element != null) ...[
+              if (tone case (final name, final color)?) ...[
                 const SizedBox(width: 12),
-                Icon(Icons.circle, size: 12, color: Color(element.color)),
+                Icon(Icons.circle, size: 12, color: Color(color)),
                 const SizedBox(width: 6),
-                Flexible(child: Text(element.nameKey.tr, overflow: TextOverflow.ellipsis, style: t.bodyMedium)),
+                Flexible(child: Text(name.tr, overflow: TextOverflow.ellipsis, style: t.bodyMedium)),
               ],
             ]),
             Text([if (mantra.about.isNotEmpty) mantra.about, mantra.target].join(' · '),
