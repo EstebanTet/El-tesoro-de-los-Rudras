@@ -394,4 +394,11 @@ void main() {
     await tester.tap(find.byType(Checkbox).last);
     expect(asked, ['life true', 'weakness false']);
   });
+
+  test('the painted faces are in plain colour: Android does not open them with a palette', () {
+    for (var i = 0; i < RudraFace.painted; i++) {
+      final png = File('assets/faces/$i.png').readAsBytesSync();
+      expect(png[25], anyOf(2, 6), reason: 'face $i'); // the kind of colour, in its header
+    }
+  });
 }
