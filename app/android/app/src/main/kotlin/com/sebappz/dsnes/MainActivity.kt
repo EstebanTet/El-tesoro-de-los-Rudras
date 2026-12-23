@@ -41,7 +41,6 @@ class MainActivity : FlutterActivity() {
 
     private lateinit var library: LibraryBridge
     private lateinit var shaders: ShaderStore
-    private lateinit var backup: DsnesBackup
     private var libraryChannel: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
@@ -84,9 +83,6 @@ class MainActivity : FlutterActivity() {
         gamepads = GamepadBridge(applicationContext, inputChannel).also {
             inputChannel.setMethodCallHandler(it::handle)
         }
-        backup = DsnesBackup(this)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/backup")
-            .setMethodCallHandler(backup::handle)
         val secrets = SecretStore(applicationContext)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.sebappz.dsnes/secrets")
             .setMethodCallHandler(secrets::handle)
@@ -184,7 +180,6 @@ class MainActivity : FlutterActivity() {
             return
         }
         if (::shaders.isInitialized && shaders.onActivityResult(requestCode, resultCode, data)) return
-        if (::backup.isInitialized && backup.onActivityResult(requestCode, resultCode, data)) return
         super.onActivityResult(requestCode, resultCode, data)
     }
 

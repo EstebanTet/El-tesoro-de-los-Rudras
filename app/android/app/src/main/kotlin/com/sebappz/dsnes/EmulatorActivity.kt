@@ -158,6 +158,8 @@ class EmulatorActivity : Activity() {
         private const val MAX_SPEED = 3
         private const val REQUEST_EXPORT_SAVE = 4301
         private const val REQUEST_IMPORT_SAVE = 4302
+        private const val REQUEST_EXPORT_ALL = 4303
+        private const val REQUEST_AUTO_FOLDER = 4304
         private const val CHEAT_PREFS = "cheats"
         private const val CHEATS_ON = "rudra"
         @JvmStatic private external fun nativeSetFastForwardVolume(percent: Int)
@@ -489,11 +491,54 @@ class EmulatorActivity : Activity() {
             if (isRudra) add(text("emu_colors_title", "Colors of the windows") to { openColors() })
             if (isRudra) add(text("emu_menu_comforts", "Comforts") to { openComforts() })
             if (cheats.isNotEmpty()) add(text("emu_menu_cheats", "Cheats") to { openCheats() })
-            if (isRudra) add(text("emu_menu_savefile", "Save file") to { openSaveFile() })
+            if (isRudra) add(text("emu_menu_savefile", "Saved games") to { openSaveFile() })
             if (isRudra) add(text("emu_tutorial_again", "See the tutorial") to { openTutorial() })
+            add(text("emu_update_title", "Updates") to { openUpdates() })
             if (start != null) add(text("emu_start_settings", "App settings") to { leaveGame(MainActivity.TO_SETTINGS) })
         }
         listPage().open(text("emu_menu_options", "Options"), "", { options.map { MenuListPage.Item(it.first) } }) { options[it].second() }
+    }
+
+    /** One page for all of it: whether it looks by itself, and what there is to do now. */
+    private fun openUpdates() {
+        val new = Updates.release?.version
+        Updates.onChange = { listPage().update() }
+        listPage().open(
+            if (new == null) text("emu_update_title", "Updates") else "${text("emu_update_new", "There is a new version")}: $new",
+            text("emu_update_hint", "It looks on GitHub once a day. Your saves are kept; Android asks you before installing."),
+            {
+                listOf(
+                    MenuListPage.Item(text("emu_update_auto", "Update automatically"), Updates.auto(this)),
+                    MenuListPage.Item(updateLabel()),
+                )
+            },
+        ) { i ->
+            when {
+                i == 0 -> Updates.setAuto(this, !Updates.auto(this))
+                Updates.release == null -> Updates.look(this)
+                start != null -> Updates.install(this)
+                // Installing closes the app: this moment is kept first.
+                else -> keepPlace { ok -> if (ok) Updates.install(this) else tell(text("emu_state_save_failed", "Could not save the state")) }
+            }
+        }
+    }
+
+    private fun updateLabel(): String {
+        val version = Updates.release?.version.orEmpty()
+        return when (Updates.state) {
+            Updates.State.NOTHING -> text("emu_update_look", "Look now")
+            Updates.State.LOOKING -> text("emu_update_looking", "Looking…")
+            Updates.State.LATEST -> "${text("emu_update_latest", "You have the latest version")}: ${Updates.installed(this)}"
+            Updates.State.FOUND -> "${text("emu_update_install", "Download and install")} $version"
+            Updates.State.DOWNLOADING -> "${text("emu_update_downloading", "Downloading…")} ${Updates.percent} %"
+            Updates.State.INSTALLING -> text("emu_update_installing", "Installing…")
+            Updates.State.FAILED -> text("emu_update_failed", "It could not be done. Touch to try again")
+        }
+    }
+
+    /** On the first page, and only if nothing else is open there. */
+    private fun lookForUpdates() = Updates.lookByItself(this) {
+        if (!isFinishing && start != null && !stopped && start?.page?.isOpen != true) openUpdates()
     }
 
     /** Of the game's own windows. Each row shows how it will look. */
@@ -662,35 +707,49 @@ class EmulatorActivity : Activity() {
     private fun saveFile() = File(filesDir, "emu/saves/$stateName.srm")
     private fun say(key: String, fallback: String) = Toast.makeText(this, text(key, fallback), Toast.LENGTH_LONG).show()
 
+    /** The only place where saves come in and go out. */
     private fun openSaveFile() = listPage().open(
-        text("emu_menu_savefile", "Save file"),
-        text("emu_savefile_hint", "What you save inside the game, as a .srm file that other emulators read. Each language has its own."),
+        text("emu_menu_savefile", "Saved games"),
+        text("emu_savefile_hint", "Import takes a copy of this port (.rudras) or the save of another emulator (.srm, .sav) in the same language."),
         {
             listOf(
-                MenuListPage.Item(text("emu_savefile_export", "Export save file"), null),
-                MenuListPage.Item(text("emu_savefile_import", "Import save file"), null),
+                MenuListPage.Item(text("emu_savefile_import", "Import")),
+                MenuListPage.Item(text("emu_backup_export", "Export everything (.rudras)")),
+                MenuListPage.Item(text("emu_savefile_export", "Export for other emulators (.srm)")),
+                MenuListPage.Item("${text("emu_backup_auto", "Automatic copy")}: ${DsnesBackup.autoLabel(this) ?: text("emu_backup_off", "no")}"),
             )
         },
     ) { i ->
-        val request = if (i == 0) {
-            val save = saveFile()
-            if (!save.exists() || SaveFile.problem(save.readBytes()) != null) {
-                say("emu_savefile_none", "There is no save yet: save first inside the game.")
-                return@open
+        when (i) {
+            0 -> askFile(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQUEST_IMPORT_SAVE)
+            // With this moment too, when playing.
+            1 -> if (start != null) askExport(DsnesBackup.exportName(), REQUEST_EXPORT_ALL)
+            else keepPlace { askExport(DsnesBackup.exportName(), REQUEST_EXPORT_ALL) }
+            2 -> {
+                val save = saveFile()
+                if (!save.exists() || SaveFile.problem(save.readBytes()) != null) say("emu_savefile_none", "There is no save yet: save first inside the game.")
+                else askExport(save.name, REQUEST_EXPORT_SAVE)
             }
-            Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE, save.name)
-        } else {
-            Intent(Intent.ACTION_OPEN_DOCUMENT)
-        }
-        try {
-            @Suppress("DEPRECATION")
-            startActivityForResult(
-                request.addCategory(Intent.CATEGORY_OPENABLE).setType(if (i == 0) "application/octet-stream" else "*/*"),
-                if (i == 0) REQUEST_EXPORT_SAVE else REQUEST_IMPORT_SAVE,
+            else -> if (DsnesBackup.autoLabel(this) != null) DsnesBackup.autoOff(this) else askFile(
+                Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+                ),
+                REQUEST_AUTO_FOLDER,
             )
-        } catch (_: android.content.ActivityNotFoundException) {
-            say("emu_savefile_failed", "Could not open or write the file.")
         }
+    }
+
+    private fun askExport(name: String, request: Int) = askFile(
+        Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE, name)
+            .addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream"),
+        request,
+    )
+
+    private fun askFile(intent: Intent, request: Int) = try {
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, request)
+    } catch (_: android.content.ActivityNotFoundException) {
+        say("emu_savefile_failed", "Could not open or write the file.")
     }
 
     @Deprecated("Deprecated in Java")
@@ -703,10 +762,19 @@ class EmulatorActivity : Activity() {
                 REQUEST_EXPORT_SAVE -> {
                     val bytes = saveFile().readBytes()
                     (contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException()).use { it.write(bytes) }
-                    say("emu_savefile_exported", "Save file exported.")
+                    say("emu_savefile_exported", "Exported.")
                 }
-                REQUEST_IMPORT_SAVE ->
-                    askImport((contentResolver.openInputStream(uri) ?: throw java.io.IOException()).use(SaveFile::read))
+                REQUEST_EXPORT_ALL -> DsnesBackup.export(applicationContext, uri) { ok ->
+                    if (ok) say("emu_savefile_exported", "Exported.") else say("emu_savefile_failed", "Could not open or write the file.")
+                }
+                REQUEST_AUTO_FOLDER -> {
+                    DsnesBackup.autoOn(applicationContext, uri)
+                    listPage().update()
+                }
+                REQUEST_IMPORT_SAVE -> {
+                    val bytes = (contentResolver.openInputStream(uri) ?: throw java.io.IOException()).use(SaveFile::read)
+                    if (DsnesBackup.isBackup(bytes)) openBackup(DsnesBackup.read(this, uri)) else askImport(SaveFile.of(bytes))
+                }
             }
         } catch (e: Exception) {
             android.util.Log.w("Rudras", "save file: ${e.javaClass.simpleName}")
@@ -716,7 +784,8 @@ class EmulatorActivity : Activity() {
 
     private fun askImport(bytes: ByteArray) {
         when (SaveFile.problem(bytes)) {
-            SaveFile.Problem.NOT_A_SAVE -> return say("emu_savefile_wrong", "That is not a save file of this game (.srm, 8 KB).")
+            SaveFile.Problem.NOT_A_SAVE -> return say("emu_savefile_wrong", "That is not a saved game. A copy of this port (.rudras) or the .srm or .sav of another emulator will do, but not its save states.")
+            SaveFile.Problem.THE_GAME -> return say("emu_savefile_rom", "That is the game, not the saved game. Look for the .srm file with the same name.")
             SaveFile.Problem.EMPTY -> return say("emu_savefile_empty", "That file has no saved game in it.")
             null -> Unit
         }
@@ -740,6 +809,52 @@ class EmulatorActivity : Activity() {
                         SaveFile.replace(save, bytes)
                     } catch (_: java.io.IOException) {
                         say("emu_savefile_failed", "Could not open or write the file.")
+                    }
+                }
+            }
+        }
+    }
+
+    /** Those of earlier versions could have a password. */
+    private fun openBackup(file: ByteArray) {
+        if (!DsnesBackup.isEncrypted(file)) return askRestore(DsnesBackup.entries(DsnesBackup.open(file, null)))
+        val field = android.widget.EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle(text("emu_backup_password", "This copy has a password"))
+            .setView(field)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                try {
+                    askRestore(DsnesBackup.entries(DsnesBackup.open(file, field.text.toString())))
+                } catch (e: DsnesBackup.BackupError) {
+                    if (e.code == "corrupt") say("emu_savefile_failed", "Could not open or write the file.") else openBackup(file)
+                }
+            }
+            .show()
+    }
+
+    private fun askRestore(entries: Map<String, ByteArray>) {
+        val made = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+            .format(java.util.Date(DsnesBackup.manifest(entries).optLong("created")))
+        listPage().open(
+            text("emu_backup_title", "Restore this backup?"),
+            "$made\n${text("emu_backup_hint", "Your saves, states and settings are replaced with its own, and the app starts again.")}",
+            {
+                listOf(
+                    MenuListPage.Item(text("emu_savefile_no", "No, leave it as it is"), null),
+                    MenuListPage.Item(text("emu_backup_yes", "Yes, restore"), null),
+                )
+            },
+        ) { i ->
+            if (i == 0 || stateBusy) {
+                listPage().close()
+            } else {
+                val app = applicationContext
+                closeRunning {
+                    DsnesBackup.applyAndRestart(app, entries) {
+                        Toast.makeText(app, text("emu_savefile_failed", "Could not open or write the file."), Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -906,6 +1021,7 @@ class EmulatorActivity : Activity() {
                 root.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             }
             main.post(stageTick)
+            lookForUpdates()
         } else {
             picture.begin()
         }
@@ -1160,6 +1276,7 @@ class EmulatorActivity : Activity() {
         main.removeCallbacks(placeTick)
         main.removeCallbacks(stageTick)
         main.removeCallbacks(showTutorial)
+        Updates.onChange = null
         RaNative.eventListener = null
         unlockBanner?.dispose()
         unlockBanner = null

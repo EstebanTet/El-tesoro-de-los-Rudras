@@ -258,7 +258,9 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   con las que pinta el menú del juego. Las clases 15 y 16 repiten nombre y no tienen figura propia ni en el juego.
 - La versión retocada se calcula en el dispositivo; no hay ninguna imagen del juego en el repositorio.
 
-### Archivo de guardado
+### Partidas guardadas
+- *Opciones → Partidas guardadas* es el único sitio para importar y exportar. Al importar, `.rudras` o guardado del cartucho
+  se distingue por el contenido, no por el nombre (`DsnesBackup.isBackup`, `SaveFile.of`: admite relleno, copias repetidas y cabecera).
 - 8 KB del cartucho en `files/emu/saves/<rom>.srm`. bsnes solo lo escribe al cerrar; la app también al pausar y al
   guardar sola. Al importar queda el anterior como `.srm.before`.
 
@@ -318,6 +320,16 @@ El juego escribe una letra cada 4 fotogramas (`$7E:0B34`). «Rápida» es el tru
 del juego porque solo copia una letra a la pantalla en cada uno. Por encima, `rushText()` añade fotogramas que no se ven mientras
 `TextRush` nota que el puntero del texto (`$7E:0B26`) avanza en cada uno: hasta 3 en «Muy rápida» y los que quepan mientras quede sonido preparado en
 «Instantánea». En ellos `dsnes_hold_sound()` pone a 0 la frecuencia del SMP, y la música queda igual que sin acelerar.
+
+### Actualizaciones
+`Updates.kt` lee la última Release (`releases/latest`), saca la versión de la etiqueta (`1.5.6`, `v.1.5.6`) y usa su primer `.apk`.
+Comprueba el tamaño y la suma SHA-256 que da GitHub; la firma y la versión las comprueba Android. No envía nada del jugador.
+La etiqueta tiene que llevar el número de la versión, o no se ofrece.
+
+### Copias .rudras
+Al restaurar se recupera también el idioma del juego (`DsnesBackup.language`), porque cada uno tiene sus partidas. La copia
+automática no escribe sobre una que no haya hecho esa misma instalación: la deja como `Rudras-anterior-<fecha>.rudras`.
+Copias y restauraciones van de una en una (`disk`), para no reiniciar la aplicación con una copia a medias.
 
 ### Atributos del grupo
 Ataque, defensa y los atributos con equipo valen 0 hasta que el juego los calcula, al abrir su menú o en el primer combate. El panel los oculta mientras tanto.

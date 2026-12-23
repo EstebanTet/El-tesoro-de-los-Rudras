@@ -18,7 +18,7 @@ object OwnGame {
         names.filter(RudraVersions::isPatchName).forEach { patch ->
             versions.keepPatch(patch, context.assets.open("$DIR/$patch").use { it.readBytes() })
         }
-        val name = names.firstOrNull { RomFile.extension(it) in setOf("sfc", "smc") } ?: return null
+        val name = names.firstOrNull(::isRom) ?: return kept(context)
         // Not in the backup of the device: it stays in this app.
         val rom = File(context.noBackupFilesDir, name)
         val bytes = context.assets.open("$DIR/$name").use { it.readBytes() }
@@ -27,12 +27,19 @@ object OwnGame {
             part.writeBytes(bytes)
             check(part.renameTo(rom)) { "Could not write $rom" }
         }
-        return mapOf(
-            "name" to name,
-            "ext" to RomFile.extension(name),
-            "uri" to Uri.fromFile(rom).toString(),
-            "size" to rom.length(),
-            "isGame" to true,
-        )
+        return fields(rom)
     }
+
+    /** That of a private build, over which one of those that are shared has been installed. */
+    private fun kept(context: Context) = context.noBackupFilesDir.listFiles()?.firstOrNull { isRom(it.name) }?.let(::fields)
+
+    private fun isRom(name: String) = RomFile.extension(name) in setOf("sfc", "smc")
+
+    private fun fields(rom: File) = mapOf(
+        "name" to rom.name,
+        "ext" to RomFile.extension(rom.name),
+        "uri" to Uri.fromFile(rom).toString(),
+        "size" to rom.length(),
+        "isGame" to true,
+    )
 }

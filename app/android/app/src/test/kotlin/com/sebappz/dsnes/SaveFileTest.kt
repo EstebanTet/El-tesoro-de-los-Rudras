@@ -18,6 +18,18 @@ class SaveFileTest {
     }
 
     @Test
+    fun takesTheOnesOfOtherEmulators() {
+        assertArrayEquals(good, SaveFile.of(good))
+        assertArrayEquals(good, SaveFile.of(good.copyOf(32 * 1024)))               // filled with zeros
+        assertArrayEquals(good, SaveFile.of(good + ByteArray(24 * 1024) { -1 }))   // or with FF
+        assertArrayEquals(good, SaveFile.of(good + good))
+        assertArrayEquals(good, SaveFile.of(ByteArray(512) + good))
+        val other = ByteArray(16 * 1024) { (it % 251).toByte() }
+        assertEquals(SaveFile.Problem.NOT_A_SAVE, SaveFile.problem(SaveFile.of(other)))
+        assertEquals(SaveFile.Problem.THE_GAME, SaveFile.problem(SaveFile.of(ByteArray(1 shl 20).also { "RUDORA NO HIHOU".toByteArray().copyInto(it, 0xFFC0) })))
+    }
+
+    @Test
     fun replacingKeepsTheOneThatWasThere() {
         val dir = File.createTempFile("save", "").apply { delete(); mkdirs() }
         val save = File(dir, "a/Game.srm")

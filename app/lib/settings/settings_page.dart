@@ -8,7 +8,6 @@ import '../ui/app_theme.dart';
 import '../ui/phone_layout_choice.dart';
 import 'ra_emulator_login_card.dart';
 import 'ra_login.dart';
-import 'backup_section.dart';
 import 'settings_controller.dart';
 import 'shader_settings.dart';
 
@@ -501,8 +500,6 @@ class _SettingsForm extends GetView<SettingsController> {
           _Appearance(config: c),
           const SizedBox(height: 16),
           const PhoneLayoutChoice(),
-          const SizedBox(height: 16),
-          const BackupSection(),
         ],
       );
     });

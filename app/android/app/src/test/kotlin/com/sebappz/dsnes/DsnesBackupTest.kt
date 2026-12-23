@@ -27,7 +27,7 @@ class DsnesBackupTest {
     private fun code(block: () -> Unit): String {
         try {
             block()
-        } catch (e: DsnesBackup.Companion.BackupError) {
+        } catch (e: DsnesBackup.BackupError) {
             return e.code
         }
         fail("no error")
@@ -79,6 +79,23 @@ class DsnesBackupTest {
             setOf("manifest.json", "saves/Game.srm", "states/Game.state1", "settings/GetStorage.gs"),
             e.keys,
         )
+    }
+
+    @Test
+    fun knowsTheLanguageItWasPlayedIn() {
+        fun of(vararg files: Pair<String, String>) = DsnesBackup.language(files.associate { it.first to it.second.toByteArray() })
+        val settings = """{"config":"{\"menusFollowGame\":true,\"gameLanguage\":\"es\"}"}"""
+        assertEquals("es", of("settings/GetStorage.gs" to settings, "states/Rudra no Hihou [en].exit" to ""))
+        val none = """{"config":"{\"gameLanguage\":null}"}"""
+        assertEquals("ja", of("settings/GetStorage.gs" to none, "saves/Rudra no Hihou [ja].srm" to ""))
+        assertEquals(null, of("saves/Rudra no Hihou [ja].srm" to "", "saves/Rudra no Hihou [es].srm" to ""))
+        assertEquals(null, of("saves/Game.srm" to ""))
+    }
+
+    @Test
+    fun countsStatesAndNotWhatGoesWithThem() {
+        val names = listOf("G [es].state1", "G [es].state1.pic", "G [es].state1.sram", "G [es].auto0", "G [es].exit", "G [es].exit.sram")
+        assertEquals(3, names.count(DsnesBackup::isState))
     }
 
     @Test

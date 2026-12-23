@@ -97,7 +97,7 @@ dentro del APK, gracias a [sus autores](#créditos-y-licencia).
   la escena, sombras bajo los personajes y contornos redibujados, y píxel HD, televisor CRT, suavizado HD y LCD.
 - **Formato**: mapas en 16:9 o el 4:3 original.
 - **Logo en español**, hecho en tu dispositivo con las letras del propio logo del juego.
-- **Exportar e importar el archivo de guardado** (`.srm`), para llevar la partida a otro dispositivo o emulador.
+- **Exportar e importar partidas** (`.rudras` y `.srm`), para llevarlas a otro dispositivo o emulador.
 - **Velocidad** X1, X2 y X3, **rebobinado** y 6 ranuras para guardar en cualquier momento, con imagen y fecha.
 - **Sin salidas por error**: al ir atrás pregunta si quieres guardar y salir, y *Continuar* te devuelve al mismo momento.
 - **34 trucos** que se activan uno a uno, entre ellos doble experiencia, la mitad de daño y la mitad de combates.
@@ -112,13 +112,18 @@ dentro del APK, gracias a [sus autores](#créditos-y-licencia).
 3. Abre la aplicación y elige esa carpeta. Encuentra el juego aunque el archivo tenga otro nombre.
    La primera vez, la portada tarda un poco en prepararse.
 
-Si tenías la versión anterior, llamada Hihou, instala esta encima: conserva partidas, estados y ajustes.
+Desde la 1.5.5 el Port avisa cuando hay una versión nueva y la instala (*Opciones → Actualizaciones*). Para ello consulta GitHub una vez al día; se puede apagar.
+
+**Si actualizas a mano, no desinstales: instala el APK nuevo encima.** Así se conservan partidas, estados y ajustes; al desinstalar, Android los borra.
+Vale también para la versión que se llamaba Hihou.
+
+*Opciones → Partidas guardadas* es el sitio para importar y exportar: copias completas del Port (`.rudras`) y guardados de otros emuladores (`.srm`, `.sav`). Ahí mismo se elige una carpeta para la copia automática.
 
 ## Controles
 
 | Botón | Acción |
 |---|---|
-| L2 | Menú de pausa: velocidad, opciones (imagen, colores, comodidades, trucos, archivo de guardado) y guía |
+| L2 | Menú de pausa: velocidad, opciones (imagen, colores, comodidades, trucos, partidas guardadas, actualizaciones) y guía |
 | R2 (mantener) | Un paso más de velocidad |
 | L3 (mantener) | Rebobinar |
 
@@ -254,7 +259,7 @@ music are made on your device from it.
 - **Picture**: the original, or a retouched one with light, shadows and redrawn outlines, plus HD pixel, CRT and LCD filters.
 - **Save at any moment** with the floppy disk at the upper left: six slots with picture and date. The app asks before exiting, and
   *Continue* brings you back to the same moment.
-- **X2 and X3 speed, rewind**, and save file export and import (`.srm`).
+- **X2 and X3 speed, rewind**, and saved games in and out (`.rudras`, `.srm`).
 - **34 cheats**, one by one: double experience, half damage, half the random battles...
 - **Soundtrack player** and **RetroAchievements** (softcore).
 
@@ -263,6 +268,11 @@ music are made on your device from it.
 1. Install the APK from *Releases* (Android 8 or later, 64-bit ARM).
 2. Put the unmodified Japanese ROM (CRC32 `5D8CB7AC`) in a folder. It needs no patching.
 3. Open the app and choose that folder. The first time, the title screen takes a moment.
+
+From 1.5.5 on, the port tells you when there is a new version and installs it (*Options → Updates*). It checks GitHub once a day; you can turn that off.
+
+**If you update by hand, do not uninstall: install the new APK over the old one.** That keeps saves, states and settings; uninstalling deletes them.
+*Options → Saved games* is the place to import and export: whole copies of the port (`.rudras`) and saves of other emulators (`.srm`, `.sav`). A folder for the automatic copy is chosen there too.
 
 Touch where to go, whom to talk to and what to choose. Swiping up along the right side brings the panel to the game's
 screen. With a gamepad, L2 opens the menu, holding R2 speeds up and holding L3 rewinds.

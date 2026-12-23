@@ -110,6 +110,11 @@ class MenuListPage(context: Context) : FrameLayout(context) {
         visibility = VISIBLE
     }
 
+    /** What the rows say has changed; there must be as many as before. */
+    fun update() {
+        if (isOpen) refresh()
+    }
+
     /** Goes back. Returns true when it was open. */
     fun close(): Boolean {
         if (!isOpen) return false

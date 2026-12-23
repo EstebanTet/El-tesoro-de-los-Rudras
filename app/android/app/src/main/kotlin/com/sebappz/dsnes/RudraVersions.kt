@@ -56,6 +56,12 @@ class RudraVersions(private val context: Context) {
         prefs.edit().putString(LANGUAGE, language.code).apply()
     }
 
+    /** The language of a restored backup. Written at once: the app is closed right after. */
+    fun restored(code: String) {
+        if (RudraRom.Language.entries.none { it.code == code }) return
+        prefs.edit().putString(LANGUAGE, code).putString(PLAYING, code).commit()
+    }
+
     /**
      * Writes next to the Japanese [rom] one ROM per language and returns the one to
      * start; any other ROM is returned as it is. The names differ on purpose: battery
