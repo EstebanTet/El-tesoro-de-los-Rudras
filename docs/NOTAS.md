@@ -252,7 +252,7 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 
 ### Retratos (`faces.h`)
 - Dos versiones, que se cambian al tocar una cara: retrato pintado (por defecto) y cabeza de la figura del menú (`faces.h`).
-- Los pintados van en PNG de color directo (RGB): con paleta, Android da «Could not decompress image» aunque en el ordenador se vean.
+- Los pintados van en WebP sin pérdida: en PNG, el Android virtual daba «Could not decompress image» aunque en el ordenador se vieran. Sin aclarar si pasa en otros.
 - Los pintados son 15 imágenes por clase en `app/assets/faces`, todas a 64x80 puntos (guardadas a 256x320) y 44 colores, para que
   el punto sea del mismo tamaño en todas. Una nueva tiene que seguir esa medida.
 - Figuras: clases 0-4 en `$C0:9C30` + `$300` por clase, 5 (24x32) en `$C0:AB30`, 6 en adelante en `$C0:B130`; colores en `$C0:CC30`.

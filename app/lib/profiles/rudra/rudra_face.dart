@@ -92,7 +92,7 @@ class _RudraFaceState extends State<RudraFace> {
         child: figure != null
             ? RawImage(image: figure, fit: BoxFit.contain, filterQuality: FilterQuality.none)
             : widget.look < RudraFace.painted
-                ? Image.asset('assets/faces/${widget.look}.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium)
+                ? Image.asset('assets/faces/${widget.look}.webp', fit: BoxFit.cover, filterQuality: FilterQuality.medium)
                 : null,
       ),
     );

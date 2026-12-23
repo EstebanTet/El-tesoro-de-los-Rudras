@@ -315,7 +315,7 @@ void main() {
     expect(find.text('9 / 30'), findsNothing);
     expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, .3);
     for (var i = 0; i < RudraFace.painted; i++) {
-      expect(File('assets/faces/$i.png').existsSync(), isTrue);
+      expect(File('assets/faces/$i.webp').existsSync(), isTrue);
     }
   });
 
@@ -395,10 +395,10 @@ void main() {
     expect(asked, ['life true', 'weakness false']);
   });
 
-  test('the painted faces are in plain colour: Android does not open them with a palette', () {
+  test('there is a painted face for each class, in WebP: the virtual Android did not open them in PNG', () {
     for (var i = 0; i < RudraFace.painted; i++) {
-      final png = File('assets/faces/$i.png').readAsBytesSync();
-      expect(png[25], anyOf(2, 6), reason: 'face $i'); // the kind of colour, in its header
+      final file = File('assets/faces/$i.webp').readAsBytesSync();
+      expect(String.fromCharCodes(file.sublist(8, 12)), 'WEBP', reason: 'face $i');
     }
   });
 }

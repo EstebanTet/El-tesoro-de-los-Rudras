@@ -18,10 +18,19 @@ Basado en / based on <a href="https://github.com/zhelon/DSnes">DSnes</a>, de / b
 
 **Con dos pantallas:** arriba el juego y abajo su panel, que cambia solo según lo que pasa.
 
-<p align="center">
-<img src="docs/capturas/doble-mapa.webp" width="410" alt="Arriba, el castillo en 16:9. Abajo, el mapa de la zona, a medio descubrir">
-<img src="docs/capturas/doble-combate.webp" width="410" alt="Arriba, un combate. Abajo, el menú de combate táctil y la vida de cada enemigo">
-</p>
+<p align="center"><img src="docs/capturas/doble-mapa.webp" width="410" alt="Arriba, el castillo en 16:9. Abajo, el mapa de la zona, a medio descubrir"></p>
+
+**Los combates, desde el panel:**
+
+| Órdenes grandes, a un toque | Cada mantra, con su color y lo que hace |
+|---|---|
+| <img src="docs/capturas/combate-botones.webp" width="400" alt="Panel con cuatro botones: Atacar, Mantra, Objeto y Defender"> | <img src="docs/capturas/combate-mantras.webp" width="400" alt="Lista de mantras: los de fuego en rojo, los de curar en verde, los de agua en azul, con aviso de cuáles son eficaces"> |
+| **Eliges a quién por su figura del juego** | **Escribes mantras con el teclado de Android** |
+| <img src="docs/capturas/combate-objetivos.webp" width="400" alt="Botones con la figura, la vida y la debilidad de cada enemigo, y los aliados debajo"> | <img src="docs/capturas/mantras.webp" width="400" alt="Pestaña Mantras con un cuadro para escribir y la lista de los que ya tienes"> |
+
+¿Sin pistas? Las barras de vida y las debilidades de los enemigos se ocultan por separado:
+
+<p align="center"><img src="docs/capturas/combate-revelar.webp" width="400" alt="Revelar: dos casillas, Barras de vida y Debilidades"></p>
 
 **Con una pantalla:** deslizas hacia arriba por el lateral derecho y el panel y el juego se cambian como dos cartas de una baraja.
 
@@ -29,7 +38,7 @@ Basado en / based on <a href="https://github.com/zhelon/DSnes">DSnes</a>, de / b
 
 | El grupo, con retrato, atributos y equipo | Los últimos diálogos, por si te pierdes algo |
 |---|---|
-| <img src="docs/capturas/grupo.webp" width="400" alt="Panel del grupo con el retrato de Sion"> | <img src="docs/capturas/dialogos.webp" width="400" alt="Panel con los diálogos anteriores"> |
+| <img src="docs/capturas/grupo.webp" width="400" alt="Panel del grupo con los retratos de Sion y Foxy"> | <img src="docs/capturas/dialogos.webp" width="400" alt="Panel con los diálogos anteriores"> |
 | **Mapas en 16:9, sin estirar** | **Ventanas del color que quieras** |
 | <img src="docs/capturas/dialogo.webp" width="400" alt="Conversación en el castillo en 16:9 con la ventana azul original"> | <img src="docs/capturas/colores.webp" width="400" alt="La misma conversación con la ventana granate y las letras crema"> |
 
@@ -76,16 +85,19 @@ dentro del APK, gracias a [sus autores](#créditos-y-licencia).
 
 - **Mapas en 16:9**: se ve más escenario a los lados, sin estirar la imagen. Los combates y
   los menús siguen en 4:3, con la luna y la torre de la introducción a los lados. Se puede quitar en *Imagen*.
-- **El menú del juego, siempre a la vista** en el panel y sin spoilers: el grupo con su retrato (original o retocado: se cambia al tocarlo), nombre, clase, vida, atributos, ataque, defensa y equipo; el dinero y los días pasados; los objetos y los mantras, con lo que hace cada uno.
-- **Combate** en el panel: vida de cada enemigo, su punto débil y cuáles de tus mantras le hacen más daño. Se abre solo al empezar la pelea.
+- **El menú del juego, siempre a la vista** en el panel y sin spoilers: el grupo con su retrato (pintado o la figura del juego: se cambia al tocarlo), nombre, clase, vida, atributos, ataque, defensa y equipo; el dinero y los días pasados; los objetos y los mantras, con lo que hace cada uno.
+- **Combate** en el panel: vida de cada enemigo, su punto débil y cuáles de tus mantras le hacen más daño. Se abre solo al empezar la pelea. Si lo
+  consideras spoiler, las barras de vida y las debilidades se ocultan por separado.
+- **Colores por efecto**: lo que cura va en verde, el fuego en rojo, el agua en azul... en mantras y objetos.
 - **Se juega con el dedo o con mando**, sin botones dibujados en pantalla: tocas un sitio y el personaje va hasta allí;
   tocas a alguien y le habla; tocas una opción o un enemigo y lo elige. El teclado del juego se toca como el de un móvil.
 - **Las pantallas se cambian como cartas**: desliza hacia arriba por el lateral derecho para traer el panel a la pantalla del juego.
-- **Menú de combate táctil** en el panel: atacar, mantras, objetos, defender y a quién. Se puede mezclar con los botones.
+- **Menú de combate táctil** en el panel: atacar, mantras, objetos, defender y a quién, con la figura de cada aliado y enemigo. Se puede mezclar con los botones.
 - **Usar objetos** desde el panel, sin abrir el menú del juego.
 - **Diálogos**: los últimos 200, con quién habla y dónde, por si te pierdes algo. En español y en inglés.
 - **Mapas** en el panel, que el juego no trae: el del mundo, con los nombres de los sitios visitados, y el de la zona en la
   que estás, con las puertas que has cruzado. Se descubren a medida que avanzas.
+- **Escribir mantras con el teclado de Android** desde el panel, con una pantalla o con dos.
 - **Cuaderno de mantras**: los tuyos, los escritos en las otras historias y los nombrados en los diálogos.
 - **Colores de las ventanas** del juego (diálogos, menús y combates): ocho fondos y siete colores de letra, o los originales.
 - **Comodidades**, cada una con su interruptor: velocidad de los diálogos (hasta instantánea), más de nueve de cada objeto, combate automático y
@@ -144,7 +156,7 @@ Vale también para la versión que se llamaba Hihou.
 
 ## Una o dos pantallas
 
-- **Dos pantallas** (AYN Thor y similares): el juego arriba y el panel abajo. Al deslizar se intercambian, y el juego se sigue tocando abajo.
+- **Dos pantallas** (AYN Thor y similares): el juego arriba y el panel abajo, que se ajusta a pantallas 4:3, cuadradas, panorámicas o verticales. Su tamaño se cambia en *Ajustes*. Al deslizar se intercambian, y el juego se sigue tocando abajo.
 - **Una pantalla**: se abre en horizontal, con el juego a pantalla completa; el panel ocupa su lugar al deslizar por el lateral derecho. En
   *Ajustes → General* se puede cambiar a vertical, con el juego arriba y el panel debajo.
 
@@ -162,8 +174,9 @@ Se ha probado en una AYN Thor, en un Samsung Galaxy S26 Ultra y en otros disposi
 un Android 13 virtual con una y con dos pantallas.
 
 Los mapas en 16:9 se han probado en las primeras zonas de Sion: castillo, interiores, diálogos y menú.
-Faltan los combates y el resto del juego. El escenario se ve hasta el borde, pero los personajes
-desaparecen poco después de salir de la zona 4:3. Donde el mapa se acaba, el lado queda en negro.
+Faltan los combates y el resto del juego.
+
+El panel se ha visto en la AYN Thor y en móviles. Las demás proporciones de pantalla inferior solo se han comprobado con imágenes de prueba.
 
 El estado de cada función está en
 [docs/NOTAS.md](docs/NOTAS.md).
@@ -211,9 +224,9 @@ Proyecto de aficionados sin relación con Square Enix. *Rudra no Hihou* pertenec
 With two screens, the game is above and its panel below ([see it](#capturas)). With one, swipe up along the right edge and they
 change places like two playing cards. Everything follows the language of the game:
 
-| The game's menu, one tap away | Battles from the panel |
+| The game's menu, one tap away | Battles from the panel (here in Spanish) |
 |---|---|
-| <img src="docs/capturas/menu-en.webp" width="400" alt="The game menu in English"> | <img src="docs/capturas/battle-en.webp" width="400" alt="The battle panel in English"> |
+| <img src="docs/capturas/menu-en.webp" width="400" alt="The game menu in English"> | <img src="docs/capturas/combate-objetivos.webp" width="400" alt="The battle panel: sprite, life and weakness of each enemy, and the allies below"> |
 
 ### Thank you
 
@@ -251,7 +264,11 @@ music are made on your device from it.
 - **Maps in 16:9**, with more scenery at the sides, never stretched. Battles and menus stay in 4:3 with the introduction's
   moon and tower at the sides. The original 4:3 is always a choice.
 - **A panel with no spoilers**, on the second screen or a swipe away: party, gear, items and mantras, with what each one does.
-- **Battles**: each enemy's hit points and weakness, which of your mantras hurt it most, and a touch battle menu.
+- **Battles**: big touch orders, targets with their own sprites, each enemy's life and weakness, and which of your mantras hurt it most. Life bars
+  and weaknesses can each be hidden if you see them as spoilers.
+- **Colours by effect**: healing in green, fire in red, water in blue... for mantras and items.
+- **Write mantras with the Android keyboard**, from the panel.
+- **Any lower screen**: the panel fits 4:3, square, wide or upright ones, and its size can be changed.
 - **Maps the game never had**: the world and the place you are in, revealed as you go.
 - **Dialogue log** with the last 200 lines (English and Spanish) and a **mantra notebook**.
 - **Colours of the game's windows** (dialogue, menus and battles): eight backgrounds and seven letter colours, or the original ones.
