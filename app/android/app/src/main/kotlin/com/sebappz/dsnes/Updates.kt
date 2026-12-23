@@ -30,8 +30,8 @@ import java.util.concurrent.Executors
 object Updates {
     enum class State { NOTHING, LOOKING, LATEST, FOUND, DOWNLOADING, INSTALLING, FAILED }
 
-    /** [sha256] in lower case, or null when GitHub does not say it. */
-    class Release(val version: String, val url: String, val size: Long, val sha256: String?)
+    /** [sha256] in lower case, or null when GitHub does not say it. [notes]: the text of its page. */
+    class Release(val version: String, val url: String, val size: Long, val sha256: String?, val notes: String = "")
 
     private const val LATEST = "https://api.github.com/repos/EstebanTet/El-tesoro-de-los-Rudras/releases/latest"
     private const val TAG = "RudrasUpdates"
@@ -42,6 +42,7 @@ object Updates {
     private const val MAX_ANSWER = 1024 * 1024
     private const val MAX_APK = 200L * 1024 * 1024
     private const val MAX_HOPS = 5
+    private const val MAX_BRIEF = 240
 
     private val main by lazy { Handler(Looper.getMainLooper()) }
     private val worker by lazy { Executors.newSingleThreadExecutor { Thread(it, "updates").apply { isDaemon = true } } }
@@ -50,6 +51,9 @@ object Updates {
         private set
     var release: Release? = null
         private set
+    /** The last one published, also when it is the one installed. */
+    private var newest: Release? = null
+
     /** Of the download, from 0 to 100. */
     var percent = 0
         private set
@@ -87,6 +91,7 @@ object Updates {
             val answer = runCatching { latest(String(ByteArrayOutputStream().also { get(LATEST, MAX_ANSWER.toLong(), it) }.toByteArray())) }
             main.post {
                 answer.onSuccess {
+                    newest = it
                     release = it?.takeIf { new -> isNewer(new.version, installed(app)) }
                     become(if (release != null) State.FOUND else State.LATEST)
                 }.onFailure {
@@ -96,6 +101,12 @@ object Updates {
                 done()
             }
         }
+    }
+
+    /** The last version, unless it is older than this one, and what it brings in a few words. */
+    fun news(context: Context, language: String): Pair<String, String>? {
+        val last = newest?.takeUnless { isNewer(installed(context), it.version) } ?: return null
+        return brief(last.notes, language)?.let { last.version to it }
     }
 
     fun install(context: Context) {
@@ -176,7 +187,16 @@ object Updates {
         return Release(
             version.joinToString("."), url, apk.optLong("size"),
             apk.optString("digest").takeIf { it.startsWith("sha256:") }?.substringAfter(':')?.lowercase(),
+            all.optString("body"),
         )
+    }
+
+    /** The line of the release's text that sums it up: "**En breve:** ...", "**In short:** ..." for the other languages. */
+    fun brief(notes: String, language: String): String? {
+        val lead = if (language == "es") "En breve:" else "In short:"
+        val plain = notes.lineSequence().map { it.filterNot { c -> c in "*_`" }.trim() }
+        return plain.firstOrNull { it.startsWith(lead, ignoreCase = true) }
+            ?.drop(lead.length)?.trim()?.take(MAX_BRIEF)?.ifEmpty { null }
     }
 
     /** The tags are written by hand: "1.5.4", "v.1.5.3". */

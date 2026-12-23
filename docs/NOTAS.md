@@ -350,6 +350,7 @@ Lo hace el propio menú del juego, sin que se vea, y luego se recupera el moment
 Comprueba el tamaño y la suma SHA-256 que da GitHub; la firma y la versión las comprueba Android. No envía nada del jugador.
 Mira en cada arranque y avisa una vez de cada versión (`told`).
 La etiqueta tiene que llevar el número de la versión, o no se ofrece.
+La línea `**En breve:**` (`**In short:**` en los demás idiomas) del texto de la Release es lo que se ve en el aviso: una o dos frases, 240 letras como mucho.
 
 ### Sonido
 `sound_queue.h`: no suena hasta tener 50 ms preparados, también después de quedarse sin nada; si se repite, guarda más (hasta 133 ms).

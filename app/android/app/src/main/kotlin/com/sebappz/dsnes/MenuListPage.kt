@@ -22,11 +22,11 @@ class MenuListPage(context: Context) : FrameLayout(context) {
     /** [checked] null: something to do, not a choice. [sample]: colours, inside and letters, that the row shows. */
     class Item(val label: String, val checked: Boolean? = null, val picture: Bitmap? = null, val sample: Pair<Int, Int>? = null)
 
-    private class Page(val heading: String, val hint: String, val source: () -> List<Item>, val pick: (Int) -> Unit, var index: Int = 0)
+    private class Page(val heading: String, val hint: () -> String, val source: () -> List<Item>, val pick: (Int) -> Unit, var index: Int = 0)
 
     /** The lists behind this one. */
     private val behind = ArrayDeque<Page>()
-    private var page = Page("", "", { emptyList() }, {})
+    private var page = Page("", { "" }, { emptyList() }, {})
 
     /** The last list was closed with the arrow or B, not by what was picked. */
     var onLeave: () -> Unit = {}
@@ -79,7 +79,9 @@ class MenuListPage(context: Context) : FrameLayout(context) {
         typeface = font
     }
 
-    fun open(heading: String, hint: String, source: () -> List<Item>, pick: (Int) -> Unit) {
+    fun open(heading: String, hint: String, source: () -> List<Item>, pick: (Int) -> Unit) = open(heading, { hint }, source, pick)
+
+    fun open(heading: String, hint: () -> String, source: () -> List<Item>, pick: (Int) -> Unit) {
         if (isOpen) behind.addLast(page.also { it.index = index })
         show(Page(heading, hint, source, pick))
     }
@@ -87,8 +89,6 @@ class MenuListPage(context: Context) : FrameLayout(context) {
     private fun show(new: Page) {
         page = new
         title.text = new.heading
-        note.text = new.hint
-        note.visibility = if (new.hint.isEmpty()) GONE else VISIBLE
         index = new.index
         rows.clear()
         list.removeAllViews()
@@ -142,8 +142,14 @@ class MenuListPage(context: Context) : FrameLayout(context) {
         refresh()
     }
 
-    private fun refresh() = page.source().forEachIndexed { i, item ->
-        val row = rows.getOrNull(i) ?: return@forEachIndexed
+    private fun refresh() {
+        note.text = page.hint()
+        note.visibility = if (note.text.isEmpty()) GONE else VISIBLE
+        page.source().forEachIndexed(::refresh)
+    }
+
+    private fun refresh(i: Int, item: Item) {
+        val row = rows.getOrNull(i) ?: return
         row.text = when (item.checked) {
             null -> item.label
             true -> "●  ${item.label}"
@@ -152,7 +158,7 @@ class MenuListPage(context: Context) : FrameLayout(context) {
         item.sample?.let { (inside, letters) ->
             row.background = GameStyle.sample(context, inside or OPAQUE, i == index)
             row.setTextColor(letters or OPAQUE)
-            return@forEachIndexed
+            return
         }
         row.background = if (i == index) GameStyle.row(context) else null
         row.setTextColor(if (item.checked == true || (i == index && item.checked == null)) GameStyle.GOLD else if (i == index) Color.WHITE else TEXT)

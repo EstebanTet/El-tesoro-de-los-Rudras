@@ -31,6 +31,17 @@ class UpdatesTest {
     }
 
     @Test
+    fun theReleaseSumsItselfUp() {
+        val text = "# 1.5.8\r\n\r\n**En breve:** más fácil.\r\n**In short:** easier, `2` ways.\r\n\r\n- otra cosa"
+        assertEquals("más fácil.", Updates.brief(text, "es"))
+        assertEquals("easier, 2 ways.", Updates.brief(text, "en"))
+        assertEquals("easier, 2 ways.", Updates.brief(text, "ja"))
+        assertNull(Updates.brief("- una cosa", "es"))
+        assertNull(Updates.brief("En breve:", "es"))
+        assertEquals("", Updates.latest(answer("1.5.8", "a.apk"))!!.notes)
+    }
+
+    @Test
     fun comparesVersionsAsNumbers() {
         assertTrue(Updates.isNewer("1.5.10", "1.5.9"))
         assertTrue(Updates.isNewer("2.0", "1.9.9"))

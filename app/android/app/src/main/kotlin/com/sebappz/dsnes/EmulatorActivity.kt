@@ -510,7 +510,10 @@ class EmulatorActivity : Activity() {
         Updates.onChange = { listPage().update() }
         listPage().open(
             if (new == null) text("emu_update_title", "Updates") else "${text("emu_update_new", "There is a new version")}: $new",
-            text("emu_update_hint", "It looks on GitHub when the game opens. Your saves are kept; Android asks you before installing."),
+            {
+                val news = Updates.news(this, text("emu_lang", "en"))?.let { (version, what) -> "${text("emu_update_news", "New in")} $version: $what\n\n" }
+                news.orEmpty() + text("emu_update_hint", "It looks on GitHub when the game opens. Your saves are kept; Android asks you before installing.")
+            },
             {
                 listOf(
                     MenuListPage.Item(updateLabel()),

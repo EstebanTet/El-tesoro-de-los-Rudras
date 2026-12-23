@@ -1,5 +1,8 @@
 # 1.5.8
 
+**En breve:** cambiar de pantalla deslizando es más fácil, y los avisos de versión cuentan qué traen.
+**In short:** swiping between screens is easier, and update notices say what they bring.
+
 **Para actualizar no desinstales: instala el APK nuevo encima.** Al desinstalar, Android borra las partidas.
 **To update, do not uninstall: install the new APK over the old one.** Uninstalling makes Android delete the saves.
 
@@ -9,6 +12,7 @@
 - Con el panel abierto, puedes volver al juego deslizando hacia abajo desde cualquier punto de las pestañas.
 - En los móviles que usan ese borde para «atrás», ya no se mezclan los dos gestos.
 - Nuevo ajuste en *Opciones → Comodidades*: zona para deslizar estrecha, normal o ancha.
+- El aviso de una versión nueva cuenta en dos líneas qué trae. También se ve en *Opciones → Actualizaciones*.
 
 ## English
 
@@ -16,3 +20,4 @@
 - With the panel open, swipe down from anywhere on its tabs to go back to the game.
 - On phones that use that edge to go back, the two gestures no longer get mixed up.
 - New setting in *Options → Comforts*: narrow, normal or wide area to swipe.
+- The notice of a new version says in a couple of lines what it brings. It is also in *Options → Updates*.
