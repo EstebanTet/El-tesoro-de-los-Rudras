@@ -67,7 +67,7 @@ abstract final class Snes {
     ('Press Start 2P', 'CodeMan38', 'https://fonts.google.com/specimen/Press+Start+2P'),
     ('Pixelify Sans', 'Stefie Justprince', 'https://fonts.google.com/specimen/Pixelify+Sans'),
   ];
-  static const portUrl = 'https://github.com/EstebanTet';
+  static const portUrl = 'https://github.com/EstebanTet/El-tesoro-de-los-Rudras';
   static const repoUrl = 'https://github.com/zhelon/DSnes';
 
   /// Rounded card surface with a thin border.

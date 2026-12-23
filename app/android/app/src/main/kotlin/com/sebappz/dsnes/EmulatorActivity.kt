@@ -160,6 +160,7 @@ class EmulatorActivity : Activity() {
         private const val REQUEST_IMPORT_SAVE = 4302
         private const val REQUEST_EXPORT_ALL = 4303
         private const val REQUEST_AUTO_FOLDER = 4304
+        private const val REQUEST_INSTALLS = 4305
         private const val CHEAT_PREFS = "cheats"
         private const val CHEATS_ON = "rudra"
         @JvmStatic private external fun nativeSetFastForwardVolume(percent: Int)
@@ -508,19 +509,28 @@ class EmulatorActivity : Activity() {
             text("emu_update_hint", "It looks on GitHub once a day. Your saves are kept; Android asks you before installing."),
             {
                 listOf(
-                    MenuListPage.Item(text("emu_update_auto", "Update automatically"), Updates.auto(this)),
                     MenuListPage.Item(updateLabel()),
+                    MenuListPage.Item(text("emu_update_auto", "Update automatically"), Updates.auto(this)),
                 )
             },
         ) { i ->
             when {
-                i == 0 -> Updates.setAuto(this, !Updates.auto(this))
+                i == 1 -> Updates.setAuto(this, !Updates.auto(this))
                 Updates.release == null -> Updates.look(this)
-                start != null -> Updates.install(this)
-                // Installing closes the app: this moment is kept first.
-                else -> keepPlace { ok -> if (ok) Updates.install(this) else tell(text("emu_state_save_failed", "Could not save the state")) }
+                // The permission Android wants the first time: before the download, not after it.
+                packageManager.canRequestPackageInstalls() -> installUpdate()
+                else -> askFile(
+                    Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName")),
+                    REQUEST_INSTALLS,
+                )
             }
         }
+    }
+
+    /** It closes the app: when playing, this moment is kept first. */
+    private fun installUpdate() {
+        if (start != null) return Updates.install(this)
+        keepPlace { ok -> if (ok) Updates.install(this) else tell(text("emu_state_save_failed", "Could not save the state")) }
     }
 
     private fun updateLabel(): String {
@@ -756,6 +766,10 @@ class EmulatorActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_INSTALLS) {
+            if (packageManager.canRequestPackageInstalls()) installUpdate()
+            return
+        }
         val uri = data?.data?.takeIf { resultCode == RESULT_OK } ?: return
         try {
             when (requestCode) {

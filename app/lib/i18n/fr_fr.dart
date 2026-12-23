@@ -328,7 +328,7 @@ const Map<String, String> frFR = {
   'emu_menu_savefile': "Parties sauvegardées",
   'emu_update_title': "Mises à jour",
   'emu_update_new': "Il y a une nouvelle version",
-  'emu_update_hint': "Vérifie sur GitHub une fois par jour. Vos parties sont conservées ; Android vous demande avant d'installer.",
+  'emu_update_hint': "Vérifie sur GitHub une fois par jour. Vos parties sont conservées ; Android vous demande avant d'installer. À la fin, rouvrez l'application.",
   'emu_update_auto': "Mettre à jour automatiquement",
   'emu_update_look': "Chercher maintenant",
   'emu_update_looking': "Recherche…",

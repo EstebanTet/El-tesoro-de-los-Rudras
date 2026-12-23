@@ -327,7 +327,7 @@ const Map<String, String> enUS = {
   'emu_menu_savefile': "Saved games",
   'emu_update_title': "Updates",
   'emu_update_new': "There is a new version",
-  'emu_update_hint': "It looks on GitHub once a day. Your saves are kept; Android asks you before installing.",
+  'emu_update_hint': "It looks on GitHub once a day. Your saves are kept; Android asks you before installing. Open the app again when it is done.",
   'emu_update_auto': "Update automatically",
   'emu_update_look': "Look now",
   'emu_update_looking': "Looking…",

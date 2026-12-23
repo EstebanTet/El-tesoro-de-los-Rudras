@@ -9,6 +9,7 @@
 - Al restaurar un respaldo vuelve también el idioma del juego. Antes, si la instalación nueva empezaba en otro, parecía que no se había recuperado ninguna partida.
 - El respaldo automático ya no escribe encima de una copia hecha antes de reinstalar: la conserva como `Rudras-anterior-<fecha>.rudras`.
 - *Opciones → Partidas guardadas* es ahora el único sitio para importar y exportar. Reconoce solo si el archivo es una copia del Port (`.rudras`) o el guardado de otro emulador (`.srm`, `.sav`). El apartado «Respaldo» de los ajustes desaparece. Las copias nuevas ya no llevan contraseña; las que la tenían se siguen abriendo.
+- La portada muestra la versión, y *Acerca de* enlaza con la página del proyecto en GitHub.
 
 ## English
 
@@ -16,3 +17,4 @@
 - Restoring a backup also brings back the language of the game. Before, if the new install started in another one, it seemed that no save had come back.
 - The automatic backup no longer writes over a copy made before reinstalling: it keeps it as `Rudras-anterior-<date>.rudras`.
 - *Options → Saved games* is now the only place to import and export. It tells by itself whether the file is a copy of the port (`.rudras`) or the save of another emulator (`.srm`, `.sav`). The "Backup" part of the settings is gone. New copies no longer have a password; those that had one still open.
+- The title screen shows the version, and *About* links to the project's page on GitHub.

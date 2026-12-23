@@ -126,7 +126,7 @@ class StartMenu(
             })
         }
         content.addView(rows, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
-            bottomMargin = dp(12f)
+            bottomMargin = dp(if (upright) 26f else 12f)  // upright, the version goes under them
         })
         // In the corner: the Japanese logo reaches the top.
         val corner = LinearLayout(context)
@@ -137,6 +137,16 @@ class StartMenu(
         }
         content.addView(corner, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
             topMargin = dp(12f)
+            marginEnd = dp(12f)
+        })
+        content.addView(TextView(context).apply {
+            text = "v${Updates.installed(context)}"
+            textSize = 11f
+            typeface = GameStyle.font(context)
+            setTextColor(GameStyle.TEXT)
+            setShadowLayer(1f, dp(1f).toFloat(), dp(1f).toFloat(), Color.BLACK)
+        }, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
+            bottomMargin = dp(6f)
             marginEnd = dp(12f)
         })
         addView(content, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
