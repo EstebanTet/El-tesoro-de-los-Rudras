@@ -25,7 +25,16 @@ import kotlin.math.sin
  * goes behind the other. It covers the window with pictures of both while the real views are
  * changed under it. A screen not seen yet shows the back of its card.
  */
-class CardDeal(context: Context, private val out: Bitmap?, private val into: Bitmap?, private val up: Boolean) : View(context) {
+class CardDeal(
+    context: Context,
+    private val out: Bitmap?,
+    private val into: Bitmap?,
+    private val up: Boolean,
+    /** Whether the game is the one that leaves this screen. */
+    private val game: Boolean,
+    /** What is seen beside its picture here. */
+    private val beside: Int,
+) : View(context) {
     private val moving = ValueAnimator.areAnimatorsEnabled() && !PictureMode(context).plainSwap
 
     private var t = 0f
@@ -113,7 +122,7 @@ class CardDeal(context: Context, private val out: Bitmap?, private val into: Bit
         canvas.save()
         canvas.clipPath(clip)
         if (picture != null) {
-            canvas.drawColor(GameStyle.NIGHT)
+            canvas.drawColor(if ((side > 0) == game) beside else GameStyle.NIGHT)
             paint.color = -1
             val fit = minOf(w / picture.width, h / picture.height)
             canvas.drawBitmap(picture, null, RectF(-picture.width * fit / 2, -picture.height * fit / 2, picture.width * fit / 2, picture.height * fit / 2), paint)

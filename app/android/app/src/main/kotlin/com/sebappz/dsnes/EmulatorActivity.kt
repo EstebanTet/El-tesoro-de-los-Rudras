@@ -240,8 +240,8 @@ class EmulatorActivity : Activity() {
         lastGame = game
         lastPanel = panel
         val table = BottomScreenController.table
-        val here = CardDeal(this, if (up) game else panel, if (up) panel else game, up)
-        val there = table?.let { CardDeal(it.context, if (up) panel else game, if (up) game else panel, up) }
+        val here = CardDeal(this, if (up) game else panel, if (up) panel else game, up, up, besideGame)
+        val there = table?.let { CardDeal(it.context, if (up) panel else game, if (up) game else panel, up, !up, GameStyle.NIGHT) }
         deal = here
         val fill = { FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) }
         root?.addView(here, fill())
@@ -249,16 +249,22 @@ class EmulatorActivity : Activity() {
         // Under the cards, once they cover it all.
         here.post {
             placeScreens(up)
-            val ready = { BottomScreenController.panelReady }
-            there?.run { there.leave(ready) {} }
-            here.run {
-                here.leave(ready) {
+            // Each one waits for what comes to its own screen: a hidden panel never draws.
+            val panelReady = { BottomScreenController.panelReady }
+            val gameReady = { playing.surface.holder.surface.isValid }
+            var left = if (there != null) 2 else 1
+            val gone = {
+                if (--left == 0) {
                     deal = null
                     dealing = false
                 }
             }
+            there?.run { there.leave(if (up) gameReady else panelReady, gone) }
+            here.run { here.leave(if (up) panelReady else gameReady, gone) }
         }
     }
+
+    private val besideGame get() = if (portrait && isRudra) GameStyle.NIGHT else Color.BLACK
 
     private fun placeScreens(up: Boolean) {
         if (inlinePanel) {
@@ -1029,7 +1035,7 @@ class EmulatorActivity : Activity() {
             }
         }
         // Upright, what the picture leaves free is part of the look; on its side it frames the game.
-        root.setBackgroundColor(if (portrait && isRudra) GameStyle.NIGHT else Color.BLACK)
+        root.setBackgroundColor(besideGame)
         this.root = root
         root.addView(picture, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         if (!portrait || !inlinePanel) panelBox.visibility = View.GONE
