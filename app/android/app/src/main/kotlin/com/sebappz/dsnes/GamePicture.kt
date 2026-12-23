@@ -200,6 +200,7 @@ class GamePicture(
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private var downX = 0f
     private var downY = 0f
+    private var moved = false
     private var waiting = false  // near the edge: it may be the swipe that changes the screens
     private val sendDown = Runnable {
         if (waiting) {
@@ -224,11 +225,21 @@ class GamePicture(
                 downX = x
                 downY = y
                 waiting = true
+                moved = false
                 if (EdgeSwipe.starts(this, x)) postDelayed(sendDown, EDGE_WAIT_MS) else sendDown.run()
             }
             MotionEvent.ACTION_MOVE -> when {
                 !waiting -> send(MOVE, x, y)
-                Math.abs(x - downX) + Math.abs(y - downY) > slop -> removeCallbacks(sendDown)  // decided when it ends
+                Math.abs(x - downX) > maxOf(2 * slop.toFloat(), Math.abs(y - downY)) -> {  // not the swipe: it leads the character
+                    removeCallbacks(sendDown)
+                    sendDown.run()
+                    send(MOVE, x, y)
+                }
+                !moved && Math.abs(x - downX) + Math.abs(y - downY) > slop -> {
+                    moved = true
+                    removeCallbacks(sendDown)
+                    postDelayed(sendDown, SwipeTrack.LIMIT_MS)
+                }
             }
             MotionEvent.ACTION_UP -> {
                 removeCallbacks(sendDown)

@@ -152,7 +152,7 @@ Vale también para la versión que se llamaba Hihou.
 | Disquete, arriba a la izquierda | Guardar o cargar, en cualquier momento |
 | Botón flotante ≡, en los mapas | Menú del juego. Mantenido: menú de pausa |
 | Casilla con la flecha, en los menús | Atrás. Mantenida: menú de pausa |
-| Deslizar por el lateral derecho | Arriba: el panel viene a la pantalla del juego. Abajo: vuelve |
+| Deslizar por el lado derecho | Arriba: el panel viene a la pantalla del juego. Abajo: vuelve (también desde las pestañas del panel). El ancho de la zona se elige en *Opciones → Comodidades* |
 
 ## Una o dos pantallas
 

@@ -457,6 +457,7 @@ class EmulatorActivity : Activity() {
             listOf(MenuListPage.Item("${text("emu_text_speed", "Speed of the dialogue")}: ${comforts.textSpeed.let { text(it.key, it.fallback) }}")) +
                 Comforts.Kind.entries.map { MenuListPage.Item(text(it.key, it.fallback), comforts[it]) } +
                 MenuListPage.Item(text("emu_plain_swap", "Turn off the animation when the screens change"), PictureMode(this).plainSwap) +
+                MenuListPage.Item("${text("emu_swipe_zone", "Area to swipe between screens")}: ${PictureMode(this).swipeZone.let { text(it.key, it.fallback) }}") +
                 MenuListPage.Item("${text("emu_button_opacity", "Opacity of the ≡ button")}: ${PictureMode(this).buttonOpacity} %") +
                 MenuListPage.Item("${text("emu_disk_opacity", "Opacity of the disk button")}: ${PictureMode(this).diskOpacity} %") +
                 MenuListPage.Item(text("emu_float", "Small window when going to another app"), PictureMode(this).floats)
@@ -466,8 +467,9 @@ class EmulatorActivity : Activity() {
         if (i < 0) openTextSpeed() else when (val kind = Comforts.Kind.entries.getOrNull(i)) {
             null -> when (i - Comforts.Kind.entries.size) {
                 0 -> PictureMode(this).run { plainSwap = !plainSwap }
-                1 -> nextButtonOpacity()
-                2 -> nextDiskOpacity()
+                1 -> nextSwipeZone()
+                2 -> nextButtonOpacity()
+                3 -> nextDiskOpacity()
                 else -> PictureMode(this).run { floats = !floats }
             }
             else -> setComfort(kind, !comforts[kind])
@@ -625,6 +627,12 @@ class EmulatorActivity : Activity() {
         ) { i ->
             if (i < wide) setWideMaps(i == 1) else setPicture(modes[i - wide].id)
         }
+    }
+
+    private fun nextSwipeZone() {
+        val mode = PictureMode(this)
+        mode.swipeZone = SwipeZone.entries.let { it[(mode.swipeZone.ordinal + 1) % it.size] }
+        EdgeSwipe.zone = mode.swipeZone
     }
 
     private fun nextButtonOpacity() {
@@ -943,6 +951,17 @@ class EmulatorActivity : Activity() {
         super.onCreate(savedInstanceState)
         running = this
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // Also beside the camera: without it, a finger there would touch nothing.
+        if (Build.VERSION.SDK_INT >= 28) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= 30) {
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                } else {
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+            }
+        }
+        EdgeSwipe.zone = PictureMode(this).swipeZone
 
         pictureId = intent.getStringExtra(EXTRA_SHADER_ID)
         ShaderNative.setPreset(intent.getStringExtra(EXTRA_SHADER))  // before the surface exists
@@ -957,7 +976,7 @@ class EmulatorActivity : Activity() {
         }
         panelBox = FrameLayout(this)
         val root = object : FrameLayout(this) {
-            private val swipe = EdgeSwipe(this, ::changeScreens)
+            private val swipe = EdgeSwipe(this, { y -> raised || (panelBox.visibility == View.VISIBLE && y >= panelBox.top) }, ::changeScreens)
 
             override fun onInterceptTouchEvent(ev: MotionEvent) = swipe.follow(ev)
 
@@ -1003,6 +1022,7 @@ class EmulatorActivity : Activity() {
                 notice.unlessGone()?.layout((w - notice.measuredWidth) / 2, areas.gameTop + notice.measuredHeight / 2, (w + notice.measuredWidth) / 2, areas.gameTop + notice.measuredHeight * 3 / 2)
                 tutorial.unlessGone()?.layout(0, 0, w, fullH)
                 deal?.layout(0, 0, w, fullH)
+                EdgeSwipe.reserve(this, on = !portrait && (inlinePanel || BottomScreenController.table != null))
             }
         }
         // Upright, what the picture leaves free is part of the look; on its side it frames the game.

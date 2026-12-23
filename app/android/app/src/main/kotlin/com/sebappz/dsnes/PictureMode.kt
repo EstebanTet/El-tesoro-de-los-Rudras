@@ -53,7 +53,13 @@ class PictureMode(context: Context) {
         get() = prefs.getBoolean(PLAIN_SWAP, false)
         set(on) = prefs.edit().putBoolean(PLAIN_SWAP, on).apply()
 
+    /** Where the swipe that changes the screens may start. */
+    var swipeZone: SwipeZone
+        get() = SwipeZone.entries.getOrElse(prefs.getInt(SWIPE, -1)) { SwipeZone.NORMAL }
+        set(zone) = prefs.edit().putInt(SWIPE, zone.ordinal).apply()
+
     companion object {
+        private const val SWIPE = "swipeZone"
         val OPACITIES = listOf(10, 20, 35, 50, 75, 100)
         private const val FLOATS = "floats"
         private const val DISK = "diskOpacity"

@@ -67,6 +67,7 @@ object BottomScreenController {
         if (raised != null) return false
         window.setFocusable(false)
         window.showPanel(false)
+        table.hasGame = true
         table.addView(game, 0, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         raised = BottomScreenView(box.context).also { it.putIn(box, eng) } to box
         onLost = lost
@@ -76,7 +77,10 @@ object BottomScreenController {
     /** Puts the panel back in its window, instead of [game]. */
     fun lower(game: View) {
         takeRaised()
-        presentation?.table?.removeView(game)
+        presentation?.table?.run {
+            hasGame = false
+            removeView(game)
+        }
         presentation?.showPanel(true)
     }
 

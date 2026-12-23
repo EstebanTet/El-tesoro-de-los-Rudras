@@ -165,7 +165,7 @@ class LibraryController extends GetxController {
     'emu_menu_speed', 'emu_menu_cheats', 'emu_cheats_hint',
     'emu_lang',
     'emu_start_play', 'emu_start_settings', 'emu_start_heading', 'emu_start_waiting',
-    'emu_music_note', 'emu_button_opacity', 'emu_plain_swap',
+    'emu_music_note', 'emu_button_opacity', 'emu_plain_swap', 'emu_swipe_zone', 'emu_swipe_narrow', 'emu_swipe_normal', 'emu_swipe_wide',
     'emu_colors_title', 'emu_colors_hint', 'emu_colors_inside', 'emu_colors_letters', 'emu_color_blue', 'emu_color_red',
     'emu_color_green', 'emu_color_violet', 'emu_color_teal', 'emu_color_brown', 'emu_color_grey', 'emu_color_black',
     'emu_color_white', 'emu_color_cream', 'emu_color_gold', 'emu_color_orange', 'emu_color_pink', 'emu_color_lime',

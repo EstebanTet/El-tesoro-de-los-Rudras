@@ -98,7 +98,7 @@ Letras de la ROM japonesa: hiragana desde `$2A`, `$7A` es `ー`, katakana desde 
 | Combate | Hecho (`cpp/rudra_battle.cpp`, `rudra_battle.dart`): vida, debilidad y mantras útiles |
 | Una pantalla | Hecha, con la portada adaptada |
 | Jugar con el dedo | Hecho (`cpp/touch_play.h`): sustituye a los botones en pantalla |
-| Cambiar las pantallas | Hecho (`CardDeal.kt`): deslizar por el lateral derecho |
+| Cambiar las pantallas | Hecho (`CardDeal.kt`, `EdgeSwipe.kt`): deslizar por el lado derecho. Zona de 56, 110 o 170 dp (un tercio de la pantalla como mucho), 40 dp de recorrido y hasta 45°. A más de 56 dp del borde, en menos de 0,7 s: más lento, el dedo guía al personaje. Con el panel, tres cuartos de la zona y 48 dp, por las listas; y hacia abajo, desde cualquier punto de los 90 dp de arriba. El gesto «atrás» del móvil se aparta de ese borde |
 
 Hecho significa programado y con pruebas. En un Android 13 virtual (x86_64, sin aceleración) se ha
 visto: elegir la carpeta, portada, cambio de idioma, de imagen y de tema, menú de pausa, carga de un
