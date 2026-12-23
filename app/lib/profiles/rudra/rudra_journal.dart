@@ -9,13 +9,18 @@ class RudraSaid {
   const RudraSaid(this.place, this.text);
   final String place, text;
 
-  /// Who speaks, when the text says so ("Huey: ...").
-  String? get speaker {
-    final at = text.indexOf(': ');
-    return at > 0 && at <= 16 && !text.substring(0, at).contains(RegExp(r'[.!?\n,]')) ? text.substring(0, at) : null;
+  /// Who speaks and what, one after another. Each starts a line ("Huey: ..."); null when nobody is named.
+  List<(String?, String)> get turns {
+    final names = _name.allMatches(text).toList();
+    final first = names.isEmpty ? text.length : names.first.start;
+    return [
+      if (first > 0) (null, text.substring(0, first).trimRight()),
+      for (final (i, n) in names.indexed)
+        (n[1], text.substring(n.end, i + 1 < names.length ? names[i + 1].start : text.length).trimRight()),
+    ];
   }
 
-  String get words => speaker == null ? text : text.substring(speaker!.length + 2);
+  static final _name = RegExp(r'^([^.!?¡¿…,:\n]{1,16}):(?: |$)', multiLine: true);
 }
 
 /// A door gone through, on the map of the area.
@@ -142,8 +147,11 @@ class RudraWords extends StatelessWidget {
       decoration: Snes.panel(color: Snes.surface),
       child: Text.rich(
         TextSpan(children: [
-          if (said.speaker case final who?) TextSpan(text: '$who\n', style: TextStyle(color: Snes.yellow, fontWeight: FontWeight.w700)),
-          TextSpan(text: said.words),
+          for (final (i, (who, words)) in said.turns.indexed) ...[
+            if (i > 0) const TextSpan(text: '\n'),
+            if (who != null) TextSpan(text: '$who: ', style: TextStyle(color: Snes.yellow)),
+            TextSpan(text: words),
+          ],
         ]),
         maxLines: lines,
         overflow: lines == null ? null : TextOverflow.ellipsis,

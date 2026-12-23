@@ -203,7 +203,9 @@ void main() {
     final j = RudraJournal.parse(text, before);
     expect((j.version, j.inside, j.place, j.entrances.single.$2), (3, true, 'Ruinas de Rulne · Planta 2', 'Ruinas de Rulne'));
     expect([for (final d in j.doors) (d.outside, d.name)], [(true, ''), (false, 'Bar')]);
-    expect((j.said.first.speaker, j.said.first.words), ('Huey', '¡Sion!\nVen.'));
+    expect(j.said.first.turns, [('Huey', '¡Sion!\nVen.')]);
+    expect(const RudraSaid('', 'Se oye algo.\nRostam: ¿Qué...?\nHuey: ¡Sion! Mira: ahí.\nVen.\n¡Eh, oye: ven!').turns,
+        [(null, 'Se oye algo.'), ('Rostam', '¿Qué...?'), ('Huey', '¡Sion! Mira: ahí.\nVen.\n¡Eh, oye: ven!')]);
     expect((j.mantras.single.name, j.heard.single), ('LEF', 'IGNA'));
     expect(RudraJournal.parse('3\n', j), same(j));
     expect(RudraJournal.parse('', j), same(j));
