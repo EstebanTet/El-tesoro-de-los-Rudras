@@ -14,6 +14,53 @@ Fully touch-driven, for phones and handhelds with one or two screens. <a href="#
 Español: <a href="https://www.romhacking.net/translations/2207/">Lukas</a> · English: <a href="https://aeongenesis.net/projects/rnh">Aeon Genesis</a> (Gideon Zhi)<br>
 Basado en / based on <a href="https://github.com/zhelon/DSnes">DSnes</a>, de / by zhelon (Sebappz)</p>
 
+## Capturas
+
+**Con dos pantallas:** arriba el juego y abajo su panel, que cambia solo según lo que pasa.
+
+<p align="center">
+<img src="docs/capturas/doble-mapa.webp" width="410" alt="Arriba, el castillo en 16:9. Abajo, el mapa de la zona, a medio descubrir">
+<img src="docs/capturas/doble-combate.webp" width="410" alt="Arriba, un combate. Abajo, el menú de combate táctil y la vida de cada enemigo">
+</p>
+
+**Con una pantalla:** deslizas hacia arriba por el lateral derecho y el panel y el juego se cambian como dos cartas de una baraja.
+
+<p align="center"><img src="docs/capturas/cambio-de-pantallas.webp" width="640" alt="El panel y el juego cruzándose como dos cartas"></p>
+
+| El grupo, con retrato, atributos y equipo | Los últimos diálogos, por si te pierdes algo |
+|---|---|
+| <img src="docs/capturas/grupo.webp" width="400" alt="Panel del grupo con el retrato de Sion"> | <img src="docs/capturas/dialogos.webp" width="400" alt="Panel con los diálogos anteriores"> |
+| **Mapas en 16:9, sin estirar** | **Ventanas del color que quieras** |
+| <img src="docs/capturas/dialogo.webp" width="400" alt="Conversación en el castillo en 16:9 con la ventana azul original"> | <img src="docs/capturas/colores.webp" width="400" alt="La misma conversación con la ventana granate y las letras crema"> |
+
+## Gracias
+
+Este Port existe gracias a quienes tradujeron el juego y a quienes hicieron el emulador. El trabajo difícil es suyo.
+
+### Traducción al inglés: [Aeon Genesis](https://aeongenesis.net/projects/rnh)
+
+*Treasure of the Rudras*, versión 2.10. La primera versión salió en 2003 y en 2006 reescribieron el guion entero. Gracias a ella
+se conoce este juego fuera de Japón, y de ella parte también la traducción al español.
+
+- **Gideon Zhi**: dirección del proyecto, programación y traducción.
+- **Ian Kelley**: traducción del japonés. **NinjaC64**: traducción del francés. **satsu**: traducción de diálogos sueltos.
+- **Klarth** y **MKendora**: herramientas.
+- **Moriyosi**, **Matthew Kendora**, **_Bnu** y **BTAxis**: redacción de los textos.
+
+### Traducción al español: [Lukas](https://www.romhacking.net/translations/2207/)
+
+Versión 1.02. El juego completo en español: diálogos, menús, objetos y mantras.
+
+### Emulador: [DSnes](https://github.com/zhelon/DSnes), de zhelon (Sebappz)
+
+Este Port es una versión de DSnes, el emulador de SNES para consolas de dos pantallas, dedicada a un solo juego. Si te gusta, puedes
+[apoyar su trabajo](https://ko-fi.com/sebappz). Por dentro emula el juego [**bsnes**](https://github.com/bsnes-emu/bsnes), de Near, en su
+variante [**bsnes-hd**](https://github.com/DerKoun/bsnes-hd), de DerKoun.
+
+El resto de proyectos que usa está en [Créditos y licencia](#créditos-y-licencia).
+
+## El Port
+
 Una aplicación para un solo juego: la abres y aparece su portada.
 
 **Se juega bien tanto en dispositivos de doble pantalla como de pantalla única.** Está hecha para ser
@@ -45,8 +92,7 @@ dentro del APK, gracias a [sus autores](#créditos-y-licencia).
   guardado automático (tres copias).
 - **Reproductor** con los temas del juego. La partida espera mientras escuchas.
 - **Idiomas**: inglés, con el parche de Aeon Genesis, español, con el de Lukas, o el japonés original. Se eligen en la
-  primera pantalla. Cada uno tiene su portada y guarda sus partidas, y los menús y el panel hablan el del juego
-  (en japonés, el de la aplicación).
+  primera pantalla. Cada uno tiene su portada y guarda sus partidas, y los menús y el panel hablan el del juego.
 - **Imagen**: la versión original siempre está disponible. También hay una versión retocada, con luz según
   la escena, sombras bajo los personajes y contornos redibujados, y píxel HD, televisor CRT, suavizado HD y LCD.
 - **Formato**: mapas en 16:9 o el 4:3 original.
@@ -155,13 +201,42 @@ Proyecto de aficionados sin relación con Square Enix. *Rudra no Hihou* pertenec
 
 **Treasure of the Rudras** (*Rudra no Hihou*, SNES, 1996) on Android: an app for this one game. Open it and its title screen appears.
 
+### Screenshots
+
+With two screens, the game is above and its panel below ([see it](#capturas)). With one, swipe up along the right edge and they
+change places like two playing cards. Everything follows the language of the game:
+
+| The game's menu, one tap away | Battles from the panel |
+|---|---|
+| <img src="docs/capturas/menu-en.webp" width="400" alt="The game menu in English"> | <img src="docs/capturas/battle-en.webp" width="400" alt="The battle panel in English"> |
+
+### Thank you
+
+This port exists thanks to the people who translated the game and those who made the emulator. The hard work is theirs.
+
+**English translation: [Aeon Genesis](https://aeongenesis.net/projects/rnh)** (*Treasure of the Rudras*, 2.10). First released in 2003, with
+the whole script rewritten in 2006. It is how most people outside Japan know this game, and the Spanish translation was made from it.
+
+- **Gideon Zhi**: project leader, romhacker and translator.
+- **Ian Kelley**: Japanese translator. **NinjaC64**: French translator. **satsu**: spot dialogue translation.
+- **Klarth** and **MKendora**: utility programmers.
+- **Moriyosi**, **Matthew Kendora**, **_Bnu** and **BTAxis**: writing staff.
+
+**Spanish translation: [Lukas](https://www.romhacking.net/translations/2207/)** (1.02).
+
+**Emulator: [DSnes](https://github.com/zhelon/DSnes), by zhelon (Sebappz)**, the SNES emulator for dual-screen handhelds. This port is a version
+of it for a single game. You can [support their work](https://ko-fi.com/sebappz). Inside, the game is emulated by
+[**bsnes**](https://github.com/bsnes-emu/bsnes), by Near, in its [**bsnes-hd**](https://github.com/DerKoun/bsnes-hd) variant, by DerKoun.
+
+### The port
+
 **It plays well on both dual-screen and single-screen devices.** It is made to be fully touch-driven and a good
 experience on phones: you walk, talk, choose, fight and type by touching the game itself, with no buttons drawn on top.
 Gamepads work too.
 
 **The game comes in three languages: English, Spanish and Japanese.** Choose on the first screen. The two translations are
 already inside the APK, thanks to [their authors](#credits-and-license). Each language has its own title and saves, and the
-menus and the panel match it (in Japanese, they use the app's language).
+menus and the panel match it.
 
 **The game itself, its music and its logo are not included.** You need your own Japanese ROM. The title screen and the
 music are made on your device from it.
