@@ -155,7 +155,6 @@ class EmulatorActivity : Activity() {
         @JvmStatic private external fun nativeSetStage(prefix: String, pictures: String, title: Boolean)
         @JvmStatic private external fun nativeHush(on: Boolean)
         @JvmStatic private external fun nativePlayGame()
-        private const val MAX_SPEED = 3
         private const val REQUEST_EXPORT_SAVE = 4301
         private const val REQUEST_IMPORT_SAVE = 4302
         private const val REQUEST_EXPORT_ALL = 4303
@@ -305,7 +304,7 @@ class EmulatorActivity : Activity() {
     private var l2Down = false
 
     /** Speed fixed in the menu; R2 held (key or analog trigger) goes one step faster. */
-    private var fixedSpeed = 1
+    private val fixedSpeed get() = comforts.gameSpeed
     private var rewinding = false
     private var pictureId: String? = null
     private var isRudra = false
@@ -402,7 +401,8 @@ class EmulatorActivity : Activity() {
 
     private fun updateFast() {
         val held = (r2Key || r2Axis) && !stopped
-        val next = if (held) minOf(fixedSpeed + 1, MAX_SPEED) else fixedSpeed
+        val fixed = if (start == null) fixedSpeed else 1  // the title and its music go as they are
+        val next = if (held) minOf(fixed + 1, Comforts.MOST_SPEED) else fixed
         if (next != speed) {
             speed = next
             nativeSetSpeed(next)
@@ -1118,6 +1118,7 @@ class EmulatorActivity : Activity() {
             nativeStart(rom, saves.absolutePath, system.absolutePath)
         }
         applyComforts()
+        updateFast()
         if (isRudra) applyColors()
         main.post(statsTick)
         main.post(placeTick)
@@ -1165,6 +1166,7 @@ class EmulatorActivity : Activity() {
         nativeHush(false)
         root?.removeView(view)
         nativePlayGame()
+        updateFast()
         picture.begin()
         main.postDelayed(showTutorial, 700)
     }
@@ -1573,7 +1575,7 @@ class EmulatorActivity : Activity() {
             EmulatorMenu.Action.EXIT -> askToLeave { leaveGame() }
             EmulatorMenu.Action.QUIT -> askToLeave(::quitApp)
             EmulatorMenu.Action.SPEED -> {
-                fixedSpeed = fixedSpeed % MAX_SPEED + 1
+                comforts.gameSpeed = fixedSpeed % Comforts.MOST_SPEED + 1
                 updateFast()
                 menu.refresh()
             }

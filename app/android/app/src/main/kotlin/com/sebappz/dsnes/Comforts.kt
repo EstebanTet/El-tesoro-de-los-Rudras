@@ -31,7 +31,14 @@ class Comforts(context: Context) {
             ?: if (prefs.getBoolean("FAST_TEXT", false)) TextSpeed.FAST else TextSpeed.ORIGINAL
         set(speed) = prefs.edit().putString(TEXT_SPEED, speed.name).apply()
 
+    /** Of the game: 1, 2 or 3 times. */
+    var gameSpeed: Int
+        get() = prefs.getInt(GAME_SPEED, 1).coerceIn(1, MOST_SPEED)
+        set(speed) = prefs.edit().putInt(GAME_SPEED, speed).apply()
+
     companion object {
+        const val MOST_SPEED = 3
+        private const val GAME_SPEED = "game_speed"
         private const val TEXT_SPEED = "text_speed"
 
         /** $C0:2DFA: a letter each frame, as with the button held. */
