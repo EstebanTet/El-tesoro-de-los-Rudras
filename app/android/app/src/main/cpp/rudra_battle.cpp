@@ -266,7 +266,7 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
     const int kind = c[1] & 0x1f;
     out += 'c';
     field(i);
-    out += '\t' + person(names, w, c[0x39]) + '\t';
+    out += '\t' + person(names, w, rudra::nameOf(kind, c[0x39])) + '\t';
     if (kind < kPeople) out += name(names, [kind](int n) { return rom(0xc32ee0 + kind * 12 + n); }, 12);
     field(rudra::faceOf(kind));
     out += '\n';

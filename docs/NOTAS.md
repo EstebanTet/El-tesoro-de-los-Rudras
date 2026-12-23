@@ -262,8 +262,9 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   Sion, Foxy, Ture, Ramyleth, Surlent, Legin, Sork, Lolo, Riza, Garlyle, Pipin, Marina y Dune. Además, Surlent en los
   cuerpos de Rostam y Huey (clases 13 y 14; con el bit `$20` el nombre sigue siendo Surlent). Las 15 figuras coinciden
   con las que pinta el menú del juego. Las clases 15 y 16
-  son Foxy y Ture en esos mismos cuerpos, al empezar la historia de Sion: llevan la cara de la 13 y la 14 (`faceOf`; el
-  juego usa la misma figura, tabla en `$C1:21B5`). Su menú no la tiene preparada y ahí pinta otra.
+  son Rostam y Huey de verdad, al empezar la historia de Sion: llevan la cara de la 13 y la 14 (`faceOf`; el juego usa la
+  misma figura, tabla en `$C1:21B5`). El menú del juego no la tiene preparada y ahí pinta otra. Salen de las fichas de Foxy
+  y Ture, y su nombre (`+$39`) se queda en la memoria hasta cargar partida: el panel usa el de la clase (`nameOf`).
 - Las figuras se montan en el dispositivo; no hay ninguna imagen del juego en el repositorio.
 
 ### Partidas guardadas
