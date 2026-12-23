@@ -13,7 +13,7 @@
 - Caras nuevas en el panel para los quince personajes, todas en el mismo estilo de píxel. Al tocar una se cambia a la figura del juego.
 - Las órdenes de combate son ahora botones grandes de colores. Cada mantra avisa si es eficaz contra algún enemigo.
 - Colores por efecto en mantras y objetos: curar es verde, fuego rojo, agua azul, trueno amarillo, viento turquesa, luz plateado, oscuridad morado, tierra marrón, reforzar naranja y debilitar magenta. La leyenda está en la pestaña *Mantras*.
-- Al elegir objetivo se ve el dibujo de cada enemigo, tal como sale en el juego, y la cara de cada aliado.
+- Al elegir objetivo se ve la figura de cada enemigo y de cada aliado, tal como salen en el combate.
 - Nuevo: escribe mantras con el teclado de Android desde la pestaña *Mantras*, con una pantalla o con dos. Hay que estar andando por el mapa.
 - Con el juego en japonés, el panel ya muestra los mantras escritos.
 
@@ -27,6 +27,6 @@
 - New faces in the panel for the fifteen characters, all in the same pixel style. Touch one to switch to the game's figure.
 - The battle orders are now big coloured buttons. Each mantra tells you when it is strong against an enemy.
 - Colours by effect for mantras and items: healing is green, fire red, water blue, thunder yellow, wind turquoise, light silver, dark purple, earth brown, strengthening orange and weakening magenta. The key is in the *Mantras* tab.
-- When choosing a target you see each enemy's drawing, just as it is in the game, and each ally's face.
+- When choosing a target you see the sprite of each enemy and each ally, just as they are in the battle.
 - New: write mantras with the Android keyboard from the *Mantras* tab, with one screen or two. You have to be walking on the map.
 - With the Japanese game, the panel now shows the mantras you have written.

@@ -346,9 +346,10 @@ void main() {
   });
 
   test('those alike share a colour, and each enemy has its drawing', () {
-    const text = 'm\t1\tLEF\t0\t20\t3\t0\tRecupera PV.\t64\ne\tLugal\t2\t19\t30\t2\t1\np\t1\t7';
+    const text = 'm\t1\tLEF\t0\t20\t3\t0\tRecupera PV.\t64\ne\tLugal\t2\t19\t30\t2\t1\np\t5\t7\np\t0\t3';
     expect(rudraTone(RudraMantra.parse(text).single.tone)?.$1, 'rudra_cure');
     expect(RudraBag.parse('o\t232\t8\tHierba\t\t64').items.single.tone, 64);
     expect(RudraBattle.parse(text)?.enemies.single.art, 7);
+    expect(RudraBattle.parse(text)?.party[0], 3);
   });
 }

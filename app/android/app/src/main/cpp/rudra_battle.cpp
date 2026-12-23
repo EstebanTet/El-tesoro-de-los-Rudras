@@ -27,7 +27,7 @@
 #include <string>
 
 #include "battle_hands.h"
-#include "enemy_art.h"
+#include "fighter_art.h"
 #include "rudra_text.h"
 
 #include <sfc/sfc.hpp>
@@ -217,12 +217,12 @@ extern "C" bool dsnes_rudra_fighting() {
   return false;
 }
 
-// The drawing of the enemy in a place, now (enemy_art.h). False when it has none.
-extern "C" bool dsnes_enemy_art(int place, rudra::EnemyArt& art) {
-  const uint8* e = cpu.wram + 0xe00 + place * 0x80;
-  if (place < 0 || place >= kEnemies || kindOf(e) < 0) return false;
+// The drawing of the enemy in a place, now (fighter_art.h). False when it has none.
+extern "C" bool dsnes_fighter_art(int who, rudra::FighterArt& art) {
+  // The four of the party, and then the enemies.
+  if (who < 0 || who >= 4 + kEnemies || !(cpu.wram[0xc00 + who * 0x80] & 0x80)) return false;
   const auto& obj = ppufast.io.obj;
-  art = rudra::enemyArt(cpu.wram, place, [&obj](int n) {
+  art = rudra::fighterArt(cpu.wram, who, [&obj](int n) {
     const uint at = obj.tiledataAddress + (n & 0x100 ? (1 + obj.nameselect) << 12 : 0) + ((n & 0xff) << 4);
     return reinterpret_cast<const uint8*>(&ppufast.vram[at & 0x7ff0]);
   }, [](int c) { return (int)ppufast.cgram[c]; });

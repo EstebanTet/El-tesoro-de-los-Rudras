@@ -6,7 +6,7 @@ import '../../ui/app_theme.dart';
 import 'rudra_bag.dart';
 import 'rudra_battle.dart';
 import 'rudra_face.dart';
-import 'rudra_foe.dart';
+import 'rudra_figure.dart';
 import 'rudra_mantras.dart';
 
 /// What the battle is asking for (battle_hands.h). The cursor is the game's: buttons and
@@ -130,14 +130,16 @@ class RudraOrders extends StatelessWidget {
           for (final e in battle.enemies)
             if (e.hp > 0)
               _Choice(_name(e), color: _foe, about: _weakness(e),
-                  face: e.art == 0 ? null : RudraFoe(number: e.art, channel: channel),
+                  face: e.art == 0 ? null : RudraFigure(number: e.art, channel: channel),
                   bar: RudraBar(label: '', value: e.hp, max: e.hpMax, color: const Color(0xFFFF5A5F), numbers: bag.numbers),
                   on: order.page == 1 && order.row == e.place, onTap: () => _hand(order.phase, e.place, 1)),
           for (final (i, s) in people.indexed)
             _Choice(bag.people[s]!.name, color: _friend,
                 face: bag.people[s]!.look < 0
                     ? null
-                    : IgnorePointer(child: RudraFace(look: bag.people[s]!.look, channel: channel, width: 48)),
+                    : (battle.party[s] ?? 0) == 0
+                        ? IgnorePointer(child: RudraFace(look: bag.people[s]!.look, channel: channel, width: 48))
+                        : RudraFigure(number: battle.party[s]!, channel: channel),
                 bar: values['hp_max.$s'] == null ? null : life(s),
                 on: order.page == 0 && order.row == i, onTap: () => _hand(order.phase, i)),
         ],

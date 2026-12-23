@@ -328,8 +328,8 @@ del juego porque solo copia una letra a la pantalla en cada uno. Por encima, `ru
 `toneOfMantra` y `toneOfThing` (`rudra_battle.cpp`) sacan un tono del elemento o del número de la frase que explica el efecto, iguales
 en todas las versiones. Los nombres y colores están en `rudra_mantras.dart` (`_tones`). Los objetos no tienen dibujo en el juego.
 
-### Dibujos de los enemigos (`enemy_art.h`)
-Se sacan de los sprites del combate la primera vez que pide órdenes, y no se repiten: después pueden estar parpadeando por un golpe.
+### Dibujos de los combatientes (`fighter_art.h`)
+`$7E:1750 + n*$40` dice cuál es de cada uno: los cuatro del grupo y luego los enemigos. Se sacan de los sprites del combate la primera vez que pide órdenes, y no se repiten: después pueden estar parpadeando por un golpe.
 Un enemigo hecho con el fondo y no con sprites se queda sin dibujo.
 
 ### Escribir mantras (`write_mantra.h`)

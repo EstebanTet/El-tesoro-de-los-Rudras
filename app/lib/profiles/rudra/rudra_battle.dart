@@ -17,7 +17,7 @@ class RudraEnemy {
   /// Where the game has it, for its cursor.
   final int place;
 
-  /// Number of its drawing (RudraFoe); 0 for none.
+  /// Number of its drawing (RudraFigure); 0 for none.
   final int art;
 }
 
@@ -63,10 +63,13 @@ int rudraWeakness(int bit) => (bit & 0x2a) >> 1 | (bit & 0x15) << 1;
 
 /// The battle going on, from the emulator (rudra_battle.cpp).
 class RudraBattle {
-  const RudraBattle(this.enemies, this.mantras);
+  const RudraBattle(this.enemies, this.mantras, [this.party = const {}]);
 
   final List<RudraEnemy> enemies;
   final List<RudraMantra> mantras;
+
+  /// Numbers of the drawings of the party (RudraFigure), by their slot.
+  final Map<int, int> party;
 
   /// Null out of battle.
   static RudraBattle? parse(String? text) {
@@ -81,8 +84,8 @@ class RudraBattle {
     return enemies.isEmpty
         ? null
         : RudraBattle([
-            for (final e in enemies) RudraEnemy(e.name, e.level, e.hp, e.hpMax, e.element, e.place, drawn[e.place] ?? 0)
-          ], RudraMantra.parse(text));
+            for (final e in enemies) RudraEnemy(e.name, e.level, e.hp, e.hpMax, e.element, e.place, drawn[e.place + 4] ?? 0)
+          ], RudraMantra.parse(text), drawn);
   }
 
   /// The player's mantras the enemy is weak to, strongest first, each once.

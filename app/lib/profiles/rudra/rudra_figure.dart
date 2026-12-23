@@ -6,9 +6,9 @@ import 'package:flutter/services.dart';
 
 import '../../ui/app_theme.dart';
 
-/// An enemy as the game draws it in the battle, made on the device (enemy_art.h).
-class RudraFoe extends StatefulWidget {
-  const RudraFoe({super.key, required this.number, required this.channel, this.width = 48});
+/// Someone as the game draws them in the battle, friend or enemy, made on the device (fighter_art.h).
+class RudraFigure extends StatefulWidget {
+  const RudraFigure({super.key, required this.number, required this.channel, this.width = 48});
 
   /// Each drawing has its own, and it does not change.
   final int number;
@@ -16,10 +16,10 @@ class RudraFoe extends StatefulWidget {
   final double width;
 
   @override
-  State<RudraFoe> createState() => _RudraFoeState();
+  State<RudraFigure> createState() => _RudraFigureState();
 }
 
-class _RudraFoeState extends State<RudraFoe> {
+class _RudraFigureState extends State<RudraFigure> {
   /// Those of the last battle, by their number.
   static final _made = <int, ui.Image>{};
 
@@ -30,7 +30,7 @@ class _RudraFoeState extends State<RudraFoe> {
   }
 
   @override
-  void didUpdateWidget(RudraFoe old) {
+  void didUpdateWidget(RudraFigure old) {
     super.didUpdateWidget(old);
     if (old.number != widget.number) _load();
   }
@@ -40,7 +40,7 @@ class _RudraFoeState extends State<RudraFoe> {
     if (_made.containsKey(number)) return;
     Uint8List? dots;
     try {
-      dots = await widget.channel.invokeMethod<Uint8List>('enemyArt', {'number': number});
+      dots = await widget.channel.invokeMethod<Uint8List>('fighterArt', {'number': number});
     } on PlatformException {
       return; // Without it, then.
     } on MissingPluginException {

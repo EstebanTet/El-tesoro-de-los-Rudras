@@ -1,4 +1,4 @@
-// The drawing of an enemy in a battle, as the game has it at that moment: made on the device out
+// The drawing of someone in a battle, friend or enemy, as the game has it at that moment: made on the device out
 // of its sprites, for the bottom screen.
 //
 // In a battle the game keeps a list of what it draws, which begins where $7E:1600 says. Each one:
@@ -6,7 +6,7 @@
 //   +$04  its pieces, in bank $7E     +$09  first tile, 16 bits
 //   +$06  bit 7: turned around        +$0B, +$0D  where, 16 bits each
 // A piece has four bytes: tile, attributes (bits 7 and 6 turned, 5 not drawn, 4 of 16x16), column and row;
-// $FF ends them. The enemy in the n-th place is at $7E:2300 + n * $40, and its shadow $20 further.
+// $FF ends them. Which one is of whom: $7E:1750, one every $40 bytes, the four of the party and then the enemies.
 #pragma once
 
 #include <algorithm>
@@ -15,19 +15,19 @@
 
 namespace rudra {
 
-struct EnemyArt {
+struct FighterArt {
   int w = 0, h = 0;
   std::vector<uint8_t> rgba;
 };
 
 // `tile` is where in video memory a tile of the sprites is, 32 bytes; `colour` one of the 256, 15 bits.
 template <typename Tile, typename Colour>
-EnemyArt enemyArt(const uint8_t* wram, int place, Tile tile, Colour colour) {
-  constexpr int kList = 0x1600, kFirst = 0x2300, kEach = 0x40, kSize = 256, kPieces = 128;
+FighterArt fighterArt(const uint8_t* wram, int who, Tile tile, Colour colour) {
+  constexpr int kList = 0x1600, kWhose = 0x1750, kEach = 0x40, kSize = 256, kPieces = 128;
   auto word = [wram](int at) { return wram[at & 0xffff] | wram[(at + 1) & 0xffff] << 8; };
-  const int one = kFirst + place * kEach;
+  const int one = word(kWhose + who * kEach);
   int at = word(kList);
-  for (int i = 0; at != one; ++i, at = word(at)) if (!at || i == 128) return {};
+  for (int i = 0; !one || at != one; ++i, at = word(at)) if (!at || i == 128) return {};
   const bool turned = wram[one + 6] & 0x80;
   const int look = (wram[0x162a + (wram[one + 7] & 15)] & 7) << 9 | (wram[one + 8] & 1) << 8, first = word(one + 9);
   std::vector<int> dots(kSize * kSize, -1);
@@ -57,7 +57,7 @@ EnemyArt enemyArt(const uint8_t* wram, int place, Tile tile, Colour colour) {
     }
   }
   if (x1 < x0) return {};
-  EnemyArt art{x1 - x0 + 1, y1 - y0 + 1, {}};
+  FighterArt art{x1 - x0 + 1, y1 - y0 + 1, {}};
   art.rgba.reserve(art.w * art.h * 4);
   for (int y = y0; y <= y1; ++y) {
     for (int x = x0; x <= x1; ++x) {

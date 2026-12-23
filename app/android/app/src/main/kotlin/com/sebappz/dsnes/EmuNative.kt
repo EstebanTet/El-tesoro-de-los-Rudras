@@ -49,8 +49,8 @@ object EmuNative {
     /** Takes about a second. What the answer means: Written, in cpp/write_mantra.h. */
     @JvmStatic external fun nativeWriteMantra(word: String): Int
 
-    /** Width and height, 2 bytes each, and RGBA: see cpp/enemy_art.h. */
-    @JvmStatic external fun nativeEnemyArt(number: Int): ByteArray?
+    /** Width and height, 2 bytes each, and RGBA: see cpp/fighter_art.h. */
+    @JvmStatic external fun nativeFighterArt(number: Int): ByteArray?
 
     private val main = Handler(Looper.getMainLooper())
 
@@ -112,7 +112,7 @@ object EmuNative {
                     main.post { result.success(answer) }
                 }.start()
             }
-            "enemyArt" -> result.success(nativeEnemyArt(call.argument<Int>("number") ?: 0))
+            "fighterArt" -> result.success(nativeFighterArt(call.argument<Int>("number") ?: 0))
             "stage" -> result.success(nativeStage().toList())
             else -> result.notImplemented()
         }

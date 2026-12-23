@@ -45,7 +45,7 @@
 #include "room_store.h"
 #include "rudra_text.h"
 #include "battle_hands.h"
-#include "enemy_art.h"
+#include "fighter_art.h"
 #include "faces.h"
 #include "journal.h"
 #include "map_store.h"
@@ -212,7 +212,7 @@ extern "C" int dsnes_screen_light();
 extern "C" bool dsnes_rudra_party();
 extern "C" void dsnes_map_draw(const uint8_t* seen, uint32_t* out, uint32_t sea);
 extern "C" void dsnes_rudra_battle(std::string& out);
-extern "C" bool dsnes_enemy_art(int place, rudra::EnemyArt& art);
+extern "C" bool dsnes_fighter_art(int who, rudra::FighterArt& art);
 
 constexpr int kWorldMaps = 10, kWorldSize = 96;
 constexpr uint32_t kSea = 0xff9a8668;  // RGBA from the low byte: a greyish blue
@@ -228,8 +228,8 @@ std::vector<uint32_t> g_mapPicture;   // RGBA, 8x8 pixels a block, transparent w
 std::vector<uint8_t> g_mapPlaces;
 int g_mapInfo[6] = {0, 0, 0, -1, -1, 0};  // version, width, height, column, row, inside a place
 std::string g_battle;
-struct Drawn { int number = 0; rudra::EnemyArt art; };
-Drawn g_drawn[8];  // the enemies, by their place; guarded by g_mapMutex
+struct Drawn { int number = 0; rudra::FighterArt art; };
+Drawn g_drawn[12];  // the four of the party and the enemies; guarded by g_mapMutex
 
 // ---- the notebook, the rooms, the reserve and the hands of the bottom screen ----
 
@@ -511,22 +511,22 @@ void autosave(int scene) {
   g_rooms.save();
 }
 
-// Draws each enemy once, the first time the battle asks for orders with it standing: later it may be
-// flashing or half gone. Its line: "p", place, number of the drawing.
-void drawEnemies(std::string& battle) {
+// Draws each one in the battle once, the first time the battle asks for orders with it standing: later it may be
+// flashing or half gone. Its line: "p", who (the party from 0, the enemies from 4), number of the drawing.
+void drawFighters(std::string& battle) {
   static int last = 0;
   const uint8_t* w = dsnes_wram_mut();
   const bool fighting = dsnes_rudra_fighting();
   const int phase = rudra::battleMoment(w, fighting, dsnes_rudra_members()).phase;
-  for (int i = 0; i < 8; ++i) {
-    const uint8_t* e = w + 0xe00 + i * 0x80;
+  for (int i = 0; i < 12; ++i) {
+    const uint8_t* e = w + 0xc00 + i * 0x80;
     Drawn now;
     {
       std::lock_guard<std::mutex> lock(g_mapMutex);
-      if (!fighting || !(e[0] & 0x80) || !(e[8] | e[9])) g_drawn[i] = Drawn();
+      if (!fighting || !(e[0] & 0x80) || (i > 3 && !(e[8] | e[9]))) g_drawn[i] = Drawn();
       now.number = g_drawn[i].number;
     }
-    if (!now.number && phase && dsnes_enemy_art(i, now.art)) {
+    if (!now.number && phase && dsnes_fighter_art(i, now.art)) {
       now.number = ++last;
       std::lock_guard<std::mutex> lock(g_mapMutex);
       g_drawn[i] = now;
@@ -553,7 +553,7 @@ void followGame() {
         if (extra[i]) battle += "r\t" + std::to_string(rudra::Reserve::kFirst + i) + '\t' + std::to_string(extra[i]) + '\n';
       }
       if (g_autoBattle) battle += "a\n";  // the party fights by itself
-      drawEnemies(battle);
+      drawFighters(battle);
     }
     std::lock_guard<std::mutex> lock(g_mapMutex);
     g_battle.swap(battle);
@@ -1986,9 +1986,9 @@ Java_com_sebappz_dsnes_EmuNative_nativeWriteMantra(JNIEnv* env, jclass, jstring 
   return (jint)(g_written == rudra::Written::kDone ? rudra::Written::kNotNow : g_written);
 }
 
-// A drawing of an enemy, by its number (enemy_art.h): width and height, 2 bytes each, and RGBA. Null if none.
+// A drawing of someone in the battle, by its number (fighter_art.h): width and height, 2 bytes each, and RGBA. Null if none.
 JNIEXPORT jbyteArray JNICALL
-Java_com_sebappz_dsnes_EmuNative_nativeEnemyArt(JNIEnv* env, jclass, jint number) {
+Java_com_sebappz_dsnes_EmuNative_nativeFighterArt(JNIEnv* env, jclass, jint number) {
   std::lock_guard<std::mutex> lock(g_mapMutex);
   for (const Drawn& d : g_drawn) {
     if (!number || d.number != number) continue;
