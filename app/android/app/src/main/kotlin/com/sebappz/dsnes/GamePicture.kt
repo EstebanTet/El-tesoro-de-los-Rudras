@@ -64,6 +64,14 @@ class GamePicture(
         setOnClickListener { extra?.let(onExtra) }
         visibility = GONE
     }
+
+    /** The buttons inside the game's menus go with its windows. */
+    fun colorExtra(colors: WindowColors) {
+        extraButton.background = if (colors.inside == WindowColors.Inside.ORIGINAL) GameStyle.box(context)
+        else GameStyle.sample(context, colors.inside.rgb or OPAQUE, selected = false)
+        extraButton.setTextColor(if (colors.letters == WindowColors.Letters.ORIGINAL) GameStyle.TEXT else colors.letters.rgb or OPAQUE)
+    }
+
     private var begun = false
     private var fingers = false
 
@@ -265,8 +273,7 @@ class GamePicture(
         }
 
         override fun onDraw(canvas: Canvas) {
-            val u = width / 11f
-            for (i in 0 until 3) canvas.drawRect(3 * u, (3 + 2 * i) * u, 8 * u, (4 + 2 * i) * u, paint)
+            drawLines(canvas, width.toFloat(), paint)
         }
     }
 
@@ -276,13 +283,7 @@ class GamePicture(
         }
 
         override fun onDraw(canvas: Canvas) {
-            val u = width / (DISK.size + 8f)
-            DISK.forEachIndexed { y, line ->
-                line.forEachIndexed { x, c ->
-                    if (c != '#') return@forEachIndexed
-                    canvas.drawRect((x + 4) * u, (y + 4) * u, (x + 5) * u, (y + 5) * u, paint)
-                }
-            }
+            drawDisk(canvas, width.toFloat(), paint)
         }
     }
 
@@ -301,6 +302,23 @@ class GamePicture(
             "#.#.####.#.#",
             "############",
         )
+
+        /** What is drawn on the buttons, [width] wide: the tutorial shows them too. */
+        fun drawLines(canvas: Canvas, width: Float, paint: Paint) {
+            val u = width / 11f
+            for (i in 0 until 3) canvas.drawRect(3 * u, (3 + 2 * i) * u, 8 * u, (4 + 2 * i) * u, paint)
+        }
+
+        fun drawDisk(canvas: Canvas, width: Float, paint: Paint) {
+            val u = width / (DISK.size + 8f)
+            DISK.forEachIndexed { y, line ->
+                line.forEachIndexed { x, c ->
+                    if (c == '#') canvas.drawRect((x + 4) * u, (y + 4) * u, (x + 5) * u, (y + 5) * u, paint)
+                }
+            }
+        }
+
+        private const val OPAQUE = 0xFF000000.toInt()
         private const val ON_MAP = 1
         private const val WITH_CURSOR = 2
         const val DOWN = 0

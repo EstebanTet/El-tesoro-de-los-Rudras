@@ -7,8 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final keys = AppTranslations().keys;
 
-  test('the four languages are registered', () {
-    expect(keys.keys.toSet(), {'en_US', 'es_ES', 'fr_FR', 'pt_BR'});
+  test('the five languages are registered', () {
+    expect(keys.keys.toSet(), {'en_US', 'es_ES', 'fr_FR', 'pt_BR', 'ja_JP'});
   });
 
   test('every language has exactly the same keys', () {

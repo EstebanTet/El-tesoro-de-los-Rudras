@@ -19,8 +19,8 @@ import android.widget.TextView
  * to the list from which it was opened if there was one.
  */
 class MenuListPage(context: Context) : FrameLayout(context) {
-    /** [checked] null: something to do, not a choice. */
-    class Item(val label: String, val checked: Boolean? = null, val picture: Bitmap? = null)
+    /** [checked] null: something to do, not a choice. [sample]: colours, inside and letters, that the row shows. */
+    class Item(val label: String, val checked: Boolean? = null, val picture: Bitmap? = null, val sample: Pair<Int, Int>? = null)
 
     private class Page(val heading: String, val hint: String, val source: () -> List<Item>, val pick: (Int) -> Unit, var index: Int = 0)
 
@@ -144,6 +144,11 @@ class MenuListPage(context: Context) : FrameLayout(context) {
             true -> "●  ${item.label}"
             false -> "○  ${item.label}"
         }
+        item.sample?.let { (inside, letters) ->
+            row.background = GameStyle.sample(context, inside or OPAQUE, i == index)
+            row.setTextColor(letters or OPAQUE)
+            return@forEachIndexed
+        }
         row.background = if (i == index) GameStyle.row(context) else null
         row.setTextColor(if (item.checked == true || (i == index && item.checked == null)) GameStyle.GOLD else if (i == index) Color.WHITE else TEXT)
     }
@@ -151,5 +156,6 @@ class MenuListPage(context: Context) : FrameLayout(context) {
     private companion object {
         const val TEXT = GameStyle.TEXT
         const val MUTED = GameStyle.MUTED
+        const val OPAQUE = 0xFF000000.toInt()
     }
 }

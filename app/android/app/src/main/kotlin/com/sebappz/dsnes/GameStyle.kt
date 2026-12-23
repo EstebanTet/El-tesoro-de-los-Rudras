@@ -58,6 +58,13 @@ object GameStyle {
         if (selected) layer(context, 2f, INDIGO, SELECTED) else layer(context, 2f, NIGHT, INDIGO),
     )
 
+    /** What a window of the game looks like in another colour. */
+    fun sample(context: Context, color: Int, selected: Boolean): Drawable = framed(
+        context,
+        listOf(NIGHT to 2f, FRAME_DARK to 1f, (if (selected) GOLD else FRAME) to 1.5f),
+        layer(context, 2f, color),
+    )
+
     /** The chosen row of a list. */
     fun row(context: Context): Drawable = layer(context, 4f, SELECTED).apply { setStroke(px(context, 1f), FRAME) }
 

@@ -38,7 +38,7 @@ class AppConfig {
   /// The language of the menus: [localeTag] unless they follow the game.
   String get menuTag => (followGame ? gameTags[gameLanguage] : null) ?? localeTag;
 
-  static const gameTags = {'es': 'es_ES', 'en': 'en_US'};
+  static const gameTags = {'es': 'es_ES', 'en': 'en_US', 'ja': 'ja_JP'};
 
   /// Light colours instead of the default dark ones (AMOLED).
   final bool lightTheme;
@@ -153,7 +153,7 @@ class AppConfig {
   Map<String, dynamic> toJson() => {
         'pollHz': pollHz,
         'locale': localeTag,
-        'followGame': followGame,
+        'menusFollowGame': followGame,
         'gameLanguage': gameLanguage,
         'lightTheme': lightTheme,
         'shaderEnabled': shaderEnabled,
@@ -176,7 +176,10 @@ class AppConfig {
       pollHz: ((j['pollHz'] as num?)?.toInt() ?? d.pollHz)
           .clamp(minPollHz, maxPollHz),
       localeTag: j['locale'] as String? ?? d.localeTag,
-      followGame: j['followGame'] as bool? ?? d.followGame,
+      // Up to 1.5.2 this was 'followGame'. A language of the game fixed there kept the panel
+      // in it when the game was played in another.
+      followGame: j['menusFollowGame'] as bool? ??
+          (gameTags.containsValue(j['locale']) ? d.followGame : j['followGame'] as bool? ?? d.followGame),
       gameLanguage: j['gameLanguage'] as String?,
       lightTheme: j['lightTheme'] as bool? ?? d.lightTheme,
       shaderEnabled: j['shaderEnabled'] as bool? ?? d.shaderEnabled,

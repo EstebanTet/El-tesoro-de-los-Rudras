@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Build
+import android.view.Gravity
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -145,6 +146,7 @@ class EmulatorActivity : Activity() {
         @JvmStatic private external fun nativeSetCheats(codes: IntArray)
         @JvmStatic private external fun nativeSetMapFile(path: String)
         @JvmStatic private external fun nativeSetWideMaps(on: Boolean)
+        @JvmStatic private external fun nativeSetWindowColors(inside: Int, letters: Int)
         @JvmStatic private external fun nativeSetAutosavePrefix(prefix: String)
         @JvmStatic private external fun nativeSetComforts(battle: Boolean, items: Boolean, saves: Boolean, run: Boolean, turns: Boolean)
 
@@ -156,9 +158,6 @@ class EmulatorActivity : Activity() {
         private const val MAX_SPEED = 3
         private const val REQUEST_EXPORT_SAVE = 4301
         private const val REQUEST_IMPORT_SAVE = 4302
-        private const val HINT_PREFS = "hints"
-        private const val HINT_TOUCH = "touch"
-        private const val HINT_MS = 14000L
         private const val CHEAT_PREFS = "cheats"
         private const val CHEATS_ON = "rudra"
         @JvmStatic private external fun nativeSetFastForwardVolume(percent: Int)
@@ -206,6 +205,7 @@ class EmulatorActivity : Activity() {
         p.baseWidth = frameBaseW
         p.buttonOpacity = PictureMode(this).buttonOpacity
         p.diskOpacity = PictureMode(this).diskOpacity
+        if (isRudra) p.colorExtra(WindowColors(this))
         p.surface.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(holder: SurfaceHolder) {
                 if (playing === p) nativeSetSurface(holder.surface)
@@ -310,7 +310,7 @@ class EmulatorActivity : Activity() {
     /** The title screen's options; null once the game has started. */
     private var start: StartMenu? = null
     private lateinit var musicNote: TextView
-    private lateinit var hint: TextView
+    private lateinit var tutorial: Tutorial
     private lateinit var notice: TextView
     private val hideNotice = Runnable { notice.visibility = View.GONE }
 
@@ -318,7 +318,7 @@ class EmulatorActivity : Activity() {
     private lateinit var quick: MenuListPage
 
     /** The game waits for the player to choose something. */
-    private val stopped get() = menu.isOpen || quick.isOpen
+    private val stopped get() = menu.isOpen || quick.isOpen || tutorial.isOpen
 
     /** What has just been done, where it cannot be missed. */
     private fun tell(message: String) {
@@ -338,14 +338,59 @@ class EmulatorActivity : Activity() {
         visibility = View.GONE
     }
 
-    /** How to play with a finger, the first time only. */
-    private fun showHint() {
-        val seen = getSharedPreferences(HINT_PREFS, MODE_PRIVATE)
-        if (seen.getBoolean(HINT_TOUCH, false)) return
-        seen.edit().putBoolean(HINT_TOUCH, true).apply()
-        hint.visibility = View.VISIBLE
-        main.postDelayed({ hint.visibility = View.GONE }, HINT_MS)
+    /** At the start of the game, once nothing else is happening. */
+    private val showTutorial = object : Runnable {
+        override fun run() {
+            if (tutorial.dismissed || isFinishing) return
+            if (stateBusy || dealing || stopped || floating) {
+                main.postDelayed(this, 500)
+                return
+            }
+            stopGame()
+            openTutorial()
+            updateFast()
+        }
     }
+
+    private fun openTutorial() {
+        val inner = Gravity.CENTER_VERTICAL or Gravity.END
+        tutorial.open(buildList {
+            if (inlinePanel) {
+                add(Tutorial.Page(text("emu_tutorial_swipe", "Swipe up along the right edge to see the game's panel: party, items, dialogue… Swipe down to come back to the game."), gravity = inner))
+            } else if (BottomScreenController.table != null) {
+                add(Tutorial.Page(text("emu_tutorial_swap", "Swipe up along the right edge to swap the two screens. Swipe down to put them back."), gravity = inner))
+            }
+            if (PictureMode(this@EmulatorActivity).diskOpacity > 0) {
+                add(Tutorial.Page(text("emu_tutorial_disk", "Press the {icon} button to save and load states."), Tutorial.Icon.DISK, Gravity.TOP or Gravity.START))
+            }
+            add(Tutorial.Page(text("emu_tutorial_menu", "Press the {icon} button to open the game's menu, or hold it for the pause menu."), Tutorial.Icon.MENU, Gravity.BOTTOM or Gravity.START))
+            add(Tutorial.Page(text("emu_tutorial_touch", "Tap the place on the screen where you want your character to go, or choose what you want them to do. You can also use a gamepad.")))
+            if (GamePicture.gamepadConnected()) {
+                add(Tutorial.Page(text("emu_tutorial_pad", "With a gamepad: L2 opens the pause menu, holding R2 speeds the game up and holding L3 (the left stick) rewinds it.")))
+            }
+        })
+    }
+
+    /** From the options it goes back to them; at the start, to the game. */
+    private fun tutorialClosed() {
+        if (start == null && !stopped) goOn()
+    }
+
+    /** Gamepad input while the tutorial is open. */
+    private fun tutorialKey(event: KeyEvent): Boolean {
+        if (event.action != KeyEvent.ACTION_DOWN) return true
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_LEFT -> tutorial.move(-1)
+            KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT -> tutorial.move(1)
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER ->
+                if (event.repeatCount == 0) tutorial.activate()
+            KeyEvent.KEYCODE_BUTTON_L2 -> if (event.repeatCount == 0) toggleMenuFromL2()
+            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_START ->
+                if (event.repeatCount == 0) tutorial.close()
+        }
+        return true
+    }
+
     private var cheats: List<Cheat> = emptyList()
     private val cheatsOn = mutableSetOf<String>()
     private var r2Key = false
@@ -429,12 +474,55 @@ class EmulatorActivity : Activity() {
     private fun openOptions() {
         val options = buildList {
             add(text("emu_menu_picture", "Picture") to ::openPictures)
+            if (isRudra) add(text("emu_colors_title", "Colors of the windows") to { openColors() })
             if (isRudra) add(text("emu_menu_comforts", "Comforts") to { openComforts() })
             if (cheats.isNotEmpty()) add(text("emu_menu_cheats", "Cheats") to { openCheats() })
             if (isRudra) add(text("emu_menu_savefile", "Save file") to { openSaveFile() })
+            if (isRudra) add(text("emu_tutorial_again", "See the tutorial") to { openTutorial() })
             if (start != null) add(text("emu_start_settings", "App settings") to { leaveGame(MainActivity.TO_SETTINGS) })
         }
         listPage().open(text("emu_menu_options", "Options"), "", { options.map { MenuListPage.Item(it.first) } }) { options[it].second() }
+    }
+
+    /** Of the game's own windows. Each row shows how it will look. */
+    private fun openColors() {
+        val colors = WindowColors(this)
+        listPage().open(
+            text("emu_colors_title", "Colors of the windows"),
+            text("emu_colors_hint", "For the dialogue, the menus and the battles of the game."),
+            {
+                val now = colors.inside.rgb to colors.letters.rgb
+                listOf(
+                    MenuListPage.Item("${text("emu_colors_inside", "Background")}: ${colors.inside.let { text(it.key, it.fallback) }}", sample = now),
+                    MenuListPage.Item("${text("emu_colors_letters", "Letters")}: ${colors.letters.let { text(it.key, it.fallback) }}", sample = now),
+                )
+            },
+        ) { if (it == 0) openInsideColors(colors) else openLetterColors(colors) }
+    }
+
+    private fun openInsideColors(colors: WindowColors) = listPage().open(
+        text("emu_colors_inside", "Background"),
+        "",
+        { WindowColors.Inside.entries.map { MenuListPage.Item(text(it.key, it.fallback), it == colors.inside, sample = it.rgb to colors.letters.rgb) } },
+    ) {
+        colors.inside = WindowColors.Inside.entries[it]
+        applyColors()
+    }
+
+    private fun openLetterColors(colors: WindowColors) = listPage().open(
+        text("emu_colors_letters", "Letters"),
+        "",
+        { WindowColors.Letters.entries.map { MenuListPage.Item(text(it.key, it.fallback), it == colors.letters, sample = colors.inside.rgb to it.rgb) } },
+    ) {
+        colors.letters = WindowColors.Letters.entries[it]
+        applyColors()
+    }
+
+    private fun applyColors() {
+        val colors = WindowColors(this)
+        nativeSetWindowColors(colors.insideCode, colors.lettersCode)
+        picture.colorExtra(colors)
+        below?.colorExtra(colors)
     }
 
     private fun openCheats() = listPage().open(
@@ -716,10 +804,7 @@ class EmulatorActivity : Activity() {
         val root = object : FrameLayout(this) {
             private val swipe = EdgeSwipe(this, ::changeScreens)
 
-            override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-                if (hint.visibility == View.VISIBLE && ev.actionMasked == MotionEvent.ACTION_DOWN) hint.visibility = View.GONE
-                return swipe.follow(ev)
-            }
+            override fun onInterceptTouchEvent(ev: MotionEvent) = swipe.follow(ev)
 
             @SuppressLint("ClickableViewAccessibility")
             override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -761,7 +846,7 @@ class EmulatorActivity : Activity() {
                 musicNote.unlessGone()?.layout((w - musicNote.measuredWidth) / 2, 0, (w + musicNote.measuredWidth) / 2, musicNote.measuredHeight)
                 quick.unlessGone()?.layout(0, 0, w, fullH)
                 notice.unlessGone()?.layout((w - notice.measuredWidth) / 2, areas.gameTop + notice.measuredHeight / 2, (w + notice.measuredWidth) / 2, areas.gameTop + notice.measuredHeight * 3 / 2)
-                hint.unlessGone()?.layout((w - hint.measuredWidth) / 2, areas.gameTop, (w + hint.measuredWidth) / 2, areas.gameTop + hint.measuredHeight)
+                tutorial.unlessGone()?.layout(0, 0, w, fullH)
                 deal?.layout(0, 0, w, fullH)
             }
         }
@@ -795,8 +880,7 @@ class EmulatorActivity : Activity() {
             textSize = 20f
         }
         musicNote = note(text("emu_music_note", "♪ Playing the soundtrack. The game is waiting."))
-        hint = note(text("emu_touch_hint", "Touch where to go, whom to talk to or what to choose. ≡ opens the game's menu; hold it for the pause menu."))
-        for (v in listOf(musicNote, hint, notice)) {
+        for (v in listOf(musicNote, notice)) {
             root.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         if (isRudra) {
@@ -813,6 +897,8 @@ class EmulatorActivity : Activity() {
         } else {
             picture.begin()
         }
+        tutorial = Tutorial(this, ::text, ::tutorialClosed)
+        root.addView(tutorial, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
         unlockBanner = RaUnlockBanner(this).also { banner ->
             RaNative.eventListener = { event ->
@@ -880,6 +966,7 @@ class EmulatorActivity : Activity() {
             nativeStart(rom, saves.absolutePath, system.absolutePath)
         }
         applyComforts()
+        if (isRudra) applyColors()
         main.post(statsTick)
         main.post(placeTick)
     }
@@ -927,7 +1014,7 @@ class EmulatorActivity : Activity() {
         root?.removeView(view)
         nativePlayGame()
         picture.begin()
-        showHint()
+        main.postDelayed(showTutorial, 700)
     }
 
     /**
@@ -1024,7 +1111,7 @@ class EmulatorActivity : Activity() {
         super.onPictureInPictureModeChanged(isIn, newConfig)
         floating = isIn
         picture.floating = isIn
-        if (isIn) for (v in listOf(hint, notice)) v.visibility = View.GONE
+        if (isIn) notice.visibility = View.GONE
         if (portrait && inlinePanel) CardDeal.show(panelBox, !isIn)
         root?.requestLayout()
     }
@@ -1060,6 +1147,7 @@ class EmulatorActivity : Activity() {
         main.removeCallbacks(statsTick)
         main.removeCallbacks(placeTick)
         main.removeCallbacks(stageTick)
+        main.removeCallbacks(showTutorial)
         RaNative.eventListener = null
         unlockBanner?.dispose()
         unlockBanner = null
@@ -1093,7 +1181,7 @@ class EmulatorActivity : Activity() {
 
     private fun onBackGesture() {
         when {
-            stateBusy || start?.page?.close() == true || quick.close() -> Unit
+            stateBusy || tutorial.close() || start?.page?.close() == true || quick.close() -> Unit
             menu.isOpen -> closeMenu()
             raised -> changeScreens(false)
             else -> askToLeave(::quitApp)
@@ -1261,7 +1349,7 @@ class EmulatorActivity : Activity() {
         val now = android.os.SystemClock.uptimeMillis()
         if (now - lastMenuToggle < 400) return
         lastMenuToggle = now
-        if (quick.isOpen) onBackGesture() else if (menu.isOpen) closeMenu() else openMenu()
+        if (tutorial.isOpen || quick.isOpen) onBackGesture() else if (menu.isOpen) closeMenu() else openMenu()
     }
 
     private fun openMenu() {
@@ -1381,6 +1469,7 @@ class EmulatorActivity : Activity() {
             updateFast()
             return true
         }
+        if (tutorial.isOpen) return tutorialKey(event)
         start?.let { return startKey(it, event) }
         if (stopped) return menuKey(event)
         // Left stick pressed in: rewind while held.
@@ -1439,6 +1528,13 @@ class EmulatorActivity : Activity() {
         if (x > 0.5f) bits = bits or (1 shl RIGHT)
         if (y < -0.5f) bits = bits or (1 shl UP)
         if (y > 0.5f) bits = bits or (1 shl DOWN)
+        if (tutorial.isOpen) {
+            val pressed = bits and menuHat.inv()
+            menuHat = bits
+            if (pressed and ((1 shl LEFT) or (1 shl UP)) != 0) tutorial.move(-1)
+            if (pressed and ((1 shl RIGHT) or (1 shl DOWN)) != 0) tutorial.move(1)
+            return true
+        }
         start?.let {
             val pressed = bits and menuHat.inv()
             menuHat = bits

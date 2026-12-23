@@ -19,6 +19,7 @@
 //
 // Compiled into the bsnes static library, to read the core's own state.
 #include <algorithm>
+#include <atomic>
 #include <cstring>
 #define private public
 #define protected public
@@ -448,6 +449,40 @@ extern "C" void dsnes_map_draw(const uint8_t* seen, uint32_t* out, uint32_t sea)
       for (int i = 0; i < 64 && empty; ++i) empty = at[(i >> 3) * stride + (i & 7)] == at[0];
       if (empty) for (int y = 0; y < 8; ++y) for (int x = 0; x < 8; ++x) at[y * stride + x] = sea;
     }
+  }
+}
+
+// ---- the colours of the windows ----
+
+namespace {
+// Dialogue, menus and battles draw their windows in lines of mode 5 with the same first colours:
+// 4, 7 and 8 are the blue inside, 1 is the plain letters.
+constexpr int kInside[3] = {4, 7, 8}, kLetters = 1;
+constexpr uint16 kBlue[3] = {3 | 1 << 5 | 14 << 10, 3 | 2 << 5 | 14 << 10, 2 | 2 << 5 | 13 << 10};
+constexpr uint16 kWhite = 27 | 27 << 5 | 27 << 10;
+std::atomic<int> g_inside{-1}, g_letters{-1};  // 0xRRGGBB, or -1: the game's own
+
+int channel(int rgb, int shift) { return (rgb >> shift & 0xff) >> 3; }
+}
+
+extern "C" void dsnes_window_colors(int inside, int letters) {
+  g_inside = inside;
+  g_letters = letters;
+}
+
+extern "C" void dsnes_tint_line(uint mode, uint16* cgram) {
+  const int inside = g_inside, letters = g_letters;
+  if (mode != 5 || (inside < 0 && letters < 0)) return;
+  for (int i = 0; i < 3; ++i) if (cgram[kInside[i]] != kBlue[i]) return;
+  if (inside >= 0) {
+    for (int i = 0; i < 3; ++i) {
+      // The third is a little darker, as in the game.
+      auto c = [&](int shift) { return max(0, channel(inside, shift) - (i == 2)); };
+      cgram[kInside[i]] = c(16) | c(8) << 5 | c(0) << 10;
+    }
+  }
+  if (letters >= 0 && cgram[kLetters] == kWhite) {
+    cgram[kLetters] = channel(letters, 16) | channel(letters, 8) << 5 | channel(letters, 0) << 10;
   }
 }
 

@@ -307,6 +307,15 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 ### Aspecto
 Los menús imitan las ventanas del juego con código propio (`GameStyle.kt`, `GameWindow` en `app_theme.dart`).
 
+### Colores de las ventanas
+Diálogos, menús y combates dibujan sus ventanas en líneas de modo 5 con los mismos 16 primeros colores en las tres versiones:
+4, 7 y 8 son el azul de dentro y 1 las letras. `dsnes_tint_line()` (`wide_map.cpp`) los cambia justo antes de dibujar cada línea,
+solo si son los del juego, en la copia de la paleta de esa línea: la del juego no se toca. La llamada se mete en `line.cpp` con
+CMake. El degradado de los menús es una resta de gris, así que sale igual en cualquier color. Colores en `WindowColors.kt`.
+
+### Tutorial
+`Tutorial.kt`: el juego espera mientras está abierto. Las páginas dependen del aparato (una o dos pantallas, con o sin mando, disquete visible).
+
 ### Líneas negras de los cuadros de texto
 El juego oscurece una línea entera donde empieza y acaba cada cuadro (8 y 65 arriba, 159 y 216 abajo, 191 en los combates)
 para cambiar de modo gráfico sin que se vea. `dsnes_mend_lines()` (`wide_map.cpp`) busca, antes de leer cada imagen, las líneas

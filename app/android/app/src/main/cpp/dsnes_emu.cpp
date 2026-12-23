@@ -1187,6 +1187,7 @@ Presenter g_presenter;
 
 extern "C" bool dsnes_wide_map(int side, uint32_t* left, uint32_t* right);  // wide_map.cpp
 extern "C" int dsnes_mend_lines();
+extern "C" void dsnes_window_colors(int inside, int letters);
 
 // One XRGB8888 pixel of the core as RGBA (memory order).
 inline uint32_t toPicture(uint32_t p) {
@@ -1606,6 +1607,11 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetComforts(JNIEnv*, jclass, jbool
 }
 
 // Maps in 16:9 (Rudra no Hihou). Any time.
+extern "C" JNIEXPORT void JNICALL
+Java_com_sebappz_dsnes_EmulatorActivity_nativeSetWindowColors(JNIEnv*, jclass, jint inside, jint letters) {
+  dsnes_window_colors(inside, letters);
+}
+
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeSetWideMaps(JNIEnv*, jclass, jboolean on) {
   g_wideSide = on ? kWideSide : 0;

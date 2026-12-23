@@ -52,8 +52,16 @@ void main() {
     expect(c.menuTag, 'fr_FR');
     expect(c.copyWith(gameLanguage: 'en').menuTag, 'en_US');
     expect(c.copyWith(gameLanguage: 'es').menuTag, 'es_ES');
-    expect(c.copyWith(gameLanguage: 'ja').menuTag, 'fr_FR');
+    expect(c.copyWith(gameLanguage: 'ja').menuTag, 'ja_JP');
     final fixed = AppConfig.decode(c.copyWith(gameLanguage: 'es', followGame: false).encode());
     expect((fixed.menuTag, fixed.gameLanguage), ('fr_FR', 'es'));
+  });
+
+  test('a language of the game fixed before 1.5.3 no longer holds the panel back', () {
+    AppConfig saved(String locale) => AppConfig.fromJson({'locale': locale, 'followGame': false, 'gameLanguage': 'en'});
+    expect(saved('es_ES').menuTag, 'en_US');
+    expect(saved('fr_FR').menuTag, 'fr_FR');
+    final again = AppConfig.decode(saved('es_ES').copyWith(followGame: false).encode());
+    expect(again.menuTag, 'es_ES');
   });
 }

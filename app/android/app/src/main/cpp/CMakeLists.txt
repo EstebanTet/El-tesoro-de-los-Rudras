@@ -66,6 +66,13 @@ if(DSNES_CORE STREQUAL "bsnes-hd")
   string(REPLACE "(prev + curr - ((prev ^ curr) & 0x00010101)) >> 1"
     "((prev & 0xffffff) + (curr & 0xffffff) - ((prev ^ curr) & 0x00010101)) >> 1 | 7u << 24"
     LINE_CPP "${LINE_CPP}")
+  # The colours chosen for the game's windows go in just before each line is drawn: wide_map.cpp.
+  string(REPLACE "auto PPU::Line::render(bool fieldID) -> void {"
+    "extern \"C\" void dsnes_tint_line(uint, uint16*);\nauto PPU::Line::render(bool fieldID) -> void {\n  dsnes_tint_line(io.bgMode, cgram);"
+    LINE_CPP "${LINE_CPP}")
+  if(NOT LINE_CPP MATCHES "dsnes_tint_line.io.bgMode, cgram")
+    message(FATAL_ERROR "bsnes-hd has changed: the windows cannot be tinted in line.cpp")
+  endif()
   if(NOT LINE_CPP MATCHES "hires . 7 : above" OR NOT LINE_CPP MATCHES ">> 1 . 7u << 24")
     message(FATAL_ERROR "bsnes-hd has changed: the layers cannot be marked in line.cpp")
   endif()
