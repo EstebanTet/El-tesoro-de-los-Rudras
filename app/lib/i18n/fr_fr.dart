@@ -310,6 +310,7 @@ const Map<String, String> frFR = {
   'rudra_do_item': "Objet",
   'rudra_do_defend': "Défendre",
   'rudra_do_back': "Retour",
+  'rudra_strong': "Efficace contre @n",
   'rudra_mantras_others': "Écrits dans les autres histoires",
   'rudra_mantras_heard': "Cités dans les dialogues",
   'emu_menu_auto': "Automatique",

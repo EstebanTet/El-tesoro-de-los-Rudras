@@ -251,16 +251,15 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Los mantras nombrados son palabras enteras en mayúsculas de 2 a 6 letras: puede colarse alguna que no lo sea.
 
 ### Retratos (`faces.h`)
-- Dos versiones, que se cambian al tocar una cara: retrato pintado (por defecto) y cabeza de la figura del menú.
-- Retratos de la introducción: ocho de 32x48 en `$F9:0000`, cuatro por fila (los de abajo desde el tile `$60`), colores en
-  `$F7:0101`, 32 bytes cada uno. Son danan, sirena, reptil y gigante, y luego Sion, Dune, Surlent y Riza.
-- Los otros once (`faces_drawn.h`) se dibujaron para el port encima de esos. El archivo solo lleva los puntos nuevos.
+- Dos versiones, que se cambian al tocar una cara: retrato pintado (por defecto) y cabeza de la figura del menú (`faces.h`).
+- Los pintados son 15 imágenes por clase en `app/assets/faces`, todas a 64x80 puntos (guardadas a 256x320) y 44 colores, para que
+  el punto sea del mismo tamaño en todas. Una nueva tiene que seguir esa medida.
 - Figuras: clases 0-4 en `$C0:9C30` + `$300` por clase, 5 (24x32) en `$C0:AB30`, 6 en adelante en `$C0:B130`; colores en `$C0:CC30`.
 - Quién puede ir en el grupo: fichas iniciales en `$C3:85FA`, 22 bytes cada una (`+$01` clase, `+$05` nivel). Son 13:
   Sion, Foxy, Ture, Ramyleth, Surlent, Legin, Sork, Lolo, Riza, Garlyle, Pipin, Marina y Dune. Además, Surlent en los
   cuerpos de Rostam y Huey (clases 13 y 14; con el bit `$20` el nombre sigue siendo Surlent). Las 15 figuras coinciden
   con las que pinta el menú del juego. Las clases 15 y 16 repiten nombre y no tienen figura propia ni en el juego.
-- Se montan en el dispositivo; no hay ninguna imagen del juego en el repositorio.
+- Las figuras se montan en el dispositivo; no hay ninguna imagen del juego en el repositorio.
 
 ### Partidas guardadas
 - *Opciones → Partidas guardadas* es el único sitio para importar y exportar. Al importar, `.rudras` o guardado del cartucho

@@ -1899,11 +1899,11 @@ Java_com_sebappz_dsnes_EmuNative_nativeHand(JNIEnv*, jclass, jint phase, jint ro
   std::copy(ask, ask + 4, g_handAsk);
 }
 
-// Face of a class (faces.h): RGBA, 128 wide. Null if it has none.
+// Figure of a class (faces.h): RGBA, 128 wide. Null if it has none.
 JNIEXPORT jbyteArray JNICALL
-Java_com_sebappz_dsnes_EmuNative_nativeFace(JNIEnv* env, jclass, jint who, jboolean painted) {
+Java_com_sebappz_dsnes_EmuNative_nativeFace(JNIEnv* env, jclass, jint who) {
   if (g_state.load() != 1 || g_mapPath.empty()) return nullptr;
-  const std::vector<uint8_t> face = rudra::face(dsnes_rom_mut(), dsnes_rom_size(), who, painted);
+  const std::vector<uint8_t> face = rudra::face(dsnes_rom_mut(), dsnes_rom_size(), who);
   if (face.empty()) return nullptr;
   jbyteArray out = env->NewByteArray((jsize)face.size());
   if (out) env->SetByteArrayRegion(out, 0, (jsize)face.size(), reinterpret_cast<const jbyte*>(face.data()));

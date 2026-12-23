@@ -110,15 +110,10 @@ class RudraBattleView extends StatelessWidget {
             textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: Snes.muted)),
       );
     }
+    if (orders case final o?) return o;
     return ListView(children: [
-      ?orders,
       if (onAuto != null)
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text('rudra_auto'.tr, style: t.bodyLarge),
-          value: auto,
-          onChanged: onAuto,
-        ),
+        RudraAuto(on: auto, onChanged: onAuto!),
       for (final (i, e) in b.enemies.indexed) _Enemy(number: i + 1, enemy: e, mantras: b.against(e), numbers: numbers),
       if (onNumbers != null)
         SwitchListTile(
@@ -129,6 +124,21 @@ class RudraBattleView extends StatelessWidget {
         ),
     ]);
   }
+}
+
+/// The switch for the party to fight by itself.
+class RudraAuto extends StatelessWidget {
+  const RudraAuto({super.key, required this.on, required this.onChanged});
+  final bool on;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text('rudra_auto'.tr, style: Theme.of(context).textTheme.bodyLarge),
+        value: on,
+        onChanged: onChanged,
+      );
 }
 
 class _Enemy extends StatelessWidget {

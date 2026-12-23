@@ -103,6 +103,8 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
     }
   }
 
+  void _setAuto(bool on) => widget.channel.invokeMethod<void>('autoBattle', {'on': on}).catchError((_) {});
+
   Future<void> _refresh() async {
     try {
       final journal = RudraJournal.parse(
@@ -162,11 +164,12 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
             RudraBattleView(
               battle: _battle,
               auto: _bag.auto,
-              onAuto: (on) => widget.channel.invokeMethod<void>('autoBattle', {'on': on}).catchError((_) {}),
+              onAuto: _setAuto,
               orders: _order == null || _battle == null || _bag.auto
                   ? null
                   : RudraOrders(
-                      order: _order!, bag: _bag, battle: _battle!, channel: widget.channel, values: widget.values),
+                      order: _order!, bag: _bag, battle: _battle!, channel: widget.channel, values: widget.values,
+                      onAuto: _setAuto),
               numbers: _bag.numbers,
               onNumbers: (on) => widget.channel.invokeMethod<void>('enemyNumbers', {'on': on}).catchError((_) {}),
             ),

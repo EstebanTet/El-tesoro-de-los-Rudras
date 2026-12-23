@@ -6,18 +6,21 @@ import 'package:flutter/services.dart';
 
 import '../../ui/app_theme.dart';
 
-/// Face of a character, made on the device from the game's own drawings (faces.h). A touch
-/// changes them all between the painted portraits and the figures of the menu.
+/// Face of a character: the painted one that comes with the app (assets/faces, by class). A touch
+/// changes them all to the figures of the game's menu, made on the device (faces.h), and back.
 class RudraFace extends StatefulWidget {
-  const RudraFace({super.key, required this.look, required this.channel});
+  const RudraFace({super.key, required this.look, required this.channel, this.width = 88});
+
+  static const painted = 15;
 
   final int look;
   final MethodChannel channel;
+  final double width;
 
   /// Goes up when the version changes, for the other faces.
   static final _version = ValueNotifier(0);
 
-  /// The faces already made of the version in use, to show them at once on coming back.
+  /// The figures already made, to show them at once on coming back. Empty with the painted ones.
   static final _made = <int, ui.Image>{};
 
   @override
@@ -50,13 +53,14 @@ class _RudraFaceState extends State<RudraFace> {
     try {
       return await widget.channel.invokeMethod<Uint8List>('face', {'who': widget.look, 'flip': flip});
     } on PlatformException {
-      return null; // Without a face, then.
+      return null; // The painted one, then.
     } on MissingPluginException {
       return null;
     }
   }
 
   Future<void> _load() async {
+    if (mounted) setState(() {});
     final look = widget.look, version = RudraFace._version.value;
     if (RudraFace._made.containsKey(look)) return;
     final dots = await _dots(false);
@@ -77,15 +81,19 @@ class _RudraFaceState extends State<RudraFace> {
 
   @override
   Widget build(BuildContext context) {
-    final image = RudraFace._made[widget.look];
+    final figure = RudraFace._made[widget.look];
     return GestureDetector(
       onTap: _flip,
       child: Container(
-        width: 76,
-        height: image == null ? 114 : 76 * image.height / image.width,
+        width: widget.width,
+        height: widget.width * 5 / 4,
         clipBehavior: Clip.antiAlias,
         decoration: Snes.panel(),
-        child: image == null ? null : RawImage(image: image, fit: BoxFit.cover, filterQuality: FilterQuality.none),
+        child: figure != null
+            ? RawImage(image: figure, fit: BoxFit.contain, filterQuality: FilterQuality.none)
+            : widget.look < RudraFace.painted
+                ? Image.asset('assets/faces/${widget.look}.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium)
+                : null,
       ),
     );
   }

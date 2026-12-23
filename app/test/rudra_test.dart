@@ -1,8 +1,10 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dsnes/i18n/app_translations.dart';
 import 'package:dsnes/profiles/rudra/rudra_bag.dart';
 import 'package:dsnes/profiles/rudra/rudra_battle.dart';
+import 'package:dsnes/profiles/rudra/rudra_face.dart';
 import 'package:dsnes/profiles/rudra/rudra_journal.dart';
 import 'package:dsnes/profiles/rudra/rudra_map.dart';
 import 'package:dsnes/profiles/rudra/rudra_music.dart';
@@ -254,6 +256,7 @@ void main() {
     }
 
     await pass();
+    await tester.tap(find.byType(Switch));
     await tester.tap(find.text('Objeto'));
     phase = 'k\t3\t0\t0\t0\n';
     await pass();
@@ -263,13 +266,12 @@ void main() {
     phase = 'k\t5\t0\t0\t1\n';
     await pass();
     await tester.tap(find.text('Lugal').first);
-    await tester.tap(find.byType(Switch).first);
     expect(asked, [
+      {'on': true},
       {'phase': 1, 'row': 2, 'page': 0},
       {'phase': 3, 'row': 1, 'page': 1},
       {'phase': 0, 'row': 0, 'page': 0},
       {'phase': 5, 'row': 1, 'page': 1},
-      {'on': true},
     ]);
     await tester.pumpWidget(const SizedBox());
   });
@@ -299,6 +301,7 @@ void main() {
     expect(find.text('Daño: Fuego · Un objetivo'), findsOneWidget);
     expect(find.text('Recupera PV · Todos los objetivos'), findsOneWidget);
     expect(find.text('Agua · Un objetivo'), findsOneWidget);
+    expect(find.text('Eficaz contra Lugal'), findsOneWidget);
     await at(RudraOrder.things);
     expect(find.text('Recupera PV.'), findsOneWidget);
     await at(RudraOrder.target);
@@ -308,5 +311,8 @@ void main() {
     await at(RudraOrder.target);
     expect(find.text('9 / 30'), findsNothing);
     expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, .3);
+    for (var i = 0; i < RudraFace.painted; i++) {
+      expect(File('assets/faces/$i.png').existsSync(), isTrue);
+    }
   });
 }

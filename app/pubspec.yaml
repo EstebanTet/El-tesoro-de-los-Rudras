@@ -65,6 +65,7 @@ flutter:
   assets:
     - assets/profiles/
     - assets/branding/
+    - assets/faces/
   fonts:
     - family: PixelifySans
       fonts:

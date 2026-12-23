@@ -310,6 +310,7 @@ const Map<String, String> esES = {
   'rudra_do_item': "Objeto",
   'rudra_do_defend': "Defender",
   'rudra_do_back': "Atrás",
+  'rudra_strong': "Eficaz contra @n",
   'rudra_mantras_others': "Escritos en las otras historias",
   'rudra_mantras_heard': "Nombrados en los diálogos",
   'emu_menu_auto': "Automática",

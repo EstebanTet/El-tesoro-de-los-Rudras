@@ -10,7 +10,8 @@
 - En el límite de un mapa los laterales se ven desde el principio, sin quedarse en negro y aparecer de golpe. Las nubes del mundo también llegan hasta el borde.
 - Combate en el panel: cada mantra y cada objeto dice en pequeño qué hace y a quién, y los botones son más grandes.
 - Al elegir a quién atacar se ve la barra de vida de cada enemigo, que baja con los golpes, y su debilidad. Los números se pueden quitar en el mismo panel o en *Comodidades*.
-- Caras nuevas en el panel: los retratos de la introducción para los cuatro protagonistas y otros once dibujados en el mismo estilo para el resto del grupo. Al tocar una cara se cambia a la figura del juego.
+- Caras nuevas en el panel para los quince personajes, todas en el mismo estilo de píxel. Al tocar una se cambia a la figura del juego.
+- Las órdenes de combate son ahora botones grandes de colores. Cada mantra lleva el color de su elemento y avisa si es eficaz contra algún enemigo.
 
 ## English
 
@@ -19,4 +20,5 @@
 - At the limits of a map the sides are drawn from the start, instead of staying black and popping in. The clouds of the world reach the edge too.
 - Battle in the panel: each mantra and item says in small letters what it does and to whom, and the buttons are bigger.
 - When choosing a target, each enemy shows its life bar, which goes down with every blow, and its weakness. The numbers can be turned off in the panel or in *Comforts*.
-- New faces in the panel: the introduction's portraits for the four leads and eleven more drawn in the same style for the rest of the party. Touch a face to switch to the game's figure.
+- New faces in the panel for the fifteen characters, all in the same pixel style. Touch one to switch to the game's figure.
+- The battle orders are now big coloured buttons. Each mantra has its element's colour and tells you when it is strong against an enemy.

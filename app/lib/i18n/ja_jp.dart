@@ -284,6 +284,7 @@ const Map<String, String> jaJP = {
   'rudra_do_item': "アイテム",
   'rudra_do_defend': "防御",
   'rudra_do_back': "戻る",
+  'rudra_strong': "@nに有効",
   'rudra_mantras_others': "ほかの物語で書いた言霊",
   'rudra_mantras_heard': "会話に出てきた言霊",
   'emu_menu_auto': "自動",

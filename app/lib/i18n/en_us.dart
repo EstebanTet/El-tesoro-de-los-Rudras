@@ -309,6 +309,7 @@ const Map<String, String> enUS = {
   'rudra_do_item': "Item",
   'rudra_do_defend': "Defend",
   'rudra_do_back': "Back",
+  'rudra_strong': "Strong against @n",
   'rudra_mantras_others': "Written in the other stories",
   'rudra_mantras_heard': "Named in the dialogues",
   'emu_menu_auto': "Automatic",

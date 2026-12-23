@@ -41,7 +41,7 @@ object EmuNative {
     @JvmStatic external fun nativeHand(phase: Int, row: Int, page: Int)
 
     /** RGBA, 128 wide: see cpp/faces.h. */
-    @JvmStatic external fun nativeFace(who: Int, painted: Boolean): ByteArray?
+    @JvmStatic external fun nativeFace(who: Int): ByteArray?
 
     /** Takes about a second. */
     @JvmStatic external fun nativeUseItem(id: Int, slot: Int): Boolean
@@ -76,7 +76,8 @@ object EmuNative {
             "face" -> {
                 val picture = EmulatorActivity.running?.let(::PictureMode)
                 if (picture != null && call.argument<Boolean>("flip") == true) picture.paintedFaces = !picture.paintedFaces
-                result.success(nativeFace(call.argument<Int>("who") ?: -1, picture?.paintedFaces ?: true))
+                // Empty: the painted one, that the app has.
+                result.success(if (picture?.paintedFaces ?: true) ByteArray(0) else nativeFace(call.argument<Int>("who") ?: -1))
             }
             "hand" -> {
                 nativeHand(call.argument<Int>("phase") ?: 0, call.argument<Int>("row") ?: 0, call.argument<Int>("page") ?: 0)

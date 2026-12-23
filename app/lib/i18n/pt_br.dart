@@ -310,6 +310,7 @@ const Map<String, String> ptBR = {
   'rudra_do_item': "Item",
   'rudra_do_defend': "Defender",
   'rudra_do_back': "Voltar",
+  'rudra_strong': "Eficaz contra @n",
   'rudra_mantras_others': "Escritos nas outras histórias",
   'rudra_mantras_heard': "Citados nos diálogos",
   'emu_menu_auto': "Automático",
