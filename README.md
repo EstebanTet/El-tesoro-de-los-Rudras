@@ -194,6 +194,7 @@ flutter build apk --release --target-platform android-arm64 --android-project-ar
 - `docs/NOTAS.md`: notas técnicas
 - `data/`: trucos, también en formato RetroArch
 - `tools/aplicar_parche.py`: aplica un parche IPS en un ordenador
+- `docs/GUIA-PARA-OTROS-PORTS.md` y `tools/taller/`: qué se puede reutilizar para otro juego, y con qué herramientas
 
 ## Créditos y licencia
 
