@@ -85,7 +85,7 @@ class RudraBattle {
 }
 
 class RudraBattleView extends StatelessWidget {
-  const RudraBattleView({super.key, required this.battle, this.orders, this.auto = false, this.onAuto});
+  const RudraBattleView({super.key, required this.battle, this.orders, this.auto = false, this.onAuto, this.numbers = true, this.onNumbers});
 
   /// The menu to touch, while the game asks for something.
   final Widget? orders;
@@ -93,6 +93,10 @@ class RudraBattleView extends StatelessWidget {
   /// Whether the party fights by itself.
   final bool auto;
   final ValueChanged<bool>? onAuto;
+
+  /// Whether the enemies' life is also told in figures.
+  final bool numbers;
+  final ValueChanged<bool>? onNumbers;
 
   final RudraBattle? battle;
 
@@ -115,17 +119,25 @@ class RudraBattleView extends StatelessWidget {
           value: auto,
           onChanged: onAuto,
         ),
-      for (final (i, e) in b.enemies.indexed) _Enemy(number: i + 1, enemy: e, mantras: b.against(e)),
+      for (final (i, e) in b.enemies.indexed) _Enemy(number: i + 1, enemy: e, mantras: b.against(e), numbers: numbers),
+      if (onNumbers != null)
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('rudra_numbers'.tr, style: t.bodyLarge),
+          value: numbers,
+          onChanged: onNumbers,
+        ),
     ]);
   }
 }
 
 class _Enemy extends StatelessWidget {
-  const _Enemy({required this.number, required this.enemy, required this.mantras});
+  const _Enemy({required this.number, required this.enemy, required this.mantras, required this.numbers});
 
   final int number;
   final RudraEnemy enemy;
   final List<RudraMantra> mantras;
+  final bool numbers;
 
   @override
   Widget build(BuildContext context) {
@@ -144,7 +156,7 @@ class _Enemy extends StatelessWidget {
             Text('${'rudra_level'.tr} ${enemy.level}', style: t.titleSmall),
           ]),
           const SizedBox(height: 6),
-          RudraBar(label: 'rudra_hp'.tr, value: enemy.hp, max: enemy.hpMax, color: const Color(0xFFD8434A)),
+          RudraBar(label: 'rudra_hp'.tr, value: enemy.hp, max: enemy.hpMax, color: const Color(0xFFD8434A), numbers: numbers),
           const SizedBox(height: 8),
           if (weak == null)
             Text('rudra_no_weakness'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted))
@@ -180,34 +192,44 @@ class _Enemy extends StatelessWidget {
 
 /// Points left out of the most.
 class RudraBar extends StatelessWidget {
-  const RudraBar({super.key, required this.label, required this.value, required this.max, required this.color});
+  const RudraBar({super.key, required this.label, required this.value, required this.max, required this.color, this.numbers = true});
+
+  /// Empty for the bar alone.
   final String label;
   final int? value;
   final int? max;
   final Color color;
+  final bool numbers;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final v = value, m = max;
     return Row(children: [
-      SizedBox(width: 34, child: Text(label, style: t.labelLarge)),
+      if (label.isNotEmpty) SizedBox(width: 34, child: Text(label, style: t.labelLarge)),
       Expanded(
         child: ClipRRect(
           borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(
-            value: v == null || m == null || m == 0 ? 0 : (v / m).clamp(0.0, 1.0),
-            minHeight: 12,
-            color: color,
-            backgroundColor: Snes.light ? Snes.edge : const Color(0xFF05052E),
+          // Seen going down with each blow.
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: v == null || m == null || m == 0 ? 0 : (v / m).clamp(0.0, 1.0)),
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.easeOut,
+            builder: (_, part, _) => LinearProgressIndicator(
+              value: part,
+              minHeight: 12,
+              color: color,
+              backgroundColor: Snes.light ? Snes.edge : const Color(0xFF05052E),
+            ),
           ),
         ),
       ),
-      SizedBox(
-        width: 96,
-        child: Text('${v ?? '?'} / ${m ?? '?'}',
-            textAlign: TextAlign.end, style: t.titleSmall?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-      ),
+      if (numbers)
+        SizedBox(
+          width: 96,
+          child: Text('${v ?? '?'} / ${m ?? '?'}',
+              textAlign: TextAlign.end, style: t.titleSmall?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+        ),
     ]);
   }
 }

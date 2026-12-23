@@ -6,6 +6,7 @@ import 'package:dsnes/profiles/rudra/rudra_battle.dart';
 import 'package:dsnes/profiles/rudra/rudra_journal.dart';
 import 'package:dsnes/profiles/rudra/rudra_map.dart';
 import 'package:dsnes/profiles/rudra/rudra_music.dart';
+import 'package:dsnes/profiles/rudra/rudra_orders.dart';
 import 'package:dsnes/profiles/rudra/rudra_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -262,7 +263,7 @@ void main() {
     phase = 'k\t5\t0\t0\t1\n';
     await pass();
     await tester.tap(find.text('Lugal').first);
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(Switch).first);
     expect(asked, [
       {'phase': 1, 'row': 2, 'page': 0},
       {'phase': 3, 'row': 1, 'page': 1},
@@ -271,5 +272,41 @@ void main() {
       {'on': true},
     ]);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the battle\'s buttons say what each thing does', (tester) async {
+    const bag = 'o\t232\t8\tHierba\tRecupera PV.\nb\t0\t232\nc\t0\tSion\tCazador\t0\n'
+        'm\t1\tIG\t1\t10\t4\t0\tDaño: Fuego.  \nm\t2\tLEF\t0\t10\t3\t1\tRecupera PV.  \nm\t3\tAQU\t2\t10\t4\t0\t\n'
+        'e\tLugal\t2\t9\t30\t2\t1\n';
+    var figures = '';
+    Future<void> at(int phase) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(GetMaterialApp(
+          translations: AppTranslations(),
+          locale: const Locale('es', 'ES'),
+          home: Scaffold(
+            body: RudraOrders(
+              order: RudraOrder(phase, 0, 0, 0),
+              bag: RudraBag.parse('$bag$figures'),
+              battle: RudraBattle.parse(bag)!,
+              channel: const MethodChannel('test/does'),
+            ),
+          ),
+        ));
+    }
+
+    await at(RudraOrder.mantras);
+    expect(find.text('Daño: Fuego · Un objetivo'), findsOneWidget);
+    expect(find.text('Recupera PV · Todos los objetivos'), findsOneWidget);
+    expect(find.text('Agua · Un objetivo'), findsOneWidget);
+    await at(RudraOrder.things);
+    expect(find.text('Recupera PV.'), findsOneWidget);
+    await at(RudraOrder.target);
+    expect(find.text('Débil contra Fuego'), findsOneWidget);
+    expect(find.text('9 / 30'), findsOneWidget);
+    figures = 'n\n';
+    await at(RudraOrder.target);
+    expect(find.text('9 / 30'), findsNothing);
+    expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, .3);
   });
 }

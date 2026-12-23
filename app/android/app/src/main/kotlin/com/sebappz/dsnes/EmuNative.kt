@@ -41,7 +41,7 @@ object EmuNative {
     @JvmStatic external fun nativeHand(phase: Int, row: Int, page: Int)
 
     /** RGBA, 128 wide: see cpp/faces.h. */
-    @JvmStatic external fun nativeFace(who: Int, redrawn: Boolean): ByteArray?
+    @JvmStatic external fun nativeFace(who: Int, painted: Boolean): ByteArray?
 
     /** Takes about a second. */
     @JvmStatic external fun nativeUseItem(id: Int, slot: Int): Boolean
@@ -67,12 +67,16 @@ object EmuNative {
             }
             "playSong" -> result.success(nativePlaySong(call.argument<Int>("song") ?: -1))
             "map" -> result.success(nativeMap(call.argument<Int>("version") ?: 0, call.argument<Boolean>("area") ?: false))
-            "battle" -> result.success(nativeBattle())
+            "battle" -> {
+                val text = nativeBattle()
+                val numbers = EmulatorActivity.running?.hasComfort(Comforts.Kind.ENEMY_NUMBERS) ?: true
+                result.success(if (numbers || text.isEmpty()) text else text + "n\n")
+            }
             "journal" -> result.success(nativeJournal(call.argument<Int>("version") ?: 0))
             "face" -> {
                 val picture = EmulatorActivity.running?.let(::PictureMode)
-                if (picture != null && call.argument<Boolean>("flip") == true) picture.redrawnFaces = !picture.redrawnFaces
-                result.success(nativeFace(call.argument<Int>("who") ?: -1, picture?.redrawnFaces ?: true))
+                if (picture != null && call.argument<Boolean>("flip") == true) picture.paintedFaces = !picture.paintedFaces
+                result.success(nativeFace(call.argument<Int>("who") ?: -1, picture?.paintedFaces ?: true))
             }
             "hand" -> {
                 nativeHand(call.argument<Int>("phase") ?: 0, call.argument<Int>("row") ?: 0, call.argument<Int>("page") ?: 0)
@@ -80,6 +84,10 @@ object EmuNative {
             }
             "autoBattle" -> {
                 EmulatorActivity.running?.setComfort(Comforts.Kind.AUTO_BATTLE, call.argument<Boolean>("on") ?: false)
+                result.success(null)
+            }
+            "enemyNumbers" -> {
+                EmulatorActivity.running?.setComfort(Comforts.Kind.ENEMY_NUMBERS, call.argument<Boolean>("on") ?: true)
                 result.success(null)
             }
             "useItem" -> {

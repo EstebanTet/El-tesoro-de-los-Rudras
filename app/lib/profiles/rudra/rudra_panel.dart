@@ -165,7 +165,10 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
               onAuto: (on) => widget.channel.invokeMethod<void>('autoBattle', {'on': on}).catchError((_) {}),
               orders: _order == null || _battle == null || _bag.auto
                   ? null
-                  : RudraOrders(order: _order!, bag: _bag, battle: _battle!, channel: widget.channel),
+                  : RudraOrders(
+                      order: _order!, bag: _bag, battle: _battle!, channel: widget.channel, values: widget.values),
+              numbers: _bag.numbers,
+              onNumbers: (on) => widget.channel.invokeMethod<void>('enemyNumbers', {'on': on}).catchError((_) {}),
             ),
             RudraDialogues(journal: _journal, readable: _bag.latin),
             RudraMap(channel: widget.channel, journal: _journal),

@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import '../../ui/app_theme.dart';
 
 /// Face of a character, made on the device from the game's own drawings (faces.h). A touch
-/// changes them all between the original dots and the redrawn version.
+/// changes them all between the painted portraits and the figures of the menu.
 class RudraFace extends StatefulWidget {
   const RudraFace({super.key, required this.look, required this.channel});
 
@@ -82,10 +82,10 @@ class _RudraFaceState extends State<RudraFace> {
       onTap: _flip,
       child: Container(
         width: 76,
-        height: image == null ? 76 : 76 * image.height / image.width,
+        height: image == null ? 114 : 76 * image.height / image.width,
         clipBehavior: Clip.antiAlias,
         decoration: Snes.panel(),
-        child: image == null ? null : RawImage(image: image, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
+        child: image == null ? null : RawImage(image: image, fit: BoxFit.cover, filterQuality: FilterQuality.none),
       ),
     );
   }

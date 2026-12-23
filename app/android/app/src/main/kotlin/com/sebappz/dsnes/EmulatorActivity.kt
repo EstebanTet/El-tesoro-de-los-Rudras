@@ -431,6 +431,8 @@ class EmulatorActivity : Activity() {
 
     private val comforts by lazy { Comforts(this) }
 
+    fun hasComfort(kind: Comforts.Kind) = comforts[kind]
+
     fun setComfort(kind: Comforts.Kind, on: Boolean) {
         comforts[kind] = on
         applyComforts()
@@ -1641,6 +1643,7 @@ class EmulatorActivity : Activity() {
             return true
         }
         val bit = keyMap[event.keyCode] ?: return super.dispatchKeyEvent(event)
+        playing.padUsed()  // whatever the device says it is
         if (raised && inlinePanel) {  // the game is not in sight: back to it first
             if (event.action == KeyEvent.ACTION_DOWN) changeScreens(false)
             return true
@@ -1683,6 +1686,7 @@ class EmulatorActivity : Activity() {
         if (x > 0.5f) bits = bits or (1 shl RIGHT)
         if (y < -0.5f) bits = bits or (1 shl UP)
         if (y > 0.5f) bits = bits or (1 shl DOWN)
+        if (bits != 0 || l2 || r2Axis) playing.padUsed()
         if (tutorial.isOpen) {
             val pressed = bits and menuHat.inv()
             menuHat = bits

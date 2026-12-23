@@ -54,6 +54,7 @@
 #include "pad_play.h"
 #include "touch_play.h"
 #include "touch_text.h"
+#include "wide_people.h"
 #include "target-libretro/libretro.h"
 #ifdef DSNES_SHADERS
 #include "shaders/shader_output.h"
@@ -1074,11 +1075,16 @@ void convertRow(const uint8_t* row, uint32_t* dst, unsigned width) {
 // Alpha for the light (assets/shaders/rudra/): windows as they are, characters, scenery.
 constexpr uint32_t kUntouched = 0xff000000u, kCharacter = 0x80000000u, kScenery = 0;
 
+// [point]: as the core gives it, with its layer in the byte it leaves free.
+uint32_t tagOf(uint32_t point) {
+  const uint32_t layer = point >> 24;
+  return layer == 7 ? kUntouched : layer == 4 || layer == 5 ? kCharacter : kScenery;
+}
+
 void tagLayers(const uint8_t* row, uint32_t* dst, unsigned width) {
   auto* src = reinterpret_cast<const uint32_t*>(row);
   for (unsigned x = 0; x < width; ++x) {
-    const uint32_t layer = src[x] >> 24;
-    dst[x] = (dst[x] & 0xffffff) | (layer == 7 ? kUntouched : layer == 4 || layer == 5 ? kCharacter : kScenery);
+    dst[x] = (dst[x] & 0xffffff) | tagOf(src[x]);
   }
 }
 
@@ -1210,7 +1216,7 @@ unsigned widen(std::vector<uint32_t>& picture, unsigned width, unsigned height, 
   static std::vector<uint32_t> middle, left, right;
   const unsigned scale = width / 256, pad = side * scale, total = width + 2 * pad;
   const unsigned strip = side + kEdge;
-  const uint32_t keep = layers ? 0xffffffu : 0xffffffffu;  // the map outside is scenery
+  const auto point = [layers](uint32_t p) { return layers ? (toPicture(p) & 0xffffff) | tagOf(p) : toPicture(p); };
   if (map) {
     left.resize((size_t)strip * height);
     right.resize((size_t)strip * height);
@@ -1230,8 +1236,8 @@ unsigned widen(std::vector<uint32_t>& picture, unsigned width, unsigned height, 
       continue;
     }
     for (unsigned x = 0; x < strip * scale; ++x) {
-      row[x] = toPicture(left[(size_t)y * strip + x / scale]) & keep;
-      row[total - strip * scale + x] = toPicture(right[(size_t)y * strip + x / scale]) & keep;
+      row[x] = point(left[(size_t)y * strip + x / scale]);
+      row[total - strip * scale + x] = point(right[(size_t)y * strip + x / scale]);
     }
   }
   return total;
@@ -1426,6 +1432,7 @@ void emuThread(std::string romPath) {
   g_turnPatches.forget();
   g_mantraPatches.forget();
   rudra::tellCopy(dsnes_rom_mut(), dsnes_rom_size());
+  rudra::keepPeople(dsnes_rom_mut(), dsnes_rom_size());
   if (!g_stagePrefix.empty()) makeStage();
   int titleWait = 0;
   g_maps.open(g_mapPath);
@@ -1894,9 +1901,9 @@ Java_com_sebappz_dsnes_EmuNative_nativeHand(JNIEnv*, jclass, jint phase, jint ro
 
 // Face of a class (faces.h): RGBA, 128 wide. Null if it has none.
 JNIEXPORT jbyteArray JNICALL
-Java_com_sebappz_dsnes_EmuNative_nativeFace(JNIEnv* env, jclass, jint who, jboolean redrawn) {
+Java_com_sebappz_dsnes_EmuNative_nativeFace(JNIEnv* env, jclass, jint who, jboolean painted) {
   if (g_state.load() != 1 || g_mapPath.empty()) return nullptr;
-  const std::vector<uint8_t> face = rudra::face(dsnes_rom_mut(), dsnes_rom_size(), who, redrawn);
+  const std::vector<uint8_t> face = rudra::face(dsnes_rom_mut(), dsnes_rom_size(), who, painted);
   if (face.empty()) return nullptr;
   jbyteArray out = env->NewByteArray((jsize)face.size());
   if (out) env->SetByteArrayRegion(out, 0, (jsize)face.size(), reinterpret_cast<const jbyte*>(face.data()));

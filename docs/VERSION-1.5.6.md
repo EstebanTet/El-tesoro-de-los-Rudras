@@ -1,0 +1,22 @@
+# 1.5.6
+
+**Para actualizar no desinstales: instala el APK nuevo encima.** Al desinstalar, Android borra las partidas.
+**To update, do not uninstall: install the new APK over the old one.** Uninstalling makes Android delete the saves.
+
+## Español
+
+- El botón flotante del menú ya no parpadea al andar con la cruceta o el stick: se esconde al usar el mando y vuelve al tocar la pantalla.
+- Los personajes ya no desaparecen antes de llegar al borde de la pantalla, ni se les pone encima una mancha gris.
+- En el límite de un mapa los laterales se ven desde el principio, sin quedarse en negro y aparecer de golpe. Las nubes del mundo también llegan hasta el borde.
+- Combate en el panel: cada mantra y cada objeto dice en pequeño qué hace y a quién, y los botones son más grandes.
+- Al elegir a quién atacar se ve la barra de vida de cada enemigo, que baja con los golpes, y su debilidad. Los números se pueden quitar en el mismo panel o en *Comodidades*.
+- Caras nuevas en el panel: los retratos de la introducción para los cuatro protagonistas y otros once dibujados en el mismo estilo para el resto del grupo. Al tocar una cara se cambia a la figura del juego.
+
+## English
+
+- The floating menu button no longer blinks when walking with the D-pad or the stick: it hides while the gamepad is used and comes back when the screen is touched.
+- Characters no longer vanish before reaching the edge of the screen, nor get a grey stain over them.
+- At the limits of a map the sides are drawn from the start, instead of staying black and popping in. The clouds of the world reach the edge too.
+- Battle in the panel: each mantra and item says in small letters what it does and to whom, and the buttons are bigger.
+- When choosing a target, each enemy shows its life bar, which goes down with every blow, and its weakness. The numbers can be turned off in the panel or in *Comforts*.
+- New faces in the panel: the introduction's portraits for the four leads and eleven more drawn in the same style for the rest of the party. Touch a face to switch to the game's figure.

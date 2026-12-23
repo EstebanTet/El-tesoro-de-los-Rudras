@@ -7,8 +7,8 @@
 int main(int argc, char** argv) {
   std::vector<uint8_t> rom(0x400000);
   // Nothing drawn: no crash.
-  assert(rudra::face(rom.data(), rom.size(), 0, true).size() == 128 * 128 * 4);
-  assert(rudra::face(rom.data(), rom.size(), 4, true).size() == 128 * 128 * 4);
+  assert(rudra::face(rom.data(), rom.size(), 0, true).size() == 128 * 192 * 4);
+  assert(rudra::face(rom.data(), rom.size(), 4, false).size() == 128 * 128 * 4);
   assert(rudra::face(rom.data(), 100, 0, true).empty() && rudra::face(rom.data(), rom.size(), 15, true).empty() &&
          rudra::face(rom.data(), rom.size(), -1, true).empty() && rudra::face(nullptr, 0, 0, true).empty());
   if (argc > 2) {
@@ -17,8 +17,8 @@ int main(int argc, char** argv) {
     std::fclose(f);
     f = std::fopen(argv[2], "wb");
     for (int who = 0; who < rudra::kFaces; ++who) {
-      for (bool redrawn : {false, true}) {
-        const auto face = rudra::face(rom.data(), got, who, redrawn);
+      for (bool painted : {false, true}) {
+        const auto face = rudra::face(rom.data(), got, who, painted);
         std::fwrite(face.data(), 1, face.size(), f);
       }
     }

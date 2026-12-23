@@ -182,8 +182,11 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - En el mundo exterior el mar es el fondo 3, con un dibujo que se repite: las franjas lo prolongan fila a fila si
   se repite, para no copiar cajas de texto.
 - Coste en ese PC: 3 a 4 ms por fotograma. Sin medir en una consola.
-- Los sprites que el juego pone en pantalla también se dibujan en las franjas, pero el juego quita a los
-  personajes poco después de salir de la zona 4:3 (visto con el guardia de la biblioteca).
+- El juego quita a los personajes al salir del 4:3. `wide_people.h` cambia cuatro bytes en memoria: `$C1:4B47` (personaje,
+  ahora de -64 a 320) y `$C1:324F` (cada trozo, de -64 a 304). El bit 7 de `+$06` de su ficha es "fuera de pantalla".
+  Como mucho se han visto 34 sprites a la vez en los 512 mapas; caben 128.
+- `$7E0A30` bit `$10`: la cámara se para en el borde del mapa. Si está a 0, el mapa da la vuelta y se dibuja más allá.
+- La tercera capa del mundo (nubes) mide 512 de ancho: `roundRows` la prolonga aparte.
 
 ### Nombres de lugares
 - Tabla en `$C3:6000` de la ROM española, 24 letras por nombre (mayúsculas ASCII + 165, minúsculas ASCII + 107):
@@ -248,15 +251,16 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Los mantras nombrados son palabras enteras en mayúsculas de 2 a 6 letras: puede colarse alguna que no lo sea.
 
 ### Retratos (`faces.h`)
-- Todos salen del mismo tipo de dibujo, para no mezclar estilos: la cabeza de su figura del menú. Clases 0-4 en
-  `$C0:9C30` + `$300` por clase, 5 (24x32) en `$C0:AB30`, 6 en adelante en `$C0:B130`; colores en `$C0:CC30`.
-- Los protagonistas (0-3) tienen además un retrato pintado en la introducción (32x48, `$F9:0000` desde el tile `$60`,
-  colores en `$F7:0181`), pero los demás no: juntos desentonan y no se usa.
+- Dos versiones, que se cambian al tocar una cara: retrato pintado (por defecto) y cabeza de la figura del menú.
+- Retratos de la introducción: ocho de 32x48 en `$F9:0000`, cuatro por fila (los de abajo desde el tile `$60`), colores en
+  `$F7:0101`, 32 bytes cada uno. Son danan, sirena, reptil y gigante, y luego Sion, Dune, Surlent y Riza.
+- Los otros once (`faces_drawn.h`) se dibujaron para el port encima de esos. El archivo solo lleva los puntos nuevos.
+- Figuras: clases 0-4 en `$C0:9C30` + `$300` por clase, 5 (24x32) en `$C0:AB30`, 6 en adelante en `$C0:B130`; colores en `$C0:CC30`.
 - Quién puede ir en el grupo: fichas iniciales en `$C3:85FA`, 22 bytes cada una (`+$01` clase, `+$05` nivel). Son 13:
   Sion, Foxy, Ture, Ramyleth, Surlent, Legin, Sork, Lolo, Riza, Garlyle, Pipin, Marina y Dune. Además, Surlent en los
   cuerpos de Rostam y Huey (clases 13 y 14; con el bit `$20` el nombre sigue siendo Surlent). Las 15 figuras coinciden
   con las que pinta el menú del juego. Las clases 15 y 16 repiten nombre y no tienen figura propia ni en el juego.
-- La versión retocada se calcula en el dispositivo; no hay ninguna imagen del juego en el repositorio.
+- Se montan en el dispositivo; no hay ninguna imagen del juego en el repositorio.
 
 ### Partidas guardadas
 - *Opciones → Partidas guardadas* es el único sitio para importar y exportar. Al importar, `.rudras` o guardado del cartucho

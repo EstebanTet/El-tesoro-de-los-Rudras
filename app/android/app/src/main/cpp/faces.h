@@ -1,29 +1,32 @@
-// The faces of the party, out of the player's ROM: made on the device, as they are or with their
-// outlines redrawn. The same in Japanese and Spanish.
+// The faces of the party, out of the player's ROM. The same in every version of the game.
 //
-// All from the same kind of drawing, the figure of the game's menu: 16x24 pixels, one tile after
-// another, and 24x32 that of class 5. Each has three frames and one lying down. Colours at
-// $C0:CC30, 32 bytes a class. Of those, the head. The four who lead a story also have a painted
-// portrait in the introduction, but nobody else has: side by side they do not match.
+// The portraits are those painted for the introduction, 32x48: eight at $F9:0000, four in a row, the
+// first four of the old races and then Sion, Dune, Surlent and Riza; their colours at $F7:0101, 32
+// bytes each. The other eleven are drawn on those in the same manner (faces_drawn.h).
+//
+// The other version is the figure of the game's menu: 16x24 pixels, one tile after another, and
+// 24x32 that of class 5. Each has three frames and one lying down. Colours at $C0:CC30, 32 bytes a
+// class. Of those, the head.
 #pragma once
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
 
+#include "faces_drawn.h"
+
 namespace rudra {
 
 constexpr int kFaces = 15;
-constexpr int kFaceWidth = 128;  // of the picture, in pixels, and its height
+constexpr int kFaceWidth = 128;  // of the picture, in pixels
 
 namespace detail {
 
 struct Dots {
   int w = 0, h = 0;
   std::vector<uint8_t> color;  // 0: nothing
-  std::array<std::array<float, 3>, 16> palette{};
+  std::array<std::array<float, 3>, 62> palette{};
   int at(int x, int y) const { return x < 0 || y < 0 || x >= w || y >= h ? 0 : color[y * w + x]; }
 };
 
@@ -57,86 +60,47 @@ inline Dots head(const Dots& d, int n) {
   return out;
 }
 
-// Each colour takes the place where it weighs most, with those like it: curves instead of steps.
-// `reach` in dots; `blend`, how different two colours can be and still melt.
-inline void redraw(const Dots& d, float reach, float blend, std::vector<uint8_t>& out) {
-  float like[16][16];
-  for (int a = 0; a < 16; ++a) {
-    for (int b = 0; b < 16; ++b) {
-      float far = 0;
-      for (int c = 0; c < 3; ++c) far += (d.palette[a][c] - d.palette[b][c]) * (d.palette[a][c] - d.palette[b][c]);
-      like[a][b] = a && b ? std::exp(-far / (blend * blend)) : a == b;
+// Painted portrait of a class. Its background is colour 0 of the ROM's.
+inline Dots portrait(const uint8_t* rom, int who) {
+  static constexpr int kPainted = 4;
+  const Drawn* mine = who < kPainted ? nullptr : &drawnFaces()[who - kPainted];
+  const int n = mine ? mine->below : who + kPainted;
+  const uint32_t at = 0x390000 + (n / 4 * 0x60 + n % 4 * 4) * 32;
+  Dots d = dots(rom, 4, 6, 0x370101 + n * 32, [at](int k) { return at + (k % 4 + k / 4 * 16) * 32; });
+  if (!mine) return d;
+  if (mine->mirror) {
+    for (int y = 0; y < d.h; ++y) std::reverse(&d.color[y * d.w], &d.color[y * d.w] + d.w);
+  }
+  for (const auto& [i, rgb] : mine->colors) {
+    for (int c = 0; c < 3; ++c) d.palette[i][c] = (float)(rgb >> (16 - c * 8) & 255);
+  }
+  for (int y = 0; y < d.h; ++y) {
+    for (int x = 0; x < d.w; ++x) {
+      const char k = mine->rows[y][x];
+      if (k != '.') d.color[y * d.w + x] = (uint8_t)(k <= '9' ? k - '0' : k <= 'Z' ? k - 'A' + 10 : k - 'a' + 36);
     }
   }
-  const float step = (float)d.w / kFaceWidth;
-  // What each half pixel takes of the five dots around it, the same across and down.
-  struct Near { int at; float part[5]; };
-  std::vector<Near> near(kFaceWidth * 2);
-  for (size_t k = 0; k < near.size(); ++k) {
-    const float p = (k * .5f + .25f) * step - .5f;
-    near[k].at = (int)std::lround(p) - 2;
-    for (int i = 0; i < 5; ++i) {
-      const float off = p - (near[k].at + i);
-      near[k].part[i] = std::exp(-off * off / (2 * reach * reach));
-    }
-  }
-  for (int y = 0; y < kFaceWidth; ++y) {
-    for (int x = 0; x < kFaceWidth; ++x) {
-      float sum[3] = {}, solid = 0;
-      for (int s = 0; s < 4; ++s) {  // four points for each pixel
-        const Near &across = near[x * 2 + (s & 1)], &down = near[y * 2 + (s >> 1)];
-        float weight[16] = {};
-        for (int j = 0; j < 5; ++j) {
-          for (int i = 0; i < 5; ++i) {
-            const int cx = across.at + i, cy = down.at + j;
-            if (cx < 0 || cy < 0 || cx >= d.w || cy >= d.h) continue;
-            weight[d.at(cx, cy)] += across.part[i] * down.part[j];
-          }
-        }
-        int has[16], n = 0;
-        for (int b = 0; b < 16; ++b) {
-          if (weight[b] > 0) has[n++] = b;
-        }
-        int best = 0;
-        float most = -1;
-        for (int a = 0; a < 16; ++a) {
-          float v = 0;
-          for (int k = 0; k < n; ++k) v += like[a][has[k]] * weight[has[k]];
-          if (v > most) most = v, best = a;
-        }
-        if (!best) continue;
-        solid += 1;
-        for (int b = 1; b < 16; ++b) {
-          for (int c = 0; c < 3; ++c) sum[c] += like[best][b] * weight[b] / most * d.palette[b][c];
-        }
-      }
-      uint8_t* o = &out[(y * kFaceWidth + x) * 4];
-      for (int c = 0; c < 3; ++c) o[c] = (uint8_t)std::min(sum[c] / 4, 255.f);  // premultiplied
-      o[3] = (uint8_t)(solid * 255 / 4);
-    }
-  }
+  return d;
 }
 
 }  // namespace detail
 
 // RGBA, kFaceWidth wide; empty for a class with no figure.
-inline std::vector<uint8_t> face(const uint8_t* rom, size_t size, int who, bool redrawn) {
-  if (!rom || size < 0xd000 || who < 0 || who >= kFaces) return {};
+inline std::vector<uint8_t> face(const uint8_t* rom, size_t size, int who, bool painted) {
+  if (!rom || size < 0x392000 || who < 0 || who >= kFaces) return {};
   const bool big = who == 5;
   const uint32_t at = who < 5 ? 0x9c30 + who * 0x300 : big ? 0xab30 : 0xb130 + (who - 6) * 0x300;
-  const detail::Dots d = detail::head(
+  const detail::Dots d = painted ? detail::portrait(rom, who) : detail::head(
       detail::dots(rom, big ? 3 : 2, big ? 4 : 3, 0xcc30 + who * 32, [at](int k) { return at + k * 32; }), big ? 20 : 16);
-  std::vector<uint8_t> out(kFaceWidth * kFaceWidth * 4);
-  if (redrawn) {
-    detail::redraw(d, .55f, 45, out);
-    return out;
-  }
-  for (int y = 0; y < kFaceWidth; ++y) {
+  const int height = kFaceWidth * d.h / d.w;
+  std::vector<uint8_t> out(kFaceWidth * height * 4);
+  for (int y = 0; y < height; ++y) {
     for (int x = 0; x < kFaceWidth; ++x) {
       const int c = d.at(x * d.w / kFaceWidth, y * d.w / kFaceWidth);
+      const bool solid = c || painted;
       uint8_t* o = &out[(y * kFaceWidth + x) * 4];
-      for (int i = 0; c && i < 3; ++i) o[i] = (uint8_t)d.palette[c][i];
-      o[3] = c ? 255 : 0;
+      for (int i = 0; solid && i < 3; ++i) o[i] = (uint8_t)d.palette[c][i];
+      o[3] = solid ? 255 : 0;
     }
   }
   return out;

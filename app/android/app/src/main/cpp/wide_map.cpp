@@ -36,6 +36,7 @@ constexpr int kEdge = 8;    // the game covers this many pixels at each side
 struct Layer {
   bool on = false;     // shown and usable
   bool match = false;  // the screen shows this map
+  bool clouds = false; // two screens wide: never the map (roundRows)
   float seen = 0;      // part of the screen that is this map's, where it is now
   float sure = 0;      // how much better its place is than the next one
   int w = 0, h = 0;
@@ -85,12 +86,14 @@ Layer readLayer(int n, PPUfast::IO::Background& bg, bool quick = true) {
   l.w = s[0x13];
   l.h = s[0x14];
   int grid = u16(s + 0x17), tiles = u16(s + 0x19);
-  l.on = (bg.aboveEnable || bg.belowEnable) && bg.screenSize == 0 && !bg.tileSize &&
+  l.clouds = n == 2 && bg.screenSize == 1;
+  l.on = (bg.aboveEnable || bg.belowEnable) && (bg.screenSize == 0 || l.clouds) && !bg.tileSize &&
          l.w >= 16 && l.h >= 14 && u16(s + 0x15) == bg.screenAddress &&
          grid + l.w * l.h <= 0x6c00 && 0x6c00 + tiles + 0x800 <= 0x10000;
   if (!l.on) return l;
   l.grid = cpu.wram + 0x10000 + grid;
   l.tiles = cpu.wram + 0x16c00 + tiles;
+  if (l.clouds) return l;
   l.camX = s16(s + 0x93) >> 4;
   l.camY = s16(s + 0x95) >> 4;
   // The column and the camera are not written at the same time: try the neighbours too.
@@ -124,7 +127,7 @@ void readLayers(PPUfast::Line& line, Layer layers[3]) {
   if (!guide) return;
   for (int n = 0; n < 3; ++n) {
     Layer& l = layers[n];
-    if (&l == guide || !l.on || l.w != guide->w || l.h != guide->h || l.camX != guide->camX || l.camY != guide->camY) continue;
+    if (&l == guide || !l.on || l.clouds || l.w != guide->w || l.h != guide->h || l.camX != guide->camX || l.camY != guide->camY) continue;
     Layer t = l;
     t.colOf = guide->colOf;
     t.rowOf = guide->rowOf;
@@ -140,16 +143,20 @@ void readLayers(PPUfast::Line& line, Layer layers[3]) {
 // The third background is often a scene as large as its tilemap that goes round behind or over
 // the map, at its own pace: the sea of the world, fog, clouds, lava. At the sides it goes on by
 // itself. Tells which of its 32 rows are that and not the text of a box: those that say what
-// the game has for them in its grid, or that repeat along the screen.
+// the game has for them in its grid, or that repeat along the screen. The clouds of the world
+// are two screens wide.
 void roundRows(const Layer& l, const PPUfast::IO::Background& bg, bool rows[32]) {
-  const bool plain = bg.screenSize == 0 && !bg.tileSize, whole = l.on && l.w == 16 && l.h == 16;
+  const int screens = bg.screenSize + 1;
+  const bool plain = screens <= 2 && !bg.tileSize, whole = l.on && l.w == 16 * screens && l.h == 16;
   Layer still = l;
   still.colOf = still.rowOf = 0;
   for (int ty = 0; ty < 32; ++ty) {
     const uint16* t = ppufast.vram + ((bg.screenAddress + ty * 32) & 0x7fff);
     int same = 0;
-    for (int tx = 0; tx < 32 && whole; ++tx) same += t[tx] == tileAt(still, tx, ty);
-    rows[ty] = plain && (same == 32 || std::equal(t, t + 16, t + 16));
+    for (int tx = 0; tx < 32 * screens && whole && plain; ++tx) {
+      same += ppufast.vram[(bg.screenAddress + tx / 32 * 1024 + ty * 32 + tx % 32) & 0x7fff] == tileAt(still, tx, ty);
+    }
+    rows[ty] = plain && (same == 32 * screens || (screens == 1 && std::equal(t, t + 16, t + 16)));
   }
 }
 
@@ -215,11 +222,14 @@ bool draw(int side, int edge, uint32_t* left, uint32_t* right) {
     }
     for (int i = 0; i < 128; ++i) ppufast.objects[i].x = (objects[i].x - shift) & 511;
 
-    // Beyond the edge of the grid there is nothing, unless the map goes round and the
-    // screen is showing that.
+    // Most maps go round, and the game shows it to whoever gets near an edge: so do the sides,
+    // from the start. In others its camera stops there ($7E0A30, bit 4): the edges do not match.
+    // In a map hardly wider than the picture the sides would repeat what is on it: nothing,
+    // until the game itself has gone past the edge.
     const int world = near(main.camX, bgOf(*ref, layers[0].match ? 0 : 1).hoffset);
     const int first = main.colOf + ((world + kEdge) >> 4), last = main.colOf + ((world + 247) >> 4);
-    const bool round = first < 0 || last >= main.w;
+    const bool round = first < 0 || last >= main.w ||
+                       (!(cpu.wram[0xa30] & 0x10) && main.w * 16 >= 256 + 2 * side + 16);
 
     uint32_t* out = pass ? right : left;
     for (int y = 1; y <= kLines; ++y, out += width) {
