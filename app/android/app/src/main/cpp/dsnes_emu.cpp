@@ -818,7 +818,9 @@ bool outOfSight(const std::function<void(const rudra::UseHost&)>& what) {
   host.load = [](const std::vector<uint8_t>& in) { return retro_unserialize(in.data(), in.size()); };
   host.run = [](uint32_t buttons) {
     g_stageButtons = buttons;
+    dsnes_blind(true);  // nobody sees it: less than half the time
     retro_run();
+    dsnes_blind(false);
   };
   host.wram = [] { return dsnes_wram_mut(); };
   g_stageInput = g_skipOutput = true;

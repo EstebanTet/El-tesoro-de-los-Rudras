@@ -97,7 +97,12 @@ class _RudraWriterState extends State<RudraWriter> {
           ),
         ),
         const SizedBox(width: 10),
-        FilledButton(onPressed: _busy ? null : _write, child: Text('rudra_write'.tr)),
+        FilledButton(
+          onPressed: _busy ? null : _write,
+          child: _busy
+              ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.5, color: Snes.yellow))
+              : Text('rudra_write'.tr),
+        ),
       ]),
       if (_answer case (final said, final good))
         Padding(
