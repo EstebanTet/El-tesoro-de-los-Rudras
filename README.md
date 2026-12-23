@@ -153,8 +153,8 @@ Los botones ≡ y atrás se esconden al usar un mando. Su opacidad y la del disq
 
 ## Qué se ha probado
 
-Se ha ejecutado en un Android 13 virtual, con una y con dos pantallas. Falta probarlo en consolas
-reales.
+Se ha probado en una AYN Thor, en un Samsung Galaxy S26 Ultra y en otros dispositivos Android, además de en
+un Android 13 virtual con una y con dos pantallas.
 
 Los mapas en 16:9 se han probado en las primeras zonas de Sion: castillo, interiores, diálogos y menú.
 Faltan los combates y el resto del juego. El escenario se ve hasta el borde, pero los personajes
@@ -267,7 +267,7 @@ music are made on your device from it.
 Touch where to go, whom to talk to and what to choose. Swiping up along the right side brings the panel to the game's
 screen. With a gamepad, L2 opens the menu, holding R2 speeds up and holding L3 rewinds.
 
-It has been tested on a virtual Android 13 device and on a PC, not in a full playthrough. 16:9 beyond the first areas is untested.
+It has been tested on an AYN Thor, a Samsung Galaxy S26 Ultra and other Android devices, as well as on a virtual Android 13 device and a PC, but not in a full playthrough. 16:9 beyond the first areas is untested.
 
 ### Credits and license
 

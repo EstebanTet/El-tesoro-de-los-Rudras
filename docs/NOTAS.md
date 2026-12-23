@@ -103,7 +103,7 @@ Letras de la ROM japonesa: hiragana desde `$2A`, `$7A` es `ー`, katakana desde 
 Hecho significa programado y con pruebas. En un Android 13 virtual (x86_64, sin aceleración) se ha
 visto: elegir la carpeta, portada, cambio de idioma, de imagen y de tema, menú de pausa, carga de un
 estado, panel con datos reales y segunda pantalla. No se ha podido juzgar ahí ni la velocidad ni el
-sonido. En una consola real no se ha probado nada.
+sonido. También se ha probado en una AYN Thor, en un Samsung Galaxy S26 Ultra y en otros dispositivos Android.
 
 Los 12 filtros se han dibujado en un PC con OpenGL ES 3.2 y el mismo código. En el Android virtual
 (OpenGL ES 3.0) Pixel AA sale en negro sin dar error: la app lo detecta y muestra la imagen sin filtro.
