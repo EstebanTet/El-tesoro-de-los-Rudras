@@ -101,7 +101,7 @@ class RudraBattle {
 }
 
 class RudraBattleView extends StatelessWidget {
-  const RudraBattleView({super.key, required this.battle, this.orders, this.auto = false, this.onAuto, this.numbers = true, this.onNumbers});
+  const RudraBattleView({super.key, required this.battle, this.orders, this.auto = false, this.onAuto, this.numbers = true, this.onNumbers, this.life = true, this.onLife});
 
   /// The menu to touch, while the game asks for something.
   final Widget? orders;
@@ -113,6 +113,10 @@ class RudraBattleView extends StatelessWidget {
   /// Whether the enemies' life is also told in figures.
   final bool numbers;
   final ValueChanged<bool>? onNumbers;
+
+  /// Whether the life of the enemies is shown.
+  final bool life;
+  final ValueChanged<bool>? onLife;
 
   final RudraBattle? battle;
 
@@ -130,8 +134,15 @@ class RudraBattleView extends StatelessWidget {
     return ListView(children: [
       if (onAuto != null)
         RudraAuto(on: auto, onChanged: onAuto!),
-      for (final (i, e) in b.enemies.indexed) _Enemy(number: i + 1, enemy: e, mantras: b.against(e), numbers: numbers),
-      if (onNumbers != null)
+      for (final (i, e) in b.enemies.indexed) _Enemy(number: i + 1, enemy: e, mantras: b.against(e), numbers: numbers, life: life),
+      if (onLife != null)
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('rudra_foe_life'.tr, style: t.bodyLarge),
+          value: life,
+          onChanged: onLife,
+        ),
+      if (onNumbers != null && life)
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text('rudra_numbers'.tr, style: t.bodyLarge),
@@ -158,12 +169,12 @@ class RudraAuto extends StatelessWidget {
 }
 
 class _Enemy extends StatelessWidget {
-  const _Enemy({required this.number, required this.enemy, required this.mantras, required this.numbers});
+  const _Enemy({required this.number, required this.enemy, required this.mantras, required this.numbers, required this.life});
 
   final int number;
   final RudraEnemy enemy;
   final List<RudraMantra> mantras;
-  final bool numbers;
+  final bool numbers, life;
 
   @override
   Widget build(BuildContext context) {
@@ -181,8 +192,10 @@ class _Enemy extends StatelessWidget {
             Expanded(child: Text(name, style: t.titleMedium)),
             Text('${'rudra_level'.tr} ${enemy.level}', style: t.titleSmall),
           ]),
-          const SizedBox(height: 6),
-          RudraBar(label: 'rudra_hp'.tr, value: enemy.hp, max: enemy.hpMax, color: const Color(0xFFD8434A), numbers: numbers),
+          if (life) ...[
+            const SizedBox(height: 6),
+            RudraBar(label: 'rudra_hp'.tr, value: enemy.hp, max: enemy.hpMax, color: const Color(0xFFD8434A), numbers: numbers),
+          ],
           const SizedBox(height: 8),
           if (weak == null)
             Text('rudra_no_weakness'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted))

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dsnes/bottom/panel_scale.dart';
 import 'package:dsnes/i18n/app_translations.dart';
 import 'package:dsnes/profiles/rudra/rudra_bag.dart';
 import 'package:dsnes/profiles/rudra/rudra_battle.dart';
@@ -351,5 +352,35 @@ void main() {
     expect(RudraBag.parse('o\t232\t8\tHierba\t\t64').items.single.tone, 64);
     expect(RudraBattle.parse(text)?.enemies.single.art, 7);
     expect(RudraBattle.parse(text)?.party[0], 3);
+  });
+
+  test('the panel fits every screen', () {
+    // The AYN Thor and a phone lying down: as they are.
+    expect(PanelScale.factor(const Size(735, 640), 100), 1);
+    expect(PanelScale.factor(const Size(851, 392), 100), 1);
+    for (final s in const [Size(427, 320), Size(320, 240), Size(411, 731), Size(432, 432), Size(540, 720), Size(1920, 1200)]) {
+      final k = PanelScale.factor(s, 100);
+      expect(s.width * k, inInclusiveRange(540, 1300), reason: '$s');
+      expect(s.height * k, greaterThanOrEqualTo(440), reason: '$s');
+      // Bigger letters, up to where it stops fitting.
+      expect(PanelScale.factor(s, 160), lessThanOrEqualTo(k));
+      expect(s.width * PanelScale.factor(s, 160), greaterThanOrEqualTo(479.9), reason: '$s');
+    }
+  });
+
+  testWidgets('the life of the enemies can be hidden', (tester) async {
+    const text = 'e\tLugal\t2\t19\t30\t2\t1';
+    expect(RudraBag.parse(text).life, isTrue);
+    expect(RudraBag.parse('$text\nv').life, isFalse);
+    bool? asked;
+    for (final life in [true, false]) {
+      await tester.pumpWidget(GetMaterialApp(
+        home: Scaffold(body: RudraBattleView(battle: RudraBattle.parse(text), life: life, onLife: (on) => asked = on)),
+      ));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('19 / 30'), life ? findsOneWidget : findsNothing);
+    }
+    await tester.tap(find.byType(Switch).first);
+    expect(asked, isTrue);
   });
 }

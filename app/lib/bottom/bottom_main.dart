@@ -13,6 +13,7 @@ import '../ui/app_theme.dart';
 import 'achievements_controller.dart';
 import 'bottom_page.dart';
 import 'panel_idle_watch.dart';
+import 'panel_scale.dart';
 
 /// Second FlutterEngine, shown on the bottom display by the native
 /// `BottomScreenController`. It has its own isolate, so GetX, translations
@@ -57,42 +58,8 @@ Future<void> runBottomScreen(List<String> args) async {
       supportedLocales: AppLocales.supported,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: Snes.theme(),
-      builder: inline ? (_, child) => InlinePanelScale(child: child!) : null,
+      builder: (_, child) => Obx(() => PanelScale(size: engine.config.value.panelSize, bare: inline, child: child!)),
       home: const BottomPage(),
     ),
   );
-}
-
-/// Panels are laid out for a dual-screen handheld's lower screen, about
-/// [referenceWidth] logical pixels wide. Inside a phone's emulator the area
-/// is smaller: lay the panel out at that width, with the area's shape, and
-/// scale it down to fit.
-class InlinePanelScale extends StatelessWidget {
-  const InlinePanelScale({super.key, required this.child});
-
-  final Widget child;
-
-  static const referenceWidth = 720.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    final size = mq.size;
-    if (size.width <= 0 || size.height <= 0 || size.width >= referenceWidth) {
-      return child;
-    }
-    final scale = size.width / referenceWidth;
-    final logical = Size(referenceWidth, size.height / scale);
-    return FittedBox(
-      fit: BoxFit.contain,
-      alignment: Alignment.topCenter,
-      child: SizedBox.fromSize(
-        size: logical,
-        child: MediaQuery(
-          data: mq.copyWith(size: logical, padding: EdgeInsets.zero),
-          child: child,
-        ),
-      ),
-    );
-  }
 }

@@ -162,6 +162,9 @@ class SettingsController extends GetxController with WidgetsBindingObserver {
     }
   }
 
+  void setPanelSize(double percent) =>
+      settings.update(config.copyWith(panelSize: percent.round()));
+
   void setPollHz(double hz) =>
       settings.update(config.copyWith(pollHz: hz.round()));
 

@@ -15,6 +15,7 @@ class AppConfig {
     this.romFolderLabel,
     this.autoShowBottom = true,
     this.panelDisplayId = autoPanelDisplay,
+    this.panelSize = 100,
     this.phoneLayout = PhoneLayout.landscape,
     this.fastForwardSound = FastForwardSound.low,
     this.shaderEnabled = false,
@@ -60,6 +61,9 @@ class AppConfig {
   /// the lower one).
   final int panelDisplayId;
 
+  /// How big the panel is drawn, in per cent of what fits its screen best.
+  final int panelSize;
+
   /// Phones with one screen: how the built-in emulator shows a game.
   final PhoneLayout phoneLayout;
 
@@ -91,6 +95,7 @@ class AppConfig {
   final bool shaderBottom;
 
   static const minPollHz = 1;
+  static const minPanelSize = 60, maxPanelSize = 160;
   static const maxPollHz = 30;
 
   AppConfig copyWith({
@@ -108,6 +113,7 @@ class AppConfig {
     String? romFolderLabel,
     bool? autoShowBottom,
     int? panelDisplayId,
+    int? panelSize,
     PhoneLayout? phoneLayout,
     FastForwardSound? fastForwardSound,
   }) =>
@@ -125,6 +131,7 @@ class AppConfig {
         romFolderLabel: romFolderLabel ?? this.romFolderLabel,
         autoShowBottom: autoShowBottom ?? this.autoShowBottom,
         panelDisplayId: panelDisplayId ?? this.panelDisplayId,
+        panelSize: panelSize ?? this.panelSize,
         phoneLayout: phoneLayout ?? this.phoneLayout,
         fastForwardSound: fastForwardSound ?? this.fastForwardSound,
         raUser: raUser,
@@ -164,6 +171,7 @@ class AppConfig {
         'romFolderLabel': romFolderLabel,
         'autoShowBottom': autoShowBottom,
         'panelDisplayId': panelDisplayId,
+        'panelSize': panelSize,
         'oneScreen': phoneLayout.name,
         'fastForwardSound': fastForwardSound.name,
         'raUser': raUser,
@@ -191,6 +199,7 @@ class AppConfig {
       romTreeUri: j['romTreeUri'] as String?,
       romFolderLabel: j['romFolderLabel'] as String?,
       autoShowBottom: j['autoShowBottom'] as bool? ?? d.autoShowBottom,
+      panelSize: ((j['panelSize'] as num?)?.toInt() ?? d.panelSize).clamp(minPanelSize, maxPanelSize),
       // 0.3.0 had a "swap screens" switch: on meant the panel on the main
       // display.
       panelDisplayId: (j['panelDisplayId'] as num?)?.toInt() ??

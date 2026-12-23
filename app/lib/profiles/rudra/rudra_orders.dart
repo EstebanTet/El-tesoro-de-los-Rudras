@@ -131,7 +131,9 @@ class RudraOrders extends StatelessWidget {
             if (e.hp > 0)
               _Choice(_name(e), color: _foe, about: _weakness(e),
                   face: e.art == 0 ? null : RudraFigure(number: e.art, channel: channel),
-                  bar: RudraBar(label: '', value: e.hp, max: e.hpMax, color: const Color(0xFFFF5A5F), numbers: bag.numbers),
+                  bar: bag.life
+                      ? RudraBar(label: '', value: e.hp, max: e.hpMax, color: const Color(0xFFFF5A5F), numbers: bag.numbers)
+                      : null,
                   on: order.page == 1 && order.row == e.place, onTap: () => _hand(order.phase, e.place, 1)),
           for (final (i, s) in people.indexed)
             _Choice(bag.people[s]!.name, color: _friend,
@@ -174,12 +176,14 @@ class RudraOrders extends StatelessWidget {
           ]),
     ];
     final grid = LayoutBuilder(builder: (context, box) {
-          final rows = (buttons.length + 1) ~/ 2;
+          // On a narrow screen a life bar does not fit in half of it.
+          final each = order.phase == RudraOrder.target && box.maxWidth < 480 ? 1 : 2;
+          final rows = (buttons.length + each - 1) ~/ each;
           // As tall as there is room for: few choices, big buttons.
           final tall = rows == 0 ? 0.0 : ((box.maxHeight - (rows - 1) * 8) / rows).clamp(76.0, 170.0);
           return SingleChildScrollView(
             child: Column(children: [
-              for (var i = 0; i < buttons.length; i += 2)
+              for (var i = 0; i < buttons.length; i += each)
                 Padding(
                   padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
                   child: ConstrainedBox(
@@ -187,8 +191,10 @@ class RudraOrders extends StatelessWidget {
                     child: IntrinsicHeight(
                       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Expanded(child: buttons[i]),
-                        const SizedBox(width: 8),
-                        Expanded(child: i + 1 < buttons.length ? buttons[i + 1] : const SizedBox()),
+                        if (each == 2) ...[
+                          const SizedBox(width: 8),
+                          Expanded(child: i + 1 < buttons.length ? buttons[i + 1] : const SizedBox()),
+                        ],
                       ]),
                     ),
                   ),
@@ -213,11 +219,11 @@ class RudraOrders extends StatelessWidget {
             label: Text('rudra_do_back'.tr),
           ),
         );
-    final showFoes = order.phase != RudraOrder.target && foes.isNotEmpty;
+    final showFoes = bag.life && order.phase != RudraOrder.target && foes.isNotEmpty;
 
     return LayoutBuilder(builder: (context, box) {
       // A phone lying down: what there is to know at the left, the buttons at the right.
-      if (box.maxHeight < 380 && box.maxWidth > 560) {
+      if (box.maxHeight < 380 && box.maxWidth > 560 && box.maxWidth > box.maxHeight * 1.8) {
         return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SizedBox(
             width: box.maxWidth * .34,
@@ -323,7 +329,7 @@ class _Choice extends StatelessWidget {
             ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 icon!,
                 const SizedBox(width: 14),
-                Flexible(child: Text(label, style: t.headlineSmall)),
+                Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: t.headlineSmall))),
               ])
             : Row(children: [
                 if (face case final f?) ...[f, const SizedBox(width: 12)],

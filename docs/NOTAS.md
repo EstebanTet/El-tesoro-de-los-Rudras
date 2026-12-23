@@ -324,6 +324,10 @@ del juego porque solo copia una letra a la pantalla en cada uno. Por encima, `ru
 `TextRush` nota que el puntero del texto (`$7E:0B26`) avanza en cada uno: hasta 3 en «Muy rápida» y los que quepan mientras quede sonido preparado en
 «Instantánea». En ellos `dsnes_hold_sound()` pone a 0 la frecuencia del SMP, y la música queda igual que sin acelerar.
 
+### Tamaño del panel (`panel_scale.dart`)
+Se compone a una medida cómoda (unos 640 puntos de ancho, 540 en vertical) y se escala hasta llenar la pantalla, sin bandas ni deformar.
+La Thor (735x640) queda a escala 1. Mirado en 4:3, 640x480, 16:9, 4:1, 9:16, 1:1, 3:4 y 1920x1200, con el tamaño a 60, 100 y 160 %.
+
 ### Colores por efecto
 `toneOfMantra` y `toneOfThing` (`rudra_battle.cpp`) sacan un tono del elemento o del número de la frase que explica el efecto, iguales
 en todas las versiones. Los nombres y colores están en `rudra_mantras.dart` (`_tones`). Los objetos no tienen dibujo en el juego.

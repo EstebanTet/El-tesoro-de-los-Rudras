@@ -15,6 +15,8 @@
 - Colores por efecto en mantras y objetos: curar es verde, fuego rojo, agua azul, trueno amarillo, viento turquesa, luz plateado, oscuridad morado, tierra marrón, reforzar naranja y debilitar magenta. La leyenda está en la pestaña *Mantras*.
 - Al elegir objetivo se ve la figura de cada enemigo y de cada aliado, tal como salen en el combate.
 - Nuevo: escribe mantras con el teclado de Android desde la pestaña *Mantras*, con una pantalla o con dos. Hay que estar andando por el mapa.
+- El panel se adapta a cualquier pantalla inferior: 4:3, cuadrada, panorámica o vertical, pequeña o grande. En *Ajustes* se puede cambiar además su tamaño.
+- La vida de los enemigos se puede ocultar, para quien no quiera pistas que el juego no da: *Mostrar barras de vida de los enemigos*, en el panel o en *Comodidades*.
 - Con el juego en japonés, el panel ya muestra los mantras escritos.
 
 ## English
@@ -29,4 +31,6 @@
 - Colours by effect for mantras and items: healing is green, fire red, water blue, thunder yellow, wind turquoise, light silver, dark purple, earth brown, strengthening orange and weakening magenta. The key is in the *Mantras* tab.
 - When choosing a target you see the sprite of each enemy and each ally, just as they are in the battle.
 - New: write mantras with the Android keyboard from the *Mantras* tab, with one screen or two. You have to be walking on the map.
+- The panel fits any lower screen: 4:3, square, wide or upright, small or big. Its size can also be changed in *Settings*.
+- The enemies' life can be hidden, if you do not want hints the game does not give: *Show the enemies' life bars*, in the panel or in *Comforts*.
 - With the Japanese game, the panel now shows the mantras you have written.

@@ -75,8 +75,10 @@ object EmuNative {
             "map" -> result.success(nativeMap(call.argument<Int>("version") ?: 0, call.argument<Boolean>("area") ?: false))
             "battle" -> {
                 val text = nativeBattle()
-                val numbers = EmulatorActivity.running?.hasComfort(Comforts.Kind.ENEMY_NUMBERS) ?: true
-                result.success(if (numbers || text.isEmpty()) text else text + "n\n")
+                val on = { kind: Comforts.Kind -> EmulatorActivity.running?.hasComfort(kind) ?: true }
+                // "n", without numbers in the enemies' life; "v", without their life at all.
+                val hidden = (if (on(Comforts.Kind.ENEMY_NUMBERS)) "" else "n\n") + if (on(Comforts.Kind.ENEMY_LIFE)) "" else "v\n"
+                result.success(if (text.isEmpty()) text else text + hidden)
             }
             "journal" -> result.success(nativeJournal(call.argument<Int>("version") ?: 0))
             "face" -> {
@@ -95,6 +97,10 @@ object EmuNative {
             }
             "enemyNumbers" -> {
                 EmulatorActivity.running?.setComfort(Comforts.Kind.ENEMY_NUMBERS, call.argument<Boolean>("on") ?: true)
+                result.success(null)
+            }
+            "enemyLife" -> {
+                EmulatorActivity.running?.setComfort(Comforts.Kind.ENEMY_LIFE, call.argument<Boolean>("on") ?: true)
                 result.success(null)
             }
             "useItem" -> {

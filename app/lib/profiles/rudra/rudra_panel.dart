@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -141,21 +142,34 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: Column(children: [
-        TabBar(
-          controller: _tabs,
-          labelPadding: EdgeInsets.zero,
-          tabs: [
+        LayoutBuilder(builder: (context, box) {
+          final style = Theme.of(context).tabBarTheme.labelStyle ?? Theme.of(context).textTheme.titleSmall!;
+          final names = [
             for (final k in const [
               'rudra_party', 'rudra_items', 'rudra_mantras', 'rudra_battle', 'rudra_said', 'rudra_map', 'rudra_music'
             ])
-              Tab(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(k.tr)),
-                ),
-              ),
-          ],
-        ),
+              k.tr
+          ];
+          // All of the same size: that of the longest.
+          var widest = 1.0;
+          for (final n in names) {
+            final p = TextPainter(
+                text: TextSpan(text: n, style: style), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context))
+              ..layout();
+            widest = math.max(widest, p.width);
+            p.dispose();
+          }
+          final fit = math.min(1.0, (box.maxWidth / names.length - 6) / widest);
+          return TabBar(
+            controller: _tabs,
+            labelPadding: EdgeInsets.zero,
+            tabs: [
+              for (final n in names)
+                Tab(child: Text(n, maxLines: 1, softWrap: false, overflow: TextOverflow.visible,
+                    style: TextStyle(fontSize: (style.fontSize ?? 14) * fit))),
+            ],
+          );
+        }),
         const SizedBox(height: 10),
         Expanded(
           child: TabBarView(controller: _tabs, children: [
@@ -177,6 +191,8 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
                   : RudraOrders(
                       order: _order!, bag: _bag, battle: _battle!, channel: widget.channel, values: widget.values,
                       onAuto: _setAuto),
+              life: _bag.life,
+              onLife: (on) => widget.channel.invokeMethod<void>('enemyLife', {'on': on}).catchError((_) {}),
               numbers: _bag.numbers,
               onNumbers: (on) => widget.channel.invokeMethod<void>('enemyNumbers', {'on': on}).catchError((_) {}),
             ),

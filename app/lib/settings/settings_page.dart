@@ -348,6 +348,26 @@ String _displayDetails(DisplayInfo x) {
   return parts.join(' · ');
 }
 
+/// The panel fits every screen by itself; this is for the eyes of each one.
+class _PanelSize extends GetView<SettingsController> {
+  const _PanelSize(this.size);
+  final int size;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('panel_size'.trParams({'n': '$size'}), style: Theme.of(context).textTheme.labelLarge),
+        Text('panel_size_help'.tr, style: Theme.of(context).textTheme.bodySmall),
+        Slider(
+          min: AppConfig.minPanelSize.toDouble(),
+          max: AppConfig.maxPanelSize.toDouble(),
+          divisions: (AppConfig.maxPanelSize - AppConfig.minPanelSize) ~/ 10,
+          value: size.toDouble(),
+          label: '$size %',
+          onChanged: controller.setPanelSize,
+        ),
+      ]);
+}
+
 class _BottomScreenCard extends GetView<SettingsController> {
   const _BottomScreenCard();
 
@@ -380,6 +400,7 @@ class _BottomScreenCard extends GetView<SettingsController> {
                   : 'bottom_phone_panel_sideways'.tr),
             ),
             const SizedBox(height: 12),
+            _PanelSize(config.panelSize),
             Text('poll_rate'.trParams({'hz': '${config.pollHz}'}),
                 style: t.labelLarge),
             Slider(
@@ -459,6 +480,7 @@ class _BottomScreenCard extends GetView<SettingsController> {
               child: Text('grant_permission'.tr),
             ),
           ],
+          _PanelSize(config.panelSize),
           Text('poll_rate'.trParams({'hz': '${controller.settings.config.value.pollHz}'}),
               style: Theme.of(context).textTheme.labelLarge),
           Slider(
