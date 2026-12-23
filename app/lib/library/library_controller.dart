@@ -28,6 +28,7 @@ class LibraryController extends GetxController {
   /// Looking for the game; true until the first look is over.
   final loading = true.obs;
   final error = RxnString();
+  final version = RxnString();
   final launching = false.obs;
 
   AppConfig get config => settings.config.value;
@@ -37,6 +38,7 @@ class LibraryController extends GetxController {
   void onInit() {
     super.onInit();
     bridge.listenLeftGame(leftGame);
+    display.appVersion().then((v) => version.value = v);
     _load();
   }
 

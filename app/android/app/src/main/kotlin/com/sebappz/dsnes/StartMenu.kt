@@ -141,12 +141,12 @@ class StartMenu(
         })
         content.addView(TextView(context).apply {
             text = "v${Updates.installed(context)}"
-            textSize = 11f
+            textSize = 14f
             typeface = GameStyle.font(context)
             setTextColor(GameStyle.TEXT)
             setShadowLayer(1f, dp(1f).toFloat(), dp(1f).toFloat(), Color.BLACK)
         }, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
-            bottomMargin = dp(6f)
+            bottomMargin = dp(4f)
             marginEnd = dp(12f)
         })
         addView(content, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))

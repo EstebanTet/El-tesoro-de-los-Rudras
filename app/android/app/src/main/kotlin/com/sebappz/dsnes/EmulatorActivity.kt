@@ -731,7 +731,7 @@ class EmulatorActivity : Activity() {
         },
     ) { i ->
         when (i) {
-            0 -> askFile(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQUEST_IMPORT_SAVE)
+            0 -> chooseImport()
             // With this moment too, when playing.
             1 -> if (start != null) askExport(DsnesBackup.exportName(), REQUEST_EXPORT_ALL)
             else keepPlace { askExport(DsnesBackup.exportName(), REQUEST_EXPORT_ALL) }
@@ -796,11 +796,21 @@ class EmulatorActivity : Activity() {
         }
     }
 
+    /** Why the chosen file will not do, and choosing another. */
+    private fun refuse(key: String, fallback: String) = listPage().open(
+        text("emu_menu_savefile", "Saved games"),
+        text(key, fallback),
+        { listOf(MenuListPage.Item(text("emu_savefile_import", "Import"))) },
+    ) { chooseImport() }
+
+    private fun chooseImport() =
+        askFile(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQUEST_IMPORT_SAVE)
+
     private fun askImport(bytes: ByteArray) {
         when (SaveFile.problem(bytes)) {
-            SaveFile.Problem.NOT_A_SAVE -> return say("emu_savefile_wrong", "That is not a saved game. A copy of this port (.rudras) or the .srm or .sav of another emulator will do, but not its save states.")
-            SaveFile.Problem.THE_GAME -> return say("emu_savefile_rom", "That is the game, not the saved game. Look for the .srm file with the same name.")
-            SaveFile.Problem.EMPTY -> return say("emu_savefile_empty", "That file has no saved game in it.")
+            SaveFile.Problem.NOT_A_SAVE -> return refuse("emu_savefile_wrong", "That is not a saved game. A copy of this port (.rudras) or the .srm or .sav of another emulator will do, but not its save states.")
+            SaveFile.Problem.THE_GAME -> return refuse("emu_savefile_rom", "That is the game, not the saved game. Look for the .srm file with the same name.")
+            SaveFile.Problem.EMPTY -> return refuse("emu_savefile_empty", "That file has no saved game in it.")
             null -> Unit
         }
         val rom = File(intent.getStringExtra(EXTRA_ROM) ?: return)

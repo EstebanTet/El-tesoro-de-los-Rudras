@@ -120,6 +120,12 @@ class HomePage extends GetView<LibraryController> {
             );
           }),
         ),
+        Positioned(
+          right: 12,
+          bottom: 4,
+          child: Obx(() => Text(controller.version.value == null ? '' : 'v${controller.version.value}',
+              style: t.bodyMedium?.copyWith(color: Colors.white, shadows: const [Shadow(offset: Offset(1, 1))]))),
+        ),
       ]),
     );
   }
