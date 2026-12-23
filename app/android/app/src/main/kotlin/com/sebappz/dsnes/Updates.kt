@@ -37,8 +37,7 @@ object Updates {
     private const val TAG = "RudrasUpdates"
     private const val PREFS = "updates"
     private const val AUTO = "auto"
-    private const val LOOKED = "looked"
-    private const val EVERY_MS = 24L * 60 * 60 * 1000
+    private const val TOLD = "told"
     private const val TIMEOUT_MS = 20_000
     private const val MAX_ANSWER = 1024 * 1024
     private const val MAX_APK = 200L * 1024 * 1024
@@ -62,12 +61,22 @@ object Updates {
 
     fun installed(context: Context): String = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
 
-    /** Once a day, if the player wants so. [found] only when there is a newer one. */
-    fun lookByItself(context: Context, found: () -> Unit) {
-        val since = System.currentTimeMillis() - prefs(context).getLong(LOOKED, 0L)
-        if (!auto(context) || state != State.NOTHING || since in 0 until EVERY_MS) return
-        look(context, quiet = true) { if (state == State.FOUND) found() }
+    /**
+     * Each time the app opens, if the player wants so. [tell] only for a newer version that has not
+     * been told yet, and answers whether it could: each one is told once.
+     */
+    fun lookByItself(context: Context, tell: () -> Boolean) {
+        if (!auto(context)) return
+        val app = context.applicationContext
+        look(app, quiet = true) {
+            val new = release?.version
+            if (state == State.FOUND && isUntold(new, prefs(app).getString(TOLD, null)) && tell()) {
+                prefs(app).edit().putString(TOLD, new).apply()
+            }
+        }
     }
+
+    internal fun isUntold(new: String?, told: String?) = new != null && new != told
 
     /** [quiet]: without a network nothing is said. */
     fun look(context: Context, quiet: Boolean = false, done: () -> Unit = {}) {
@@ -78,7 +87,6 @@ object Updates {
             val answer = runCatching { latest(String(ByteArrayOutputStream().also { get(LATEST, MAX_ANSWER.toLong(), it) }.toByteArray())) }
             main.post {
                 answer.onSuccess {
-                    prefs(app).edit().putLong(LOOKED, System.currentTimeMillis()).apply()
                     release = it?.takeIf { new -> isNewer(new.version, installed(app)) }
                     become(if (release != null) State.FOUND else State.LATEST)
                 }.onFailure {

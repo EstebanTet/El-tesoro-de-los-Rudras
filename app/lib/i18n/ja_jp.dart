@@ -325,7 +325,7 @@ const Map<String, String> jaJP = {
   'emu_menu_savefile': "セーブデータ",
   'emu_update_title': "アップデート",
   'emu_update_new': "新しいバージョンがあります",
-  'emu_update_hint': "1日に1回GitHubを確認します。セーブは残り、インストール前にAndroidが確認します。終わったら、もう一度アプリを開いてください。",
+  'emu_update_hint': "ゲームを開くたびにGitHubを確認します。セーブは残り、インストール前にAndroidが確認します。終わったら、もう一度アプリを開いてください。",
   'emu_update_auto': "自動でアップデート",
   'emu_update_look': "今すぐ確認",
   'emu_update_looking': "確認中…",

@@ -124,7 +124,7 @@ dentro del APK, gracias a [sus autores](#créditos-y-licencia).
 3. Abre la aplicación y elige esa carpeta. Encuentra el juego aunque el archivo tenga otro nombre.
    La primera vez, la portada tarda un poco en prepararse.
 
-Desde la 1.5.5 el Port avisa cuando hay una versión nueva y la instala (*Opciones → Actualizaciones*). Para ello consulta GitHub una vez al día; se puede apagar.
+Desde la 1.5.5 el Port avisa cuando hay una versión nueva y la instala (*Opciones → Actualizaciones*). Para ello consulta GitHub al abrir el juego y avisa una sola vez de cada versión; se puede apagar.
 
 **Si actualizas a mano, no desinstales: instala el APK nuevo encima.** Así se conservan partidas, estados y ajustes; al desinstalar, Android los borra.
 Vale también para la versión que se llamaba Hihou.
@@ -286,7 +286,7 @@ music are made on your device from it.
 2. Put the unmodified Japanese ROM (CRC32 `5D8CB7AC`) in a folder. It needs no patching.
 3. Open the app and choose that folder. The first time, the title screen takes a moment.
 
-From 1.5.5 on, the port tells you when there is a new version and installs it (*Options → Updates*). It checks GitHub once a day; you can turn that off.
+From 1.5.5 on, the port tells you when there is a new version and installs it (*Options → Updates*). It checks GitHub when the game opens and tells you once about each version; you can turn that off.
 
 **If you update by hand, do not uninstall: install the new APK over the old one.** That keeps saves, states and settings; uninstalling deletes them.
 *Options → Saved games* is the place to import and export: whole copies of the port (`.rudras`) and saves of other emulators (`.srm`, `.sav`). A folder for the automatic copy is chosen there too.

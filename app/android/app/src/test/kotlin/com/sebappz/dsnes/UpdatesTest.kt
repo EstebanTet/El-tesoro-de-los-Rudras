@@ -40,6 +40,14 @@ class UpdatesTest {
     }
 
     @Test
+    fun eachVersionIsToldOnce() {
+        assertTrue(Updates.isUntold("1.5.8", null))
+        assertTrue(Updates.isUntold("1.5.8", "1.5.7"))
+        assertFalse(Updates.isUntold("1.5.8", "1.5.8"))
+        assertFalse(Updates.isUntold(null, null))
+    }
+
+    @Test
     fun onlyFromGitHub() {
         assertTrue(Updates.isAllowed("https://release-assets.githubusercontent.com/a?b=c"))
         assertFalse(Updates.isAllowed("http://github.com/a.apk"))

@@ -351,7 +351,7 @@ const Map<String, String> ptBR = {
   'emu_menu_savefile': "Jogos salvos",
   'emu_update_title': "Atualizações",
   'emu_update_new': "Há uma versão nova",
-  'emu_update_hint': "Verifica no GitHub uma vez por dia. Seus jogos salvos são mantidos; o Android pergunta antes de instalar. No fim, abra o aplicativo de novo.",
+  'emu_update_hint': "Verifica no GitHub ao abrir o jogo. Seus jogos salvos são mantidos; o Android pergunta antes de instalar. No fim, abra o aplicativo de novo.",
   'emu_update_auto': "Atualizar automaticamente",
   'emu_update_look': "Procurar agora",
   'emu_update_looking': "Procurando…",

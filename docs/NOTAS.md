@@ -345,6 +345,7 @@ Lo hace el propio menú del juego, sin que se vea, y luego se recupera el moment
 ### Actualizaciones
 `Updates.kt` lee la última Release (`releases/latest`), saca la versión de la etiqueta (`1.5.6`, `v.1.5.6`) y usa su primer `.apk`.
 Comprueba el tamaño y la suma SHA-256 que da GitHub; la firma y la versión las comprueba Android. No envía nada del jugador.
+Mira en cada arranque y avisa una vez de cada versión (`told`).
 La etiqueta tiene que llevar el número de la versión, o no se ofrece.
 
 ### Sonido

@@ -508,7 +508,7 @@ class EmulatorActivity : Activity() {
         Updates.onChange = { listPage().update() }
         listPage().open(
             if (new == null) text("emu_update_title", "Updates") else "${text("emu_update_new", "There is a new version")}: $new",
-            text("emu_update_hint", "It looks on GitHub once a day. Your saves are kept; Android asks you before installing."),
+            text("emu_update_hint", "It looks on GitHub when the game opens. Your saves are kept; Android asks you before installing."),
             {
                 listOf(
                     MenuListPage.Item(updateLabel()),
@@ -550,7 +550,9 @@ class EmulatorActivity : Activity() {
 
     /** On the first page, and only if nothing else is open there. */
     private fun lookForUpdates() = Updates.lookByItself(this) {
-        if (!isFinishing && start != null && !stopped && start?.page?.isOpen != true) openUpdates()
+        val free = !isFinishing && start != null && !stopped && start?.page?.isOpen != true
+        if (free) openUpdates()
+        free
     }
 
     /** Of the game's own windows. Each row shows how it will look. */
