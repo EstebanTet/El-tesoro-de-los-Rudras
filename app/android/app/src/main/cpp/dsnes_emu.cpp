@@ -20,7 +20,9 @@
 #include <jni.h>
 
 #include <algorithm>
+#include <sys/resource.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include <atomic>
 #include <chrono>
@@ -37,6 +39,7 @@
 
 #include "achievements/ra_session.h"
 #include "play_tools.h"
+#include "sound_queue.h"
 #include "text_rush.h"
 #include "reserve.h"
 #include "room_store.h"
@@ -879,45 +882,27 @@ bool requestState(StateOp op, std::string path) {
   return g_stateOk;
 }
 
-// ---- audio ----
+// ---- audio (sound_queue.h) ----
 
-constexpr int kSampleRate = 48000;           // bsnes libretro SAMPLERATE
-constexpr uint32_t kRingFrames = 8192;       // power of two
-constexpr uint32_t kTargetFrames = 2400;     // ~50 ms queued: run ahead no more
-int16_t g_ring[kRingFrames * 2];
-std::atomic<uint32_t> g_ringRead{0}, g_ringWrite{0};
-AAudioStream* g_stream = nullptr;
+constexpr int kSampleRate = dsnes_sound::SoundQueue::kRate;  // bsnes libretro SAMPLERATE
+dsnes_sound::SoundQueue g_sound;
+AAudioStream* g_stream = nullptr;      // emulation thread only
+int g_streamXruns = 0;                 // emulation thread only
 std::atomic<bool> g_audioOk{false};
-std::atomic<int> g_underruns{0};
-
-void dropQueuedSound() { g_ringRead.store(g_ringWrite.load()); }
-
-uint32_t ringFill() {
-  return g_ringWrite.load(std::memory_order_acquire) - g_ringRead.load(std::memory_order_acquire);
-}
+std::atomic<bool> g_audioLost{false};  // the output device changed or vanished: open it again
 
 aaudio_data_callback_result_t audioCallback(AAudioStream*, void*, void* audioData, int32_t numFrames) {
-  auto* out = static_cast<int16_t*>(audioData);
-  uint32_t r = g_ringRead.load(std::memory_order_relaxed);
-  uint32_t avail = g_ringWrite.load(std::memory_order_acquire) - r;
-  uint32_t n = std::min<uint32_t>(avail, (uint32_t)numFrames);
-  for (uint32_t i = 0; i < n; ++i) {
-    uint32_t idx = ((r + i) & (kRingFrames - 1)) * 2;
-    out[i * 2] = g_ring[idx];
-    out[i * 2 + 1] = g_ring[idx + 1];
-  }
-  if (n < (uint32_t)numFrames) {
-    std::memset(out + n * 2, 0, ((uint32_t)numFrames - n) * 2 * sizeof(int16_t));
-    if (g_running && !g_paused) g_underruns++;
-  }
-  g_ringRead.store(r + n, std::memory_order_release);
+  g_sound.read(static_cast<int16_t*>(audioData), (uint32_t)numFrames);
   return AAUDIO_CALLBACK_RESULT_CONTINUE;
 }
 
+void dropQueuedSound() { g_sound.drop(); }
+
 void audioError(AAudioStream*, void*, aaudio_result_t error) {
-  // Output device changed or vanished; fall back to clock pacing.
+  // Paced by the clock until there is another stream; it cannot be closed from here.
   LOGE("AAudio error %d", error);
   g_audioOk = false;
+  g_audioLost = true;
 }
 
 void openAudio() {
@@ -944,18 +929,39 @@ void openAudio() {
     g_stream = nullptr;
     return;
   }
-  g_ringRead = 0;
-  g_ringWrite = 0;
+  const int burst = std::max(AAudioStream_getFramesPerBurst(g_stream), 1);
+  AAudioStream_setBufferSizeInFrames(g_stream, burst * 2);
+  g_streamXruns = 0;
+  g_sound.open((uint32_t)burst);
   if (AAudioStream_requestStart(g_stream) == AAUDIO_OK) g_audioOk = true;
 }
 
 void closeAudio() {
   g_audioOk = false;
+  g_audioLost = false;
   if (g_stream) {
     AAudioStream_requestStop(g_stream);
     AAudioStream_close(g_stream);
     g_stream = nullptr;
   }
+}
+
+// Once per second of play.
+void tendAudio() {
+  if (g_audioLost) {
+    closeAudio();
+    openAudio();
+    g_audioLost = !g_audioOk;  // later again
+    return;
+  }
+  if (!g_audioOk) return;
+  g_sound.everySecond();
+  const int xruns = AAudioStream_getXRunCount(g_stream);  // the callback itself came late
+  if (xruns > g_streamXruns) {
+    AAudioStream_setBufferSizeInFrames(
+        g_stream, AAudioStream_getBufferSizeInFrames(g_stream) + AAudioStream_getFramesPerBurst(g_stream));
+  }
+  g_streamXruns = xruns;
 }
 
 void logPrintf(enum retro_log_level level, const char* fmt, ...) {
@@ -1308,23 +1314,10 @@ void audioSample(int16_t, int16_t) {}
 
 size_t audioSampleBatch(const int16_t* data, size_t frames) {
   if (!g_audioOk || g_skipOutput || g_mute || g_captureTo) return frames;
-  uint32_t w = g_ringWrite.load(std::memory_order_relaxed);
-  uint32_t space = kRingFrames - ringFill();
-  uint32_t n = std::min<uint32_t>(space, (uint32_t)frames);  // drop on overflow
   // Fast-forward: the game's sound speeds up with it, so it can be made
   // quieter or silent. Silence is still written, it paces the frames.
   int vol = g_hush ? 0 : g_speed > 1 ? g_fastVolume.load(std::memory_order_relaxed) : 100;
-  for (uint32_t i = 0; i < n; ++i) {
-    uint32_t idx = ((w + i) & (kRingFrames - 1)) * 2;
-    if (vol >= 100) {
-      g_ring[idx] = data[i * 2];
-      g_ring[idx + 1] = data[i * 2 + 1];
-    } else {
-      g_ring[idx] = (int16_t)(data[i * 2] * vol / 100);
-      g_ring[idx + 1] = (int16_t)(data[i * 2 + 1] * vol / 100);
-    }
-  }
-  g_ringWrite.store(w + n, std::memory_order_release);
+  g_sound.write(data, (uint32_t)frames, vol);
   return frames;
 }
 void inputPoll() {}
@@ -1341,12 +1334,15 @@ int16_t inputState(unsigned port, unsigned device, unsigned, unsigned id) {
 
 rudra::TextRush g_textRush;  // emulation thread only
 
+// Before the frames that are only there to go faster: the sound comes first.
+bool soundLow() { return g_audioOk && g_sound.low(); }
+
 // A frame of the game that is neither seen nor heard.
-void hiddenFrame(bool blind) {
+void hiddenFrame() {
   applyCheats();
   beforeGameFrame();
   g_skipOutput = true;
-  dsnes_blind(blind);
+  dsnes_blind(true);
   retro_run();
   dsnes_blind(false);
   dsnes_hold_sound(false);  // before saving anything, which waits for the sound
@@ -1364,15 +1360,15 @@ enum { kTextOriginal, kTextFast, kTextVeryFast, kTextAtOnce };
 std::atomic<int> g_textSpeed{kTextOriginal};
 
 int rushText() {
-  if (g_textSpeed < kTextVeryFast || g_mapPath.empty()) return 0;
+  if (g_textSpeed < kTextVeryFast || g_mapPath.empty() || soundLow()) return 0;
   using clock = std::chrono::steady_clock;
   const auto end = clock::now() + std::chrono::milliseconds(8);
   const int most = g_textSpeed == kTextVeryFast ? 3 : 60;
   int frames = 0;
   while (frames < most && g_textRush.writing() &&
-         (clock::now() < end || (g_audioOk && ringFill() > kTargetFrames / 3))) {  // as in hurry()
+         (clock::now() < end || (g_audioOk && g_sound.fill() > g_sound.target() / 3))) {  // as in hurry()
     dsnes_hold_sound(true);
-    hiddenFrame(true);
+    hiddenFrame();
     ++frames;
   }
   return frames;
@@ -1385,8 +1381,8 @@ int hurry() {
   const auto end = clock::now() + std::chrono::milliseconds(8);
   int frames = 0;
   while ((g_touch.pointing() || g_hands.going()) &&
-         (clock::now() < end || (g_audioOk && ringFill() > kTargetFrames / 3))) {
-    hiddenFrame(true);
+         (clock::now() < end || (g_audioOk && g_sound.fill() > g_sound.target() / 3))) {
+    hiddenFrame();
     ++frames;
   }
   return frames;
@@ -1418,8 +1414,9 @@ void emuThread(std::string romPath) {
   LOGI("loaded %s, %.4f fps", romPath.c_str(), fps);
   dsnes_ra::RaSession::loadGame(romPath);
   g_presenter.start();
+  setpriority(PRIO_PROCESS, gettid(), -10);  // the sound waits for this thread, and only for it
+  g_sound.forget();
   openAudio();
-  g_underruns = 0;
   g_state = 1;
   bool wasPaused = false;
   bool wasRewinding = false;
@@ -1456,7 +1453,7 @@ void emuThread(std::string romPath) {
   while (g_running) {
     serviceStateRequest();
     if (g_paused) {
-      if (!wasPaused && g_stream) AAudioStream_requestPause(g_stream);
+      if (!wasPaused) closeAudio();  // some phones do not go on well with a stream left waiting
       if (!wasPaused) {  // the system may close the app from here on
         saveBattery();
         g_maps.save();
@@ -1471,10 +1468,7 @@ void emuThread(std::string romPath) {
     }
     if (wasPaused) {
       wasPaused = false;
-      if (g_stream && g_audioOk) {
-        g_ringRead.store(g_ringWrite.load());  // drop stale sound
-        AAudioStream_requestStart(g_stream);
-      }
+      openAudio();
     }
     auto t0 = clock::now();
     const bool staged = serviceStage();
@@ -1489,6 +1483,7 @@ void emuThread(std::string romPath) {
     if (rewinding != wasRewinding) {
       wasRewinding = rewinding;
       g_historyWait = 0;
+      g_sound.drop();
       // Half-done achievement conditions belong to the moment left behind.
       if (!rewinding) dsnes_ra::RaSession::reset();
     }
@@ -1500,10 +1495,10 @@ void emuThread(std::string romPath) {
     } else if (rewinding) {
       rewindFrame();
     } else {
-      // Fast-forward x2 / x3: extra frames whose picture and sound are
-      // dropped, so the audio clock still paces one shown frame.
-      for (int extra = g_speed - 1; extra > 0; --extra) {
-        hiddenFrame(false);
+      // Fast-forward x2 / x3: extra frames neither drawn nor heard, so the audio clock
+      // still paces one shown frame. A phone that cannot keep up runs fewer of them.
+      for (int extra = g_speed - 1; extra > 0 && !soundLow(); --extra) {
+        hiddenFrame();
         ++frames;
       }
       frames += hurry();
@@ -1530,12 +1525,16 @@ void emuThread(std::string romPath) {
       frames = 0;
       coreTotal = 0;
       statStart = now;
+      tendAudio();
     }
 
     if (g_audioOk && !rewinding) {
       // Audio pacing: the sound card's clock decides the speed.
-      while (g_running && !g_paused && g_audioOk && ringFill() > kTargetFrames)
+      const auto silent = clock::now() + std::chrono::seconds(1);
+      while (g_running && !g_paused && g_audioOk && g_sound.full()) {
         std::this_thread::sleep_for(std::chrono::microseconds(500));
+        if (clock::now() > silent) audioError(g_stream, nullptr, AAUDIO_ERROR_TIMEOUT);  // it asks for nothing
+      }
       next = clock::now();
     } else {
       next += frameTime;
@@ -1786,7 +1785,7 @@ JNIEXPORT jfloatArray JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeStats(JNIEnv* env, jclass) {
   jfloat v[7] = {(float)g_state.load(), g_fps.load(), g_coreMs.load(),
                  (float)g_frameW.load(), (float)g_frameH.load(),
-                 g_audioOk ? 1.f : 0.f, (float)g_underruns.load()};
+                 g_audioOk ? 1.f : 0.f, (float)g_sound.shorts()};
   jfloatArray arr = env->NewFloatArray(7);
   env->SetFloatArrayRegion(arr, 0, 7, v);
   return arr;

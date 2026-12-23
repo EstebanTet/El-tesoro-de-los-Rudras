@@ -326,6 +326,11 @@ del juego porque solo copia una letra a la pantalla en cada uno. Por encima, `ru
 Comprueba el tamaño y la suma SHA-256 que da GitHub; la firma y la versión las comprueba Android. No envía nada del jugador.
 La etiqueta tiene que llevar el número de la versión, o no se ofrece.
 
+### Sonido
+`sound_queue.h`: no suena hasta tener 50 ms preparados, también después de quedarse sin nada; si se repite, guarda más (hasta 133 ms).
+Al pausar se cierra la salida de audio y al volver se abre otra. Los fotogramas de más de X2 y X3 no se dibujan (la memoria del juego
+queda igual, comprobado en cuatro estados, 1800 fotogramas cada uno) y se saltan si queda poco sonido.
+
 ### Copias .rudras
 Al restaurar se recupera también el idioma del juego (`DsnesBackup.language`), porque cada uno tiene sus partidas. La copia
 automática no escribe sobre una que no haya hecho esa misma instalación: la deja como `Rudras-anterior-<fecha>.rudras`.
