@@ -27,6 +27,7 @@
 #include <string>
 
 #include "battle_hands.h"
+#include "faces.h"
 #include "fighter_art.h"
 #include "rudra_text.h"
 
@@ -267,7 +268,7 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
     field(i);
     out += '\t' + person(names, w, c[0x39]) + '\t';
     if (kind < kPeople) out += name(names, [kind](int n) { return rom(0xc32ee0 + kind * 12 + n); }, 12);
-    field(kind);  // whose face to draw
+    field(rudra::faceOf(kind));
     out += '\n';
     for (int place = 0; place < 5 && things != Letters::kUnknown; ++place) {
       const int id = c[0x16 + place];
