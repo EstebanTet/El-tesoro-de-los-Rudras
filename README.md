@@ -85,7 +85,7 @@ dentro del APK, gracias a [sus autores](#créditos-y-licencia).
 
 - **Mapas en 16:9**: se ve más escenario a los lados, sin estirar la imagen. Los combates y
   los menús siguen en 4:3, con la luna y la torre de la introducción a los lados. Se puede quitar en *Imagen*.
-- **El menú del juego, siempre a la vista** en el panel y sin spoilers: el grupo con su retrato (pintado o la figura del juego: se cambia al tocarlo), nombre, clase, vida, atributos, ataque, defensa y equipo; el dinero y los días pasados; los objetos y los mantras, con lo que hace cada uno.
+- **El menú del juego, siempre a la vista** en el panel y sin spoilers: el grupo con su retrato, nombre, clase, vida, atributos, ataque, defensa y equipo; el dinero y los días pasados; los objetos y los mantras, con lo que hace cada uno.
 - **Combate** en el panel: vida de cada enemigo, su punto débil y cuáles de tus mantras le hacen más daño. Se abre solo al empezar la pelea. Si lo
   consideras spoiler, las barras de vida y las debilidades se ocultan por separado.
 - **Colores por efecto**: lo que cura va en verde, el fuego en rojo, el agua en azul... en mantras y objetos.
@@ -94,6 +94,8 @@ dentro del APK, gracias a [sus autores](#créditos-y-licencia).
 - **Las pantallas se cambian como cartas**: desliza hacia arriba por el lateral derecho para traer el panel a la pantalla del juego.
 - **Menú de combate táctil** en el panel: atacar, mantras, objetos, defender y a quién, con la figura de cada aliado y enemigo. Se puede mezclar con los botones.
 - **Usar objetos** desde el panel, sin abrir el menú del juego.
+- **Equipo y mantras de cada personaje**: toca su cara para cambiarle el equipo, viendo antes qué mejora y qué empeora, o para usar sus mantras de curar.
+- **Bestiario**: los enemigos se apuntan al enfrentarte a ellos, por tipos, con su dibujo, su debilidad y lo que resisten.
 - **Diálogos**: los últimos 200, con quién habla y dónde, por si te pierdes algo. En español y en inglés.
 - **Mapas** en el panel, que el juego no trae: el del mundo, con los nombres de los sitios visitados, y el de la zona en la
   que estás, con las puertas que has cruzado. Se descubren a medida que avanzas.
@@ -147,7 +149,7 @@ Se guarda al salir y se mira al abrir. Si has jugado en los dos, te enseña amba
 
 | Con el dedo | Acción |
 |---|---|
-| Tocar un sitio del mapa | Ir hasta allí, rodeando obstáculos |
+| Tocar un sitio del mapa, arriba o en el panel | Ir hasta allí, rodeando obstáculos y siguiendo tras los combates |
 | Tocar a alguien, un cofre o un cartel | Acercarse y hablar o abrir |
 | Dejar el dedo en el mapa | El personaje lo sigue |
 | Tocar una opción, un enemigo o una letra | Elegirla |
@@ -275,6 +277,8 @@ music are made on your device from it.
   and weaknesses can each be hidden if you see them as spoilers.
 - **Colours by effect**: healing in green, fire in red, water in blue... for mantras and items.
 - **Write mantras with the Android keyboard**, from the panel.
+- **Gear and mantras by character**: touch a face to change what they wear, seeing first what gets better or worse, or to cast their healing mantras.
+- **Bestiary**: enemies are noted down as you face them, by type, with their sprite, weakness and what they resist.
 - **Any lower screen**: the panel fits 4:3, square, wide or upright ones, and its size can be changed.
 - **Maps the game never had**: the world and the place you are in, revealed as you go.
 - **Dialogue log** with the last 200 lines (English and Spanish) and a **mantra notebook**.

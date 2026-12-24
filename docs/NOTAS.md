@@ -235,7 +235,7 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   parches inglés y español, `$C2:C3B3` y `$C2:C446` guardan en `+$76` de un enemigo el número del ataque elegido (en
   japonés, en `+$70`, que nadie más usa; se lee en `$C2:DE3B`): en la ronda siguiente cuenta como velocidad (74 lo hace
   muy rápido, 192 es -64), y borra los efectos sobre su velocidad. Lo movieron porque el nombre del mantra, más largo, llega
-  ahora a `+$75`. La opción «Turnos por velocidad» lo lleva a `+$7D`, que no usa nadie (`kFairTurns`): tres bytes.
+  ahora a `+$75`. La corrección, siempre puesta, lo lleva a `+$7D`, que no usa nadie (`kFairTurns`): tres bytes.
 - **Mantras largos** (español 1.02 e inglés 2.00): las letras 11 y 12 caen en `+$74/$75` (fuerza y agilidad) y se quedan todo el
   combate; un mantra corto pone ahí ceros y borra las mejoras. Medido: 83 de daño, 55 tras un mantra de 12 letras, 82 corregido.
   El inglés 2.10 guarda el nombre en `$7E:FF00+$10*n` (ganchos en `$C2:2B27`, `$C2:C366`, `$FF:D9D0` y `$FF:DA00`); `kMantraNames`
@@ -253,7 +253,7 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Los mantras nombrados son palabras enteras en mayúsculas de 2 a 6 letras: puede colarse alguna que no lo sea.
 
 ### Retratos (`faces.h`)
-- Dos versiones, que se cambian al tocar una cara: retrato pintado (por defecto) y cabeza de la figura del menú (`faces.h`).
+- Tocar una cara abre la página de ese personaje. En el combate, para elegir a quién, sale la figura del juego (`fighter_art.h`).
 - Los pintados van en WebP sin pérdida: en PNG, el Android virtual daba «Could not decompress image» aunque en el ordenador se vieran. Sin aclarar si pasa en otros.
 - Los pintados son 15 imágenes por clase en `app/assets/faces`, todas a 64x80 puntos (guardadas a 256x320) y 44 colores, para que
   el punto sea del mismo tamaño en todas. Una nueva tiene que seguir esa medida.
@@ -265,7 +265,29 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   son Rostam y Huey de verdad, al empezar la historia de Sion: llevan la cara de la 13 y la 14 (`faceOf`; el juego usa la
   misma figura, tabla en `$C1:21B5`). El menú del juego no la tiene preparada y ahí pinta otra. Salen de las fichas de Foxy
   y Ture, y su nombre (`+$39`) se queda en la memoria hasta cargar partida: el panel usa el de la clase (`nameOf`).
-- Las figuras se montan en el dispositivo; no hay ninguna imagen del juego en el repositorio.
+- Las figuras de los combates se montan en el dispositivo; no hay ninguna imagen del juego en el repositorio.
+
+### Equipo y menú sin enseñarlo (`gear.h`, `menu_hands.h`)
+- Armas, id 1-104: `$DC:6B97` + id*18. `-1` bit `$40`, a dos manos (sin escudo); `+0,+1` clases que la llevan; `+2..+4` tipos de
+  enemigo que busca; `+10` sube y `+11` baja un atributo; `+12` ataque; `+14` cómo suma la fuerza (`$47` doble, `$42` una vez, `$33` espíritu).
+- Lo demás, id 144-231: `$DC:5EF9` + id*14. `-1` sitio (`$40` escudo, `$20` armadura, `$10` casco, `$08` otro); `+7` sube, `+8` baja,
+  `+10` defensa, `+11` defensa mágica. Los que suben o bajan: 4 bits de atributos y 2 altos con cuánto (1, 2, 4, 8).
+- Ataque = arma + su parte; defensa = suma + (fuerza + velocidad)/4; mágica = suma + espíritu/2. Igual que el juego en las 188 piezas.
+- Menú: `$0BC8` pantalla (1 mantras, 3 equipo), `$0BB9` de quién. «Quitar» está solo en la página `$FF`, antes de la primera.
+  Un arma no se quita, solo se cambia. La mano que elige para quién es un mantra empieza en quien lo dice.
+- Un mantra sirve fuera del combate si `$7E:E200` + n*32 + `$17` (y `$3F`) es `13`, `1B`, `1E`, `1F` o de `22` a `26`; `+$19` bit 0, para todos.
+
+### Bestiario (`bestiary.h`)
+- Se apunta al tenerlos delante; el dibujo, cuando el combate pide órdenes. Va en `<partida>.beasts`, junto a los mapas, y viaja en las copias.
+- `$E3:0000` + n*50: `+0..+2` tipos. `000002` planta, `000008` volador, `000010` bestia, `000020` máquina o piedra, `000040` no muerto,
+  `000100` humano, `000800` reptil, `001000` acuático, `400000` gigante, `800000` espíritu. Los nombres son nuestros: salen de las
+  descripciones de las armas que los buscan y de ver los dibujos. Sin aclarar: `000001`, `000004` y `000080`, que no se enseñan.
+- El juego no describe a ningún enemigo. Hay 215 clases y 187 nombres: las que comparten nombre van en la misma ficha.
+- Formaciones: `$DC:B392` + n*8, con las dos clases en `+5` y `+6`.
+
+### Mapa del panel
+- El mundo enseña los nombres de los sitios vistos (`world_signs.h`), relleno el que se ha pisado y hueco el que no. Tocar manda a
+  quien juega hasta allí.
 
 ### Partidas guardadas
 - *Opciones → Partidas guardadas* es el único sitio para importar y exportar. Al importar, `.rudras` o guardado del cartucho
@@ -285,7 +307,9 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - Convierte toques en botones, sin tocar la RAM salvo en el teclado. Las normas de paso están en `$7F8400` + los tiles de la capa (`+$19` de su
   ficha) + bloque × 2, 16 bits. En interiores, `$0200` se entra hacia la derecha, `$0100` hacia la izquierda, `$0400` hacia
   arriba, `$0800` hacia abajo, `$4000` puerta; los dos bits bajos son la altura: de 1 a 2 solo se pasa por una casilla con 0.
-  En el mundo, `$0001` se pisa a pie (salvo con `$0020`) y `$8000` es una entrada.
+  En el mundo (escenas 0-9) se pisa si hay algo en `$0019`, y una entrada lleva `$8000` y `$0400` a la vez.
+- Un viaje sigue hasta llegar: aguanta los combates por el camino, cambia de ruta si algo cierra el paso y se rinde tras doce
+  casillas que no ceden. Al empezar un combate el personaje se queda quieto antes del fundido: no es una pared (`over_`).
 - Quien juega está en `$7E1200` y los demás desde `$7E1300`, 48 bytes cada uno: `+$00` el siguiente (0, el último), `+$06` bit 2
   si ya se ha ido (la ficha se queda donde estaba), `+$0B` bit 6
   si se choca con él (gente, cofres, estanterías), bit 0 si es un cofre, `+$0C` columna y `+$0E` fila en 1/256 de bloque.
@@ -378,7 +402,7 @@ Se envía al salir y al apagar la pantalla o cambiar de aplicación, y además c
 Ataque, defensa y los atributos con equipo valen 0 hasta que el juego los calcula, al abrir su menú o en el primer combate. El panel los oculta mientras tanto.
 
 ### Tutorial
-`Tutorial.kt`: el juego espera mientras está abierto. Las páginas dependen del aparato (una o dos pantallas, con o sin mando, disquete visible).
+`Tutorial.kt`: el juego espera mientras está abierto. Las páginas dependen del dispositivo (una o dos pantallas, con o sin mando, disquete visible).
 
 ### Líneas negras de los cuadros de texto
 El juego oscurece una línea entera donde empieza y acaba cada cuadro (8 y 65 arriba, 159 y 216 abajo, 191 en los combates)
@@ -386,6 +410,7 @@ para cambiar de modo gráfico sin que se vea. `dsnes_mend_lines()` (`wide_map.cp
 sueltas mucho más oscuras que sus dos vecinas y las vuelve a dibujar con los ajustes de la vecina que sea del mapa.
 
 ## Para la próxima versión
-Pendiente, se va juntando aquí:
-- Quitar de *Comodidades* «Combates sin los fallos de las traducciones» (`Comforts.Kind.FAIR_TURNS`): era un fallo, no algo que elegir.
-  La corrección queda siempre puesta, también para quien la hubiera desactivado. Quitar `emu_comfort_turns` de los cinco idiomas y de `emuMenuKeys`.
+Hecho, a falta de número:
+- Fuera de *Comodidades* «Combates sin los fallos de las traducciones»: la corrección queda siempre puesta.
+- Andar con el dedo hasta el final, también en el mundo; mapa del panel con nombres y para viajar.
+- Página de cada personaje, con equipo y mantras. Enciclopedia, con mantras y bestiario.

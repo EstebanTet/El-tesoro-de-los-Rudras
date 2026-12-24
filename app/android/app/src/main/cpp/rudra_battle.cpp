@@ -177,7 +177,10 @@ int toneOfThing(int id) {
 // Kind of an enemy, by what is copied as is from the table; -1 when it is not one.
 int kindOf(const uint8* e) {
   if (!(e[0] & 0x80)) return -1;
-  for (int k = 0; k < kKinds; ++k) {
+  // Some have the same record: first the two of this battle's formation.
+  for (int n = -2; n < kKinds; ++n) {
+    const int k = n < 0 ? cpu.wram[0xa5a + n] : n;
+    if (k >= kKinds) continue;
     const uint at = 0xe30000 + k * 50;
     bool same = true;
     for (int i = 0; i < 4 && same; ++i) same = rom(at + i) == e[2 + i];
