@@ -373,6 +373,8 @@ class EmulatorActivity : Activity() {
         }
     }
 
+    private var recapTries = 0
+
     /** After loading a game that has not been played for a day, once nothing else is happening. */
     private val showRecap = object : Runnable {
         override fun run() {
@@ -381,7 +383,11 @@ class EmulatorActivity : Activity() {
                 main.postDelayed(this, 500)
                 return
             }
-            val recap = Recap.parse(EmuNative.nativeJournal(-1)) ?: return
+            val recap = Recap.parse(EmuNative.nativeJournal(-1))
+            if (recap == null || recap.rest < 0) {  // the notebook has not looked at the game yet, or knows no last time
+                if (--recapTries > 0) main.postDelayed(this, 500)
+                return
+            }
             if (recap.rest < Recap.LONG_REST) return
             stopGame()
             openRecap(recap)
@@ -1509,7 +1515,8 @@ class EmulatorActivity : Activity() {
     private fun goOnFrom(slot: Int) {
         leaveTitle()
         saveOrLoad(false, slot)
-        main.postDelayed(showRecap, 2500)  // the notebook looks at the game first
+        recapTries = 20
+        main.postDelayed(showRecap, 1000)
     }
 
     private fun savedSlots() = (0..EXIT_SLOT).filter { stateFile(it).exists() }
