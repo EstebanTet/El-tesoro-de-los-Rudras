@@ -16,7 +16,7 @@ struct Room {
   TouchPlay play;
   Room() {
     for (int r = 1; r < 13; ++r) for (int c = 1; c < 15; ++c) grid[r * 16 + c] = 1;
-    view.map = true;
+    view.map = view.free = true;
     view.scene = 100;
     view.w = 16, view.h = 14;
     view.grid = grid;
@@ -171,6 +171,61 @@ int main() {
       last = b;
     }
     assert((typed == std::vector<int>{0x86, 0x89, 0x80, 0x100}) && pushes <= 4);
+  }
+  {  // from the panel's map: it goes, on again after a battle, and through the stillness before it
+    for (const int still : {0, 40}) {
+      Room a;
+      a.frame();
+      a.play.travel(a.view, a.wram, 13, 11);
+      assert(a.play.trip() == 1);
+      const auto battle = [&](int at) {
+        for (int i = 0; i < at; ++i) a.frame();
+        while ((a.x | a.y) & 255) a.frame();
+        for (int i = 0; i < still; ++i) a.play.step(a.view, a.wram, false);
+        const TouchView world = a.view;
+        a.view = {};
+        for (int i = 0; i < 200; ++i) a.play.step(a.view, a.wram, i > 60);
+        assert(a.play.trip() == 1);
+        a.view = world;
+      };
+      battle(60);
+      battle(60);
+      for (int i = 0; i < 600; ++i) a.frame();
+      assert(a.x >> 8 == 13 && a.y >> 8 == 11 && a.play.trip() == 0);
+    }
+  }
+  {  // no way there: as near as possible, and it says so
+    Room a;
+    for (int r = 0; r < 14; ++r) a.grid[r * 16 + 8] = 0;
+    a.frame();
+    a.play.travel(a.view, a.wram, 12, 2);
+    assert(a.play.trip() == 2);
+    for (int i = 0; i < 700; ++i) a.frame();
+    assert(a.x >> 8 == 7 && a.y >> 8 == 2 && a.play.trip() == 0);
+  }
+  {  // out in the world the ground has other rules, and a block that is not one of a door is not one
+    Room a;
+    a.view.scene = 1;
+    for (int c = 3; c < 13; ++c) a.grid[2 * 16 + c] = 1 + c % 2 * 2;
+    uint8_t rules[8] = {0x04, 0x00, 0x08, 0x00, 0x01, 0x80, 0x10, 0x00};
+    a.view.rules = rules;
+    for (int c = 3; c < 13; ++c) for (int r = 1; r < 13; ++r) if (r != 2) a.grid[r * 16 + c] = 0;
+    a.grid[2 * 16 + 6] = 2;
+    a.frame();
+    a.play.travel(a.view, a.wram, 12, 2);
+    assert(a.play.trip() == 1);
+    for (int i = 0; i < 700; ++i) a.frame();
+    assert(a.x >> 8 == 12);
+  }
+  {  // the finger is lifted while the character follows it: on to the last place
+    Room a;
+    a.play.down(5 * 16 + 8, 2 * 16 + 8);
+    for (int i = 0; i < 20; ++i) a.frame();
+    a.play.move(12 * 16 + 8, 2 * 16 + 8);
+    for (int i = 0; i < 40; ++i) a.frame();
+    a.play.up();
+    for (int i = 0; i < 400; ++i) a.frame();
+    assert(a.x >> 8 == 12 && a.y >> 8 == 2);
   }
   std::puts("ok");
 }

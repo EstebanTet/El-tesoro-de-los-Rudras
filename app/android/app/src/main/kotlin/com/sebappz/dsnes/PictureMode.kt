@@ -28,11 +28,6 @@ class PictureMode(context: Context) {
         get() = prefs.getBoolean(WIDE, true)
         set(on) = prefs.edit().putBoolean(WIDE, on).apply()
 
-    /** Faces of the panel painted, or the figures of the menu. */
-    var paintedFaces: Boolean
-        get() = prefs.getBoolean(FACES, true)
-        set(on) = prefs.edit().putBoolean(FACES, on).apply()
-
     /** How much the floating button shows, in percent. */
     var buttonOpacity: Int
         get() = prefs.getInt(BUTTON, 35)
@@ -65,7 +60,6 @@ class PictureMode(context: Context) {
         private const val DISK = "diskOpacity"
         private const val PLAIN_SWAP = "plainSwap"
         private const val BUTTON = "buttonOpacity"
-        private const val FACES = "paintedFaces"
         private const val WIDE = "wideMaps"
         private const val SETTINGS = "settings"
         private const val CHOSEN = "chosen"

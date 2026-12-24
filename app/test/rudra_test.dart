@@ -61,24 +61,25 @@ void main() {
 
   test('map: only whole answers are maps, and the picture can be left out', () {
     Uint8List bytes(List<int> head, {int extra = 0}) {
-      final b = Uint8List(28 + head.last * 2 + extra);
+      final b = Uint8List(40 + head[6] * 2 + extra);
       for (final (i, v) in head.indexed) {
         ByteData.sublistView(b).setInt32(i * 4, v, Endian.little);
       }
-      for (var i = 0; i < head.last * 2; i++) {
-        b[28 + i] = i;
+      for (var i = 0; i < head[6] * 2; i++) {
+        b[40 + i] = i;
       }
       return b;
     }
 
     expect(RudraMapData.parse(null), isNull);
-    expect(RudraMapData.parse(Uint8List(28)), isNull);
-    expect(RudraMapData.parse(bytes([1, 3, 2, 1, 1, 0, 0], extra: 99)), isNull);
-    final map = RudraMapData.parse(bytes([4, 3, 2, 2, 1, 1, 2], extra: 3 * 2 * 256))!;
+    expect(RudraMapData.parse(Uint8List(40)), isNull);
+    expect(RudraMapData.parse(bytes([1, 3, 2, 1, 1, 0, 0, 0, 0, 0], extra: 99)), isNull);
+    final map = RudraMapData.parse(bytes([4, 3, 2, 2, 1, 1, 2, 1, 1, 0], extra: 3 * 2 * 256))!;
     expect((map.version, map.width, map.height, map.at, map.inside), (4, 3, 2, const Offset(2.5, 1.5), true));
     expect(map.places, const [Offset(0.5, 1.5), Offset(2.5, 3.5)]);
+    expect((map.trip, map.goal), (1, const Offset(1.5, 0.5)));
     expect(map.pixels, hasLength(1536));
-    final same = RudraMapData.parse(bytes([4, 3, 2, -1, -1, 0, 0]))!;
+    final same = RudraMapData.parse(bytes([4, 3, 2, -1, -1, 0, 0, 0, 0, 0]))!;
     expect((same.at, same.pixels), (null, null));
   });
 
@@ -133,6 +134,158 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
     }
     expect(find.text('Daño: Fuego. · Un objetivo'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a face opens what is worn: it can be changed, and cures cast', (tester) async {
+    const channel = MethodChannel('test/gear');
+    final asked = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'wear' || call.method == 'cast') asked.add('${call.method} ${call.arguments}');
+      return switch (call.method) {
+        'battle' => 'o\t3\t1\tSomation\tCorta plantas.\t0\no\t153\t2\tEscudo Negro\t\t0\n'
+            'c\t0\tSion\tCazador\t0\nc\t1\tDune\tCazador\t1\nq\t0\t0\tAspirade\tUn sable.\t1\nq\t0\t2\tArmad.Pilas\t\t178\n'
+            's\t0\t27\t12\t5\t7\t4\t11\t3\ns\t1\t15\t12\t5\t7\t4\t4\t2\n'
+            'g\t0\t0\t0\t0\t15\t12\t5\t7\t4\t11\t3\ng\t0\t2\t0\t0\t27\t12\t5\t9\t4\t5\t2\n'
+            'g\t0\t0\t3\t0\t41\t12\t5\t7\t4\t11\t3\ng\t0\t1\t153\t1\t27\t12\t5\t5\t4\t30\t11\n'
+            'm\t1\tIG\t1\t10\t1\t0\tDaño.\t1\t0\nm\t3\tLEF\t0\t20\t2\t0\tRecupera PV.\t64\t1\nm\t4\tSOL\t0\t20\t3\t1\tRecupera PV.\t64\t1\n',
+        'wear' || 'cast' => true,
+        _ => null,
+      };
+    });
+    tester.view.physicalSize = const Size(700, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(GetMaterialApp(
+      translations: AppTranslations(),
+      locale: const Locale('es', 'ES'),
+      home: Scaffold(
+          body: RudraPanel(channel: channel, values: const {
+        'slot_flags.0': 128, 'slot_flags.1': 128, 'hp.0': 9, 'hp_max.0': 37, 'mp.0': 1, 'hp.1': 20, 'hp_max.1': 31, 'mp.1': 8,
+      })),
+    ));
+    Future<void> wait() async {
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+
+    await wait();
+    await tester.tap(find.byType(RudraFace).first);
+    await wait();
+    expect(find.text('Ataque +12'), findsOneWidget); // what the sword gives
+    expect(find.text('Ataque 27 → 41'), findsOneWidget);
+    expect(find.text('Quitar'), findsNothing); // a weapon can only be changed
+    await tester.tap(find.text('Poner'));
+    await wait();
+    await tester.tap(find.text('Escudo'));
+    await wait();
+    expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Poner')).onPressed, isNull); // both hands
+    await tester.tap(find.text('Armadura'));
+    await wait();
+    await tester.tap(find.text('Quitar'));
+    await wait();
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await wait();
+    await tester.tap(find.byType(RudraFace).first);
+    await wait();
+    await tester.tap(find.text('LEF')); // Sion has no points for it
+    await wait();
+    expect(find.byType(SimpleDialog), findsNothing);
+    await tester.tap(find.byType(RudraFace).last); // Dune has
+    await wait();
+    await tester.tap(find.text('IG')); // only in battle
+    await wait();
+    expect(find.byType(SimpleDialog), findsNothing);
+    await tester.tap(find.text('LEF'));
+    await wait();
+    await tester.tap(find.descendant(of: find.byType(SimpleDialog), matching: find.text('Sion')));
+    await wait();
+    await tester.tap(find.text('SOL')); // for everyone: nothing to ask
+    await wait();
+    expect(asked, ['wear {a: 0, b: 0, c: 3}', 'wear {a: 0, b: 2, c: 0}', 'cast {a: 2, b: 1, c: 0}', 'cast {a: 3, b: 1, c: 1}']);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the encyclopedia: the enemies met, by type, and the one touched', (tester) async {
+    const channel = MethodChannel('test/beasts');
+    final drawings = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'fighterArt') drawings.add((call.arguments as Map)['number']);
+      return switch (call.method) {
+        'journal' => '1\nw\t0\t\t\nb\t7\t1\t8388672\t1\tNagiya\tTorre\tPiso 2\nb\t3\t0\t2\t0\tRem\t\t\n'
+            'b\t9\t2\t2\t0\tBanyan\tBosque\t\nb\t12\t0\t0\t0\tNagiya\t\t\n',
+        'battle' => 'c\t0\tSion\tCazador\t0\n',
+        _ => null,
+      };
+    });
+    await tester.pumpWidget(GetMaterialApp(
+      translations: AppTranslations(),
+      locale: const Locale('es', 'ES'),
+      home: const Scaffold(body: RudraPanel(channel: channel, values: {})),
+    ));
+    Future<void> wait() async {
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+
+    await wait();
+    await tester.tap(find.byType(Tab).at(2));
+    await wait();
+    await tester.tap(find.text('Bestiario'));
+    await wait();
+    expect(find.text('No muertos · 1'), findsOneWidget);
+    expect(find.text('Plantas · 2'), findsOneWidget);
+    expect(find.text('Débil contra'), findsNothing); // nothing told until one is touched
+    await tester.tap(find.text('Nagiya'));
+    await wait();
+    expect(find.text('Nagiya'), findsNWidgets(3)); // its two forms, together
+    expect(find.text('No muertos, Espíritus'), findsOneWidget);
+    expect(find.text('Débil contra'), findsOneWidget);
+    expect(find.text('Resiste'), findsOneWidget);
+    expect(find.text('Torre · Piso 2'), findsOneWidget);
+    expect(drawings, [-8]);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the map: a touch walks to the place under the finger', (tester) async {
+    const channel = MethodChannel('test/map');
+    final asked = <Object?>[];
+    var trip = 0;
+    Uint8List map(bool picture) {
+      final b = Uint8List(40 + (picture ? 10 * 10 * 256 : 0));
+      for (final (i, v) in [1, 10, 10, 1, 1, 0, 0, trip, 5, 5].indexed) {
+        ByteData.sublistView(b).setInt32(i * 4, v, Endian.little);
+      }
+      return b;
+    }
+
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'travel') asked.add(call.arguments);
+      return call.method == 'map' ? map((call.arguments as Map)['version'] == 0) : null;
+    });
+    final journal = RudraJournal.parse('2\nw\t0\t\t\np\t5\t5\t0\tDanelf\n', const RudraJournal());
+    await tester.pumpWidget(GetMaterialApp(
+      translations: AppTranslations(),
+      locale: const Locale('es', 'ES'),
+      home: Scaffold(body: Center(child: SizedBox(width: 500, height: 560, child: RudraMap(channel: channel, journal: journal)))),
+    ));
+    for (var i = 0; i < 4 && find.byType(CustomPaint).evaluate().length < 2; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(find.text('Sin visitar'), findsOneWidget);
+    final picture = find.byWidgetPredicate((w) => w is CustomPaint && w.painter != null && w.size.width == 500);
+    // A little off its mark: to the place all the same.
+    await tester.tapAt(tester.getCenter(picture) + const Offset(30, 24));
+    expect(asked.single, {'area': false, 'x': 5, 'y': 5});
+    trip = 1;
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(find.text('De camino a Danelf…'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -198,10 +351,10 @@ void main() {
 
   test('journal: places, dialogues and mantras; the same version is the same one', () {
     const before = RudraJournal();
-    const text = '3\nw\t1\tRuinas de Rulne\tPlanta 2\np\t41\t28\tRuinas de Rulne\nd\t4\t5\t1\t\nd\t9\t9\t0\tBar\n'
+    const text = '3\nw\t1\tRuinas de Rulne\tPlanta 2\np\t41\t28\t1\tRuinas de Rulne\nd\t4\t5\t1\t\nd\t9\t9\t0\tBar\n'
         't\tRuinas de Rulne\t\tHuey: ¡Sion!\x1fVen.\nt\t\t\tHora: las 3. Sí: ya\nm\tLEF\t0\t20\t2\t0\tCura.\nh\tIGNA\nzz\n';
     final j = RudraJournal.parse(text, before);
-    expect((j.version, j.inside, j.place, j.entrances.single.$2), (3, true, 'Ruinas de Rulne · Planta 2', 'Ruinas de Rulne'));
+    expect((j.version, j.inside, j.place, j.entrances.single.name), (3, true, 'Ruinas de Rulne · Planta 2', 'Ruinas de Rulne'));
     expect([for (final d in j.doors) (d.outside, d.name)], [(true, ''), (false, 'Bar')]);
     expect(j.said.first.turns, [('Huey', '¡Sion!\nVen.')]);
     expect(const RudraSaid('', 'Se oye algo.\nRostam: ¿Qué...?\nHuey: ¡Sion! Mira: ahí.\nVen.\n¡Eh, oye: ven!').turns,

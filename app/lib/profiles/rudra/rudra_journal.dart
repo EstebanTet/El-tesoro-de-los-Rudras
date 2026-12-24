@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../ui/app_theme.dart';
 import 'rudra_battle.dart';
+import 'rudra_bestiary.dart';
 
 /// Something said in the game, and where.
 class RudraSaid {
@@ -23,6 +24,14 @@ class RudraSaid {
   static final _name = RegExp(r'^([^.!?¡¿…,:\n]{1,16}):(?: |$)', multiLine: true);
 }
 
+/// A town, a cave... seen in the world.
+class RudraSign {
+  const RudraSign(this.at, this.entered, this.name);
+  final Offset at;
+  final bool entered;
+  final String name;
+}
+
 /// A door gone through, on the map of the area.
 class RudraDoor {
   const RudraDoor(this.at, this.outside, this.name);
@@ -36,7 +45,7 @@ class RudraDoor {
 /// The notebook, from the emulator (nativeJournal in dsnes_emu.cpp).
 class RudraJournal {
   const RudraJournal({this.version = 0, this.inside = false, this.place = '', this.entrances = const [], this.doors = const [],
-      this.said = const [], this.mantras = const [], this.heard = const []});
+      this.said = const [], this.mantras = const [], this.heard = const [], this.beasts = const []});
 
   final int version;
 
@@ -47,7 +56,7 @@ class RudraJournal {
   final String place;
 
   /// Places known in the world, by the block of their entrance.
-  final List<(Offset, String)> entrances;
+  final List<RudraSign> entrances;
   final List<RudraDoor> doors;
 
   /// From old to new.
@@ -59,6 +68,9 @@ class RudraJournal {
   /// Mantras named in the dialogues and not written yet.
   final List<String> heard;
 
+  /// Enemies met in any of the stories.
+  final List<RudraBeast> beasts;
+
   static String _place(String name, String part) => [name, part].where((s) => s.isNotEmpty).join(' · ');
 
   /// `before` when nothing has changed or the answer is not one.
@@ -68,11 +80,12 @@ class RudraJournal {
     if (version == null || version == before.version || lines.length < 2) return before;
     var place = '';
     var inside = false;
-    final entrances = <(Offset, String)>[];
+    final entrances = <RudraSign>[];
     final doors = <RudraDoor>[];
     final said = <RudraSaid>[];
     final mantras = <RudraMantra>[];
     final heard = <String>[];
+    final beasts = <RudraBeast>[];
     for (final line in lines.skip(1)) {
       final f = line.split('\t');
       Offset at() => Offset((int.tryParse(f[1]) ?? 0) + 0.5, (int.tryParse(f[2]) ?? 0) + 0.5);
@@ -80,7 +93,7 @@ class RudraJournal {
         case ['w', final into, final name, final part]:
           inside = into == '1';
           place = _place(name, part);
-        case ['p', _, _, final name]: entrances.add((at(), name));
+        case ['p', _, _, final entered, final name]: entrances.add(RudraSign(at(), entered == '1', name));
         case ['d', _, _, final outside, final name]: doors.add(RudraDoor(at(), outside == '1', name));
         case ['t', final name, final part, final words]:
           said.add(RudraSaid(_place(name, part), words.replaceAll('\x1f', '\n')));
@@ -89,10 +102,13 @@ class RudraJournal {
               int.tryParse(cost) ?? 0, all == '1', about,
               int.tryParse(more.isEmpty ? element : more.first) ?? 0));
         case ['h', final word]: heard.add(word);
+        case ['b', final kind, final element, final type, final drawn, final name, final where, final part]:
+          beasts.add(RudraBeast(int.tryParse(kind) ?? 0, name, int.tryParse(element) ?? 0, int.tryParse(type) ?? 0,
+              drawn == '1', _place(where, part)));
       }
     }
     return RudraJournal(version: version, inside: inside, place: place, entrances: entrances, doors: doors, said: said,
-        mantras: mantras, heard: heard);
+        mantras: mantras, heard: heard, beasts: beasts);
   }
 }
 

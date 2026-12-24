@@ -22,7 +22,7 @@ class RudraEnemy {
 }
 
 class RudraMantra {
-  const RudraMantra(this.number, this.name, this.element, this.power, this.cost, this.all, [this.about = '', this.tone = 0]);
+  const RudraMantra(this.number, this.name, this.element, this.power, this.cost, this.all, [this.about = '', this.tone = 0, this.castable = false]);
 
   /// Place in the player's list, from 1.
   final int number;
@@ -37,6 +37,9 @@ class RudraMantra {
   /// What it is about: see [rudraTone].
   final int tone;
 
+  /// Out of battles too, as the game's menu tells it.
+  final bool castable;
+
   String get target => (all ? 'rudra_all' : 'rudra_one').tr;
 
   String get label => name.isEmpty ? 'rudra_mantra_n'.trParams({'n': '$number'}) : name;
@@ -46,7 +49,7 @@ class RudraMantra {
           if (f[0] == 'm' && f.length >= 8)
             RudraMantra(int.tryParse(f[1]) ?? 0, f[2], int.tryParse(f[3]) ?? 0, int.tryParse(f[4]) ?? 0,
                 int.tryParse(f[5]) ?? 0, f[6] == '1', f[7],
-                f.length > 8 ? int.tryParse(f[8]) ?? 0 : int.tryParse(f[3]) ?? 0)
+                f.length > 8 ? int.tryParse(f[8]) ?? 0 : int.tryParse(f[3]) ?? 0, f.length > 9 && f[9] == '1')
       ];
 }
 

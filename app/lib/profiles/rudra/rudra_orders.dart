@@ -142,7 +142,7 @@ class RudraOrders extends StatelessWidget {
                 face: bag.people[s]!.look < 0
                     ? null
                     : (battle.party[s] ?? 0) == 0
-                        ? IgnorePointer(child: RudraFace(look: bag.people[s]!.look, channel: channel, width: 48))
+                        ? RudraFace(look: bag.people[s]!.look, width: 48)
                         : RudraFigure(number: battle.party[s]!, channel: channel),
                 bar: values['hp_max.$s'] == null ? null : life(s),
                 on: order.page == 0 && order.row == i, onTap: () => _hand(order.phase, i)),
@@ -151,7 +151,7 @@ class RudraOrders extends StatelessWidget {
 
     final who = Row(children: [
         if (person != null && person.look >= 0) ...[
-          RudraFace(look: person.look, channel: channel, width: 52),
+          RudraFace(look: person.look, width: 52),
           const SizedBox(width: 12),
         ],
         Expanded(

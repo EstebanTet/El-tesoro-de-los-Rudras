@@ -40,8 +40,11 @@ object EmuNative {
     /** Chooses in the battle for the player; phase 0 goes back. */
     @JvmStatic external fun nativeHand(phase: Int, row: Int, page: Int)
 
-    /** RGBA, 128 wide: see cpp/faces.h. */
-    @JvmStatic external fun nativeFace(who: Int): ByteArray?
+    /** Walks to a block of the world, or with [area] of the place the player is in. */
+    @JvmStatic external fun nativeTravel(area: Boolean, x: Int, y: Int)
+
+    /** Wears ([wear]: character, place and thing, 0 to take off) or casts (mantra, who and on whom). Takes about a second. */
+    @JvmStatic external fun nativeMenu(wear: Boolean, a: Int, b: Int, c: Int): Boolean
 
     /** Takes about a second. */
     @JvmStatic external fun nativeUseItem(id: Int, slot: Int): Boolean
@@ -82,11 +85,17 @@ object EmuNative {
                 result.success(if (text.isEmpty()) text else text + hidden)
             }
             "journal" -> result.success(nativeJournal(call.argument<Int>("version") ?: 0))
-            "face" -> {
-                val picture = EmulatorActivity.running?.let(::PictureMode)
-                if (picture != null && call.argument<Boolean>("flip") == true) picture.paintedFaces = !picture.paintedFaces
-                // Empty: the painted one, that the app has.
-                result.success(if (picture?.paintedFaces ?: true) ByteArray(0) else nativeFace(call.argument<Int>("who") ?: -1))
+            "travel" -> {
+                nativeTravel(call.argument<Boolean>("area") ?: false, call.argument<Int>("x") ?: 0, call.argument<Int>("y") ?: 0)
+                EmulatorActivity.running?.showGame()
+                result.success(null)
+            }
+            "wear", "cast" -> {
+                val (a, b, c) = listOf("a", "b", "c").map { call.argument<Int>(it) ?: 0 }
+                Thread {
+                    val ok = nativeMenu(call.method == "wear", a, b, c)
+                    main.post { result.success(ok) }
+                }.start()
             }
             "hand" -> {
                 nativeHand(call.argument<Int>("phase") ?: 0, call.argument<Int>("row") ?: 0, call.argument<Int>("page") ?: 0)

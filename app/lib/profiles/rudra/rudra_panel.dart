@@ -9,9 +9,11 @@ import 'package:get/get.dart';
 import '../../ui/app_theme.dart';
 import 'rudra_bag.dart';
 import 'rudra_battle.dart';
+import 'rudra_bestiary.dart';
 import 'rudra_journal.dart';
 import 'rudra_mantras.dart';
 import 'rudra_face.dart';
+import 'rudra_gear.dart';
 import 'rudra_map.dart';
 import 'rudra_music.dart';
 import 'rudra_orders.dart';
@@ -61,6 +63,12 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
   RudraOrder? _order;
   bool _using = false;
 
+  /// Whose things are being seen, instead of the party.
+  int? _gear;
+
+  /// The enemies instead of the mantras, in the encyclopedia.
+  bool _beasts = false;
+
   /// Tab to go back to when the battle ends.
   int? _before;
 
@@ -90,18 +98,23 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
           ),
       ]),
     );
-    if (slot == null || !mounted) return;
+    if (slot != null) await _menu('useItem', {'id': item.id, 'slot': slot}, 'rudra_use_no');
+  }
+
+  /// The game's own menu does it, out of sight. `no` tells that it could not.
+  Future<void> _menu(String what, Map<String, int> how, String no) async {
+    if (!mounted || _using) return;
     setState(() => _using = true);
     var ok = false;
     try {
-      ok = await widget.channel.invokeMethod<bool>('useItem', {'id': item.id, 'slot': slot}) ?? false;
+      ok = await widget.channel.invokeMethod<bool>(what, how) ?? false;
     } on PlatformException {
       // As if it could not be used.
     }
     if (!mounted) return;
     setState(() => _using = false);
     if (!ok) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('rudra_use_no'.tr)));
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(no.tr)));
     }
   }
 
@@ -139,6 +152,7 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
+    final idle = _battle == null && !_using;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: Column(children: [
@@ -146,7 +160,7 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
           final style = Theme.of(context).tabBarTheme.labelStyle ?? Theme.of(context).textTheme.titleSmall!;
           final names = [
             for (final k in const [
-              'rudra_party', 'rudra_items', 'rudra_mantras', 'rudra_battle', 'rudra_said', 'rudra_map', 'rudra_music'
+              'rudra_party', 'rudra_items', 'rudra_book', 'rudra_battle', 'rudra_said', 'rudra_map', 'rudra_music'
             ])
               k.tr
           ];
@@ -173,14 +187,28 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
         const SizedBox(height: 10),
         Expanded(
           child: TabBarView(controller: _tabs, children: [
-            _Party(channel: widget.channel, values: widget.values, bag: _bag, journal: _journal, onSaid: () => _tabs.animateTo(4)),
-            RudraItems(bag: _bag, onUse: _battle != null || _using ? null : _use),
-            _Mantras(
+            if (_bag.people.containsKey(_gear))
+              RudraGearView(
+                key: ValueKey(_gear), bag: _bag, slot: _gear!, values: widget.values,
+                onCast: idle ? (m, on) => _menu('cast', {'a': m.number - 1, 'b': _gear!, 'c': on}, 'rudra_use_no') : null,
+                onSlot: (s) => setState(() => _gear = s),
+                onWear: idle ? (place, id) => _menu('wear', {'a': _gear!, 'b': place, 'c': id}, 'rudra_wear_no') : null,
+              )
+            else
+              _Party(values: widget.values, bag: _bag, journal: _journal, onSaid: () => _tabs.animateTo(4),
+                  onGear: _bag.readable ? (s) => setState(() => _gear = s) : null),
+            RudraItems(bag: _bag, onUse: idle ? _use : null),
+            _Book(
+              beasts: _beasts,
+              onBeasts: (on) => setState(() => _beasts = on),
+              bestiary: RudraBestiary(beasts: _journal.beasts, channel: widget.channel, weakness: _bag.weakness),
+              mantras: _Mantras(
               mantras: _bag.mantras,
               journal: _journal,
               writer: _battle != null || _bag.people.isEmpty || !_bag.readable
                   ? null
                   : RudraWriter(channel: widget.channel, latin: _bag.latin),
+              ),
             ),
             RudraBattleView(
               battle: _battle,
@@ -199,7 +227,7 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
               onNumbers: (on) => widget.channel.invokeMethod<void>('enemyNumbers', {'on': on}).catchError((_) {}),
             ),
             RudraDialogues(journal: _journal, readable: _bag.latin),
-            RudraMap(channel: widget.channel, journal: _journal),
+            RudraMap(channel: widget.channel, journal: _journal, look: _bag.people.values.firstOrNull?.look ?? -1),
             const RudraMusic(),
           ]),
         ),
@@ -213,8 +241,10 @@ const _tabular = [ui.FontFeature.tabularFigures()];
 String _n(int? v) => v == null ? '?' : '$v';
 
 class _Party extends StatelessWidget {
-  const _Party({required this.channel, required this.values, required this.bag, required this.journal, required this.onSaid});
-  final MethodChannel channel;
+  const _Party({required this.values, required this.bag, required this.journal, required this.onSaid, this.onGear});
+
+  /// To see what someone wears and change it.
+  final ValueChanged<int>? onGear;
   final RudraJournal journal;
   final VoidCallback onSaid;
   final RudraBag bag;
@@ -248,16 +278,16 @@ class _Party extends StatelessWidget {
               style: t.titleLarge?.copyWith(color: Snes.yellow, fontFeatures: _tabular)),
         ),
       ]),
-      for (final i in party) _Character(channel: channel, slot: i, values: values, person: bag.people[i], worn: [for (final w in bag.worn) if (w.slot == i) w]),
+      for (final i in party) _Character(slot: i, onGear: onGear, values: values, person: bag.people[i], worn: [for (final w in bag.worn) if (w.slot == i) w]),
     ]);
   }
 }
 
 class _Character extends StatelessWidget {
-  const _Character({required this.channel, required this.slot, required this.values, required this.worn, this.person});
+  const _Character({required this.slot, required this.values, required this.worn, this.person, this.onGear});
+  final ValueChanged<int>? onGear;
   final List<RudraWorn> worn;
   final RudraPerson? person;
-  final MethodChannel channel;
   final int slot;
   final Map<String, int?> values;
 
@@ -278,7 +308,7 @@ class _Character extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           if (person case RudraPerson(:final look) when look >= 0) ...[
-            RudraFace(look: look, channel: channel),
+            InkWell(onTap: onGear == null ? null : () => onGear!(slot), child: RudraFace(look: look)),
             const SizedBox(width: 12),
           ],
           Expanded(child: Column(children: [
@@ -309,17 +339,42 @@ class _Character extends StatelessWidget {
             style: t.bodySmall?.copyWith(color: Snes.muted)),
         if (worn.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Wrap(spacing: 16, runSpacing: 4, children: [
+          Row(children: [Expanded(child: Wrap(spacing: 16, runSpacing: 4, children: [
             for (final w in worn)
               Text.rich(TextSpan(children: [
                 TextSpan(text: '${RudraWorn.places[w.place].tr}  ', style: TextStyle(color: Snes.lavender)),
                 TextSpan(text: w.name),
               ]), style: t.bodyMedium),
+          ])),
+            if (onGear case final open?) OutlinedButton(onPressed: () => open(slot), child: Text('rudra_gear_open'.tr)),
           ]),
         ],
       ]),
     );
   }
+}
+
+/// The encyclopedia: the mantras and the enemies.
+class _Book extends StatelessWidget {
+  const _Book({required this.beasts, required this.onBeasts, required this.mantras, required this.bestiary});
+  final bool beasts;
+  final ValueChanged<bool> onBeasts;
+  final Widget mantras, bestiary;
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        SegmentedButton<bool>(
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(value: false, label: Text('rudra_mantras'.tr)),
+            ButtonSegment(value: true, label: Text('rudra_beasts'.tr)),
+          ],
+          selected: {beasts},
+          onSelectionChanged: (s) => onBeasts(s.first),
+        ),
+        const SizedBox(height: 8),
+        Expanded(child: beasts ? bestiary : mantras),
+      ]);
 }
 
 class _Mantras extends StatelessWidget {

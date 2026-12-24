@@ -148,7 +148,7 @@ class EmulatorActivity : Activity() {
         @JvmStatic private external fun nativeSetWideMaps(on: Boolean)
         @JvmStatic private external fun nativeSetWindowColors(inside: Int, letters: Int)
         @JvmStatic private external fun nativeSetAutosavePrefix(prefix: String)
-        @JvmStatic private external fun nativeSetComforts(battle: Boolean, items: Boolean, saves: Boolean, run: Boolean, turns: Boolean, text: Int)
+        @JvmStatic private external fun nativeSetComforts(battle: Boolean, items: Boolean, saves: Boolean, run: Boolean, rudra: Boolean, text: Int)
 
         /** Width of the picture with the maps in 16:9 (cpp/dsnes_emu.cpp). */
         private const val WIDE_WIDTH = 344
@@ -267,6 +267,11 @@ class EmulatorActivity : Activity() {
             there?.run { there.leave(if (up) gameReady else panelReady, gone) }
             here.run { here.leave(if (up) panelReady else gameReady, gone) }
         }
+    }
+
+    /** From the panel, when it covers the game: what it has asked for is seen there. */
+    fun showGame() {
+        if (raised && inlinePanel) changeScreens(false)
     }
 
     private val besideGame get() = if (portrait && isRudra) GameStyle.NIGHT else Color.BLACK
@@ -456,7 +461,7 @@ class EmulatorActivity : Activity() {
             isRudra && comforts[Comforts.Kind.MORE_ITEMS],
             isRudra && comforts[Comforts.Kind.AUTOSAVE],
             isRudra && comforts[Comforts.Kind.RUN],
-            isRudra && comforts[Comforts.Kind.FAIR_TURNS],
+            isRudra,
             if (isRudra) comforts.textSpeed.ordinal else 0,
         )
         pushCheats()

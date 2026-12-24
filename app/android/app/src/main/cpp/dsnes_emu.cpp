@@ -35,6 +35,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <vector>
 
 #include "achievements/ra_session.h"
@@ -45,17 +46,19 @@
 #include "room_store.h"
 #include "rudra_text.h"
 #include "battle_hands.h"
+#include "bestiary.h"
 #include "fighter_art.h"
-#include "faces.h"
 #include "journal.h"
 #include "map_store.h"
 #include "rudra_stage.h"
+#include "menu_hands.h"
 #include "use_item.h"
 #include "write_mantra.h"
 #include "side_frame.h"
 #include "pad_play.h"
 #include "touch_play.h"
 #include "touch_text.h"
+#include "world_signs.h"
 #include "wide_people.h"
 #include "target-libretro/libretro.h"
 #ifdef DSNES_SHADERS
@@ -148,15 +151,15 @@ const std::vector<dsnes_play::Cheat> kMantraNames = {
 };
 dsnes_play::RomPatches g_mantraPatches;
 dsnes_play::RomPatches g_turnPatches;  // on its own: the Japanese ROM refuses it, not the cheats
-std::atomic<bool> g_fairTurns{true};
+std::atomic<bool> g_rudra{true};  // whether those mend this game
 
 void applyCheats() {
   std::lock_guard<std::mutex> lock(g_cheatMutex);
   if (!g_cheats.empty()) dsnes_play::applyCheats(g_cheats, dsnes_wram_mut(), dsnes_wram_size());
   g_romPatches.apply(g_cheats, dsnes_rom_mut(), dsnes_rom_size());
   static const std::vector<dsnes_play::Cheat> none;
-  g_turnPatches.apply(g_fairTurns ? kFairTurns : none, dsnes_rom_mut(), dsnes_rom_size());
-  g_mantraPatches.apply(g_fairTurns ? kMantraNames : none, dsnes_rom_mut(), dsnes_rom_size());
+  g_turnPatches.apply(g_rudra ? kFairTurns : none, dsnes_rom_mut(), dsnes_rom_size());
+  g_mantraPatches.apply(g_rudra ? kMantraNames : none, dsnes_rom_mut(), dsnes_rom_size());
 }
 
 // Call after each frame of normal play.
@@ -235,6 +238,9 @@ Drawn g_drawn[12];  // the four of the party and the enemies; guarded by g_mapMu
 
 extern "C" bool dsnes_rudra_fighting();
 extern "C" int dsnes_rudra_members();
+extern "C" int dsnes_rudra_enemy(int i, int* element);
+extern "C" void dsnes_enemy_name(int kind, std::string& out);
+extern "C" int dsnes_enemy_type(int kind);
 extern "C" bool dsnes_rudra_spanish();
 extern "C" int dsnes_place_shown();
 extern "C" void dsnes_place_name(int k, std::string& out);
@@ -242,6 +248,7 @@ extern "C" void dsnes_place_name(int k, std::string& out);
 rudra::Journal g_journal;     // emulation thread only, like the next ones
 rudra::RoomStore g_rooms;
 rudra::Reserve g_reserve;
+rudra::Bestiary g_bestiary;   // written with g_mapMutex: the bottom screen looks at the drawings
 rudra::BattleHands g_hands;
 uint32_t g_handButtons = 0;
 bool g_fought = false;        // a battle whose last messages are still on screen
@@ -297,22 +304,27 @@ uint32_t g_padButtons = 0;                // those of the pad, as the game gets 
 rudra::PadPlay g_pad;                     // emulation thread only
 std::atomic<bool> g_alwaysRun{true};
 int g_touchFrames = 0;                    // frames it still has to be asked
+int g_travelAsk[3] = {-1, 0, 0};          // 1 in the place the player is in, 0 in the world; column and row; by g_touchMutex
+int g_tripInfo[3] = {0, 0, 0};            // TouchPlay::trip(), column and row; by g_mapMutex
 
 // The part of the finger in this frame.
 void playTouch(bool fighting) {
   g_touchButtons = 0;
   std::vector<TouchEvent> events;
+  int travel[3];
   {
     std::lock_guard<std::mutex> lock(g_touchMutex);
     events.swap(g_touchEvents);
+    std::copy(g_travelAsk, g_travelAsk + 3, travel);
+    g_travelAsk[0] = -1;
   }
   if (!g_padButtons) g_pad.step(0, false, false, false);
   if (g_padButtons) {  // whoever holds a pad plays with it
-    g_touch.drop();
-    g_touchFrames = 0;
-    g_place = 0;
     static rudra::TouchView seen;
     dsnes_touch_view(&seen);
+    g_touch.sees(fighting);
+    if (seen.map || !g_touch.waiting()) g_touch.drop(), g_touchFrames = 0;  // a trip goes on after a battle
+    g_place = 0;
     g_padButtons = g_pad.step(g_padButtons, seen.map && seen.free, g_menuSeen == 1, g_alwaysRun);
     return;
   }
@@ -332,6 +344,7 @@ void playTouch(bool fighting) {
     if (e.what == 4) g_touch.drop();
     g_touchFrames = 60 * 60;
   }
+  if (travel[0] >= 0 || g_touch.walking() || g_touch.waiting()) g_touchFrames = std::max(g_touchFrames, 600);
   static int frame = 0;
   static rudra::TouchView view;
   if (g_touchFrames <= 0) {
@@ -343,6 +356,9 @@ void playTouch(bool fighting) {
   if (g_touchHeld) g_touch.age((int)std::chrono::duration_cast<std::chrono::milliseconds>(TouchClock::now() - g_touchDown).count());
   dsnes_touch_view(&view);
   watchPlace(view);
+  if (travel[0] >= 0 && view.free && travel[0] == (view.scene >= rudra::Journal::kWorld)) {
+    g_touch.travel(view, dsnes_wram_mut(), travel[1], travel[2]);
+  }
   g_touchButtons = g_touch.step(view, dsnes_wram_mut(), fighting);
 }
 
@@ -410,21 +426,25 @@ std::string placeName(int k) {
   return out;
 }
 
+std::vector<rudra::Sign> g_signs;         // of the world seen last; emulation thread only
+
 // For the panel, when something is new: see nativeJournal.
 void publishJournal(int scene) {
   static int shownScene = -1;
   int& version = g_journalShown;
   static size_t doors = 0;
+  static int beasts = 0;
   const rudra::Room* room = scene < rudra::Journal::kWorld ? nullptr : g_rooms.find(scene);
   const size_t now = room ? room->doors.size() : 0;
-  if (version == g_journal.version() && shownScene == scene && doors == now) return;
+  if (version == g_journal.version() && shownScene == scene && doors == now && beasts == g_bestiary.version()) return;
+  beasts = g_bestiary.version();
   version = g_journal.version();
   shownScene = scene;
   doors = now;
   const auto here = g_journal.place();
   std::string out = std::string("w\t") + (scene < rudra::Journal::kWorld ? "0" : "1") + '\t' + placeName(here.name) + '\t' + placeName(here.part) + '\n';
-  for (const auto& [at, name] : g_journal.entrances()) {
-    out += "p\t" + std::to_string(at.first) + '\t' + std::to_string(at.second) + '\t' + placeName(name) + '\n';
+  for (const auto& s : g_signs) {
+    out += "p\t" + std::to_string(s.x) + '\t' + std::to_string(s.y) + '\t' + (s.entered ? "1" : "0") + '\t' + placeName(s.name) + '\n';
   }
   for (size_t i = 0; i < now; ++i) {
     const rudra::Door& d = room->doors[i];
@@ -439,6 +459,11 @@ void publishJournal(int scene) {
   for (const auto& [name, line] : g_journal.mantras()) out += "m\t" + line + '\n';
   for (const auto& word : g_journal.heard()) {
     if (!g_journal.mantras().count(word)) out += "h\t" + word + '\n';
+  }
+  for (const auto& [kind, b] : g_bestiary.all()) {
+    std::string name;
+    dsnes_enemy_name(kind, name);
+    out += "b\t" + std::to_string(kind) + '\t' + std::to_string(b.element) + '\t' + std::to_string(dsnes_enemy_type(kind)) + '\t' + (b.art.w ? "1" : "0") + '\t' + name + '\t' + placeName(b.place) + '\t' + placeName(b.part) + '\n';
   }
   std::lock_guard<std::mutex> lock(g_mapMutex);
   g_journalText.swap(out);
@@ -535,10 +560,34 @@ void drawFighters(std::string& battle) {
   }
 }
 
+// Those in front are known from now on; how they look, once the battle asks for orders, as above.
+void meetEnemies() {
+  const bool fighting = dsnes_rudra_fighting();
+  if (!fighting) return;
+  const int phase = rudra::battleMoment(dsnes_wram_mut(), fighting, dsnes_rudra_members()).phase;
+  const auto place = g_journal.place();
+  for (int i = 0; i < 8; ++i) {
+    int element = 0;
+    const int kind = dsnes_rudra_enemy(i, &element);
+    if (kind < 0) continue;
+    const auto known = g_bestiary.all().find(kind);
+    if (known != g_bestiary.all().end() && (known->second.art.w || !phase)) continue;
+    rudra::FighterArt art;
+    const bool drawn = phase && dsnes_fighter_art(4 + i, art);
+    std::lock_guard<std::mutex> lock(g_mapMutex);
+    g_bestiary.meet(kind, element, place.name, place.part, drawn ? &art : nullptr);
+  }
+}
+
 // After a frame of the game: notes what it shows of the world, a few times a second.
 void followGame() {
   if (g_mapPath.empty() || --g_mapWait > 0) return;
   g_mapWait = 10;
+  {
+    std::lock_guard<std::mutex> lock(g_mapMutex);
+    g_tripInfo[0] = g_touch.trip();
+    std::tie(g_tripInfo[1], g_tripInfo[2]) = g_touch.goal();
+  }
   if (g_worldLost.exchange(false)) g_worldAt[0] = g_worldAt[1] = -1;
   if (g_panelAsked.exchange(false)) {
     std::string battle;
@@ -561,6 +610,7 @@ void followGame() {
   int at[8];
   const uint8_t* grid = nullptr;
   if (!dsnes_rudra_party()) return;
+  meetEnemies();
   if (!dsnes_map_where(at, &grid)) return publishJournal(dsnes_map_number());  // a battle, a menu
   const int number = dsnes_map_number();
   g_fought = false;
@@ -584,7 +634,6 @@ void followGame() {
   inside = false;
   followRoom(number, at);
   g_journal.at(number, at[2], at[3], dsnes_place_shown());
-  publishJournal(number);
   autosave(number);
   g_worldAt[0] = at[2];
   g_worldAt[1] = at[3];
@@ -593,6 +642,13 @@ void followGame() {
   static std::vector<uint8_t> drawn;
   static int drawnNumber = -1;
   std::vector<uint8_t> shown = rudra::MapStore::shown(map);
+  static rudra::TouchView view;
+  dsnes_touch_view(&view);
+  if (view.map && view.w == at[0] && view.h == at[1]) {
+    auto signs = rudra::worldSigns(at[0], at[1], grid, view.rules, shown, map.seen, g_journal.entrances());
+    if (signs != g_signs) g_signs.swap(signs), g_journalShown = -1;
+  }
+  publishJournal(number);
   std::vector<uint32_t> picture;
   const bool draw = shown != drawn || number != drawnNumber || !g_mapInfo[0];
   if (draw) {
@@ -732,8 +788,8 @@ void saveBattery() {
   lastPath = g_batteryPath;
 }
 
-enum class StateOp { None, Save, Load, Reset, Use, Write };
-int g_useWhat[2] = {0, 0};  // thing and character
+enum class StateOp { None, Save, Load, Reset, Use, Wear, Cast, Write };
+int g_useWhat[3] = {0, 0, 0};  // thing and character; character, place and thing; mantra, who says it and for whom
 rudra::Written g_written = rudra::Written::kNotNow;
 std::mutex g_stateMutex;
 std::condition_variable g_stateCv;
@@ -836,6 +892,13 @@ bool useThing(int id, int slot) {
   return ok;
 }
 
+bool menuThing(StateOp op) {
+  const int a = g_useWhat[0], b = g_useWhat[1], c = g_useWhat[2];
+  bool ok = false;
+  outOfSight([&](const rudra::UseHost& host) { ok = op == StateOp::Wear ? rudra::wear(host, a, b, c) : rudra::cast(host, a, b, c); });
+  return ok;
+}
+
 bool writeWord(const std::string& word) {
   g_written = rudra::Written::kNotNow;
   // The translations have other letters: Aspirade, the first thing (see rudra_battle.cpp).
@@ -895,8 +958,9 @@ bool loadState(const std::string& path) {
 void serviceStateRequest() {
   std::lock_guard<std::mutex> lock(g_stateMutex);
   if (g_stateOp == StateOp::None) return;
-  if (g_stateOp == StateOp::Use || g_stateOp == StateOp::Write) {
-    g_stateOk = g_stateOp == StateOp::Use ? useThing(g_useWhat[0], g_useWhat[1]) : writeWord(g_statePath);
+  if (g_stateOp >= StateOp::Use) {
+    g_stateOk = g_stateOp == StateOp::Use ? useThing(g_useWhat[0], g_useWhat[1]) :
+                g_stateOp == StateOp::Write ? writeWord(g_statePath) : menuThing(g_stateOp);
     g_stateOp = StateOp::None;
     g_stateCv.notify_all();
     return;
@@ -1489,6 +1553,10 @@ void emuThread(std::string romPath) {
   g_journal.open(beside(".diary"));
   g_rooms.open(beside(".rooms"));
   g_reserve.open(beside(".reserve"));
+  {
+    std::lock_guard<std::mutex> lock(g_mapMutex);
+    g_bestiary.open(beside(".beasts"));
+  }
   g_journalShown = -1;
   g_textRush.forget();
   g_hands.drop();
@@ -1683,12 +1751,12 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetAutosavePrefix(JNIEnv* env, jcl
 // The party fights by itself, more than nine of each thing, states saved by themselves. Any time.
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeSetComforts(JNIEnv*, jclass, jboolean battle, jboolean items,
-                                                          jboolean saves, jboolean run, jboolean turns, jint text) {
+                                                          jboolean saves, jboolean run, jboolean rudra, jint text) {
   g_autoBattle = battle == JNI_TRUE;
   g_moreItems = items == JNI_TRUE;
   g_autosave = saves == JNI_TRUE;
   g_alwaysRun = run == JNI_TRUE;
-  g_fairTurns = turns == JNI_TRUE;
+  g_rudra = rudra == JNI_TRUE;
   g_textSpeed = text;
 }
 
@@ -1889,8 +1957,8 @@ Java_com_sebappz_dsnes_EmuNative_nativeStage(JNIEnv* env, jclass) {
 }
 
 // The world seen so far, as 32-bit numbers: version of the picture, width, height, column and
-// row of the character (-1: not known), whether inside a place, and how many places follow
-// (column and row, a byte each). Then RGBA pixels, 8x8 a block, unless `version` is that one.
+// row of the character (-1: not known), whether inside a place, how many places entered follow
+// (column and row, a byte each), and where one is walking to: TouchPlay::trip(), column and row. Then RGBA pixels, 8x8 a block, unless `version` is that one.
 // Null before the first map. With `area`, the same for the place the player is in, with no
 // places; null out in the world.
 JNIEXPORT jbyteArray JNICALL
@@ -1900,10 +1968,12 @@ Java_com_sebappz_dsnes_EmuNative_nativeMap(JNIEnv* env, jclass, jint version, jb
   std::lock_guard<std::mutex> lock(g_mapMutex);
   const std::vector<uint32_t>& picture = area ? g_areaPicture : g_mapPicture;
   if (picture.empty() || (area && !g_mapInfo[5] && g_mapInfo[0])) return nullptr;
-  int32_t head[7];
+  int32_t head[10];
   std::copy_n(area ? g_areaInfo : g_mapInfo, 6, head);
   const jsize places = area ? 0 : (jsize)g_mapPlaces.size();
   head[6] = places / 2;
+  const bool here = (area != 0) == (g_mapInfo[5] != 0);
+  for (int i = 0; i < 3; ++i) head[7 + i] = here ? g_tripInfo[i] : 0;
   const jsize pixels = version == head[0] ? 0 : (jsize)(picture.size() * sizeof(uint32_t));
   jbyteArray out = env->NewByteArray((jsize)sizeof(head) + places + pixels);
   if (!out) return nullptr;
@@ -1911,6 +1981,15 @@ Java_com_sebappz_dsnes_EmuNative_nativeMap(JNIEnv* env, jclass, jint version, jb
   env->SetByteArrayRegion(out, sizeof(head), places, reinterpret_cast<const jbyte*>(g_mapPlaces.data()));
   env->SetByteArrayRegion(out, sizeof(head) + places, pixels, reinterpret_cast<const jbyte*>(picture.data()));
   return out;
+}
+
+// Walks to a block of the map: of the place the player is in with `area`, or of the world.
+JNIEXPORT void JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeTravel(JNIEnv*, jclass, jboolean area, jint x, jint y) {
+  std::lock_guard<std::mutex> lock(g_touchMutex);
+  g_travelAsk[0] = area ? 1 : 0;
+  g_travelAsk[1] = x;
+  g_travelAsk[2] = y;
 }
 
 // The bag and the battle of a moment ago (see rudra_battle.cpp); empty with no party. Asking keeps it coming.
@@ -1925,11 +2004,12 @@ Java_com_sebappz_dsnes_EmuNative_nativeBattle(JNIEnv* env, jclass) {
 // The notebook (journal.h), as lines of fields split by tabs. First the version; the rest only
 // when it is not `version`:
 //   "w", 1 inside or 0 in the world, place, part of it   where the player is, if known
-//   "p", column, row, name                    an entrance known in the world
+//   "p", column, row, 1 if entered, name      a place in what has been seen of the world
 //   "d", column, row, 1 to the world, name    a door gone through in this scene
 //   "t", place, part of it, text              what was said, from old to new ($1F: new line)
 //   "m", name, element, power, cost, on everyone, what it does   a mantra of any of the stories
 //   "h", word                                 a mantra heard of and not written
+//   "b", kind, element, type, 1 if there is a drawing, name, place, part of it   an enemy met, and where first
 JNIEXPORT jstring JNICALL
 Java_com_sebappz_dsnes_EmuNative_nativeJournal(JNIEnv* env, jclass, jint version) {
   if (g_state.load() != 1) return env->NewStringUTF("");
@@ -1948,17 +2028,6 @@ Java_com_sebappz_dsnes_EmuNative_nativeHand(JNIEnv*, jclass, jint phase, jint ro
   std::copy(ask, ask + 4, g_handAsk);
 }
 
-// Figure of a class (faces.h): RGBA, 128 wide. Null if it has none.
-JNIEXPORT jbyteArray JNICALL
-Java_com_sebappz_dsnes_EmuNative_nativeFace(JNIEnv* env, jclass, jint who) {
-  if (g_state.load() != 1 || g_mapPath.empty()) return nullptr;
-  const std::vector<uint8_t> face = rudra::face(dsnes_rom_mut(), dsnes_rom_size(), who);
-  if (face.empty()) return nullptr;
-  jbyteArray out = env->NewByteArray((jsize)face.size());
-  if (out) env->SetByteArrayRegion(out, 0, (jsize)face.size(), reinterpret_cast<const jbyte*>(face.data()));
-  return out;
-}
-
 // Uses a thing of the bag on a character (use_item.h). It takes about a second: not from the
 // main thread. False when it cannot be used now.
 JNIEXPORT jboolean JNICALL
@@ -1968,6 +2037,18 @@ Java_com_sebappz_dsnes_EmuNative_nativeUseItem(JNIEnv*, jclass, jint id, jint sl
   g_useWhat[0] = id;
   g_useWhat[1] = slot;
   return requestState(StateOp::Use, std::string()) ? JNI_TRUE : JNI_FALSE;
+}
+
+// Wears a thing (0 to take off) or casts a mantra, from the menu (menu_hands.h). About a second: not from the main thread.
+JNIEXPORT jboolean JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeMenu(JNIEnv*, jclass, jboolean wear, jint a, jint b, jint c) {
+  static std::mutex one;
+  std::lock_guard<std::mutex> lock(one);
+  {
+    std::lock_guard<std::mutex> state(g_stateMutex);
+    g_useWhat[0] = a, g_useWhat[1] = b, g_useWhat[2] = c;
+  }
+  return requestState(wear ? StateOp::Wear : StateOp::Cast, std::string()) ? JNI_TRUE : JNI_FALSE;
 }
 
 // Writes a mantra (write_mantra.h, with what the answer means). About a second too: not from the main thread.
@@ -1988,20 +2069,20 @@ Java_com_sebappz_dsnes_EmuNative_nativeWriteMantra(JNIEnv* env, jclass, jstring 
   return (jint)(g_written == rudra::Written::kDone ? rudra::Written::kNotNow : g_written);
 }
 
-// A drawing of someone in the battle, by its number (fighter_art.h): width and height, 2 bytes each, and RGBA. Null if none.
+// A drawing of someone in the battle, by its number, or of an enemy met, by -1 less its kind (fighter_art.h): width and height, 2 bytes each, and RGBA. Null if none.
 JNIEXPORT jbyteArray JNICALL
 Java_com_sebappz_dsnes_EmuNative_nativeFighterArt(JNIEnv* env, jclass, jint number) {
   std::lock_guard<std::mutex> lock(g_mapMutex);
-  for (const Drawn& d : g_drawn) {
-    if (!number || d.number != number) continue;
-    const uint8_t head[4] = {(uint8_t)d.art.w, (uint8_t)(d.art.w >> 8), (uint8_t)d.art.h, (uint8_t)(d.art.h >> 8)};
-    jbyteArray out = env->NewByteArray((jsize)(4 + d.art.rgba.size()));
-    if (!out) return nullptr;
-    env->SetByteArrayRegion(out, 0, 4, reinterpret_cast<const jbyte*>(head));
-    env->SetByteArrayRegion(out, 4, (jsize)d.art.rgba.size(), reinterpret_cast<const jbyte*>(d.art.rgba.data()));
-    return out;
-  }
-  return nullptr;
+  const rudra::FighterArt* art = nullptr;
+  if (const auto met = g_bestiary.all().find(-1 - number); met != g_bestiary.all().end()) art = &met->second.art;
+  for (const Drawn& d : g_drawn) if (number && d.number == number) art = &d.art;
+  if (!art || !art->w) return nullptr;
+  const uint8_t head[4] = {(uint8_t)art->w, (uint8_t)(art->w >> 8), (uint8_t)art->h, (uint8_t)(art->h >> 8)};
+  jbyteArray out = env->NewByteArray((jsize)(4 + art->rgba.size()));
+  if (!out) return nullptr;
+  env->SetByteArrayRegion(out, 0, 4, reinterpret_cast<const jbyte*>(head));
+  env->SetByteArrayRegion(out, 4, (jsize)art->rgba.size(), reinterpret_cast<const jbyte*>(art->rgba.data()));
+  return out;
 }
 
 }  // extern "C"

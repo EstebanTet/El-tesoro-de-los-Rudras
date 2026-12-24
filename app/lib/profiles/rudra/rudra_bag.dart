@@ -24,13 +24,30 @@ class RudraItem {
 }
 
 class RudraWorn {
-  const RudraWorn(this.slot, this.place, this.name, this.about);
+  const RudraWorn(this.slot, this.place, this.name, this.about, [this.id = 0]);
 
   /// Character, and which of [places] it is.
   final int slot, place;
   final String name, about;
 
+  /// As in [RudraItem].
+  final int id;
+
   static const places = ['rudra_weapon', 'rudra_shield', 'rudra_armour', 'rudra_helmet', 'rudra_other'];
+}
+
+/// A thing of the bag that a character can wear.
+class RudraGear {
+  const RudraGear(this.slot, this.place, this.id, this.hands, this.after);
+
+  /// Thing 0 is none: how one would be without what is worn there.
+  final int slot, place, id;
+
+  /// It cannot be worn with what is in the other hand.
+  final bool hands;
+
+  /// The numbers of the game's menu with it, in the order of `RudraGearView.sums`.
+  final List<int> after;
 }
 
 class RudraPerson {
@@ -45,10 +62,14 @@ class RudraPerson {
 
 /// What the game's menu tells, from the emulator (rudra_battle.cpp).
 class RudraBag {
-  const RudraBag({this.items = const [], this.worn = const [], this.mantras = const [], this.people = const {}, this.days, this.readable = true, this.order = const {}, this.auto = false, this.numbers = true, this.life = true, this.weakness = true});
+  const RudraBag({this.items = const [], this.worn = const [], this.gear = const [], this.sums = const {}, this.mantras = const [], this.people = const {}, this.days, this.readable = true, this.order = const {}, this.auto = false, this.numbers = true, this.life = true, this.weakness = true});
 
   final List<RudraItem> items;
   final List<RudraWorn> worn;
+  final List<RudraGear> gear;
+
+  /// The same numbers now, by character.
+  final Map<int, List<int>> sums;
   final List<RudraMantra> mantras;
 
   /// By the character's place, from 0.
@@ -81,6 +102,8 @@ class RudraBag {
   static RudraBag parse(String? text) {
     final items = <RudraItem>[];
     final worn = <RudraWorn>[];
+    final gear = <RudraGear>[];
+    final sums = <int, List<int>>{};
     final people = <int, RudraPerson>{};
     final extra = <int, int>{};
     final order = <int, int>{};
@@ -99,11 +122,13 @@ class RudraBag {
       if (f[0] == 'd' && f.length == 2) days = int.tryParse(f[1]);
       if (f[0] == 'c' && f.length == 5) people[n(1)] = RudraPerson(f[2], f[3], n(4));
       if (f[0] == 'o' && f.length >= 5) items.add(RudraItem(n(1), n(2), f[3], f[4], 0, f.length > 5 ? n(5) : 0));
-      if (f[0] == 'q' && f.length == 5 && n(2) < RudraWorn.places.length) worn.add(RudraWorn(n(1), n(2), f[3], f[4]));
+      if (f[0] == 's' && f.length == 9) sums[n(1)] = [for (var i = 2; i < 9; i++) n(i)];
+      if (f[0] == 'g' && f.length == 12) gear.add(RudraGear(n(1), n(2), n(3), f[4] == '1', [for (var i = 5; i < 12; i++) n(i)]));
+      if (f[0] == 'q' && f.length >= 5 && n(2) < RudraWorn.places.length) worn.add(RudraWorn(n(1), n(2), f[3], f[4], f.length > 5 ? n(5) : 0));
     }
     return RudraBag(
         items: [for (final i in items) RudraItem(i.id, i.count, i.name, i.about, extra[i.id] ?? 0, i.tone)],
-        order: order, auto: auto, numbers: numbers, life: life, weakness: weakness, worn: worn, mantras: RudraMantra.parse(text), people: people, days: days, readable: readable);
+        order: order, auto: auto, numbers: numbers, life: life, weakness: weakness, worn: worn, gear: gear, sums: sums, mantras: RudraMantra.parse(text), people: people, days: days, readable: readable);
   }
 }
 

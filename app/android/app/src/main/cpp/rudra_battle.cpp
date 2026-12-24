@@ -29,6 +29,8 @@
 #include "battle_hands.h"
 #include "faces.h"
 #include "fighter_art.h"
+#include "gear.h"
+#include "menu_hands.h"
 #include "rudra_text.h"
 
 #include <sfc/sfc.hpp>
@@ -218,6 +220,24 @@ extern "C" bool dsnes_rudra_fighting() {
   return false;
 }
 
+// The enemy standing in a place of the battle, 0 to 7: its kind, or -1, and its element.
+extern "C" int dsnes_rudra_enemy(int i, int* element) {
+  const uint8* e = cpu.wram + 0xe00 + i * 0x80;
+  const int hp = e[8] | e[9] << 8, most = e[10] | e[11] << 8;
+  *element = e[0x40];
+  return (e[0] & 0x80) && hp && hp <= most ? kindOf(e) : -1;
+}
+
+// What it is: a mark each for beasts, plants... that some weapons look for. The low byte is the third of its record.
+extern "C" int dsnes_enemy_type(int kind) {
+  const int at = 0xe30000 + kind * 50;
+  return rom(at) << 16 | rom(at + 1) << 8 | rom(at + 2);
+}
+
+extern "C" void dsnes_enemy_name(int kind, std::string& out) {
+  out = name(lettersOfNames(), [kind](int n) { return rom(0xc30808 + kind * 8 + n); }, 8);
+}
+
 // The drawing of the enemy in a place, now (fighter_art.h). False when it has none.
 extern "C" bool dsnes_fighter_art(int who, rudra::FighterArt& art) {
   // The four of the party, and then the enemies.
@@ -233,10 +253,12 @@ extern "C" bool dsnes_fighter_art(int who, rudra::FighterArt& art) {
 // Lines of fields split by tabs; nothing without a party.
 //   "x"                                       this version's names cannot be read
 //   "o", number, how many, name, description, tone    a thing carried
-//   "q", character, place, name, description  a thing worn (place 0 to 4, as above)
+//   "q", character, place, name, description, number  a thing worn (place 0 to 4, as above)
 //   "d", days                                 those the menu says have passed
 //   "c", character, name, class               one of the party
-//   "m", number, name, element, power, cost, on everyone (0 or 1), what it does, tone   a mantra written
+//   "m", number, name, element, power, cost, on everyone (0 or 1), what it does, tone, out of battles too (0 or 1)   a mantra written
+//   "s", character, attack, strength, agility, speed, spirit, defence, magic defence   with what is worn
+//   "g", character, place, number, 1 if not with the other hand's, and those seven   a thing carried that can be worn, or 0: without what is there
 //   "b", place, number                        a thing where the battle lists it, from 0
 //   "e", name, level, hit points, the most, element, place          an enemy: only in battle
 //   "k", phase, character, row, page          the battle asks for something (battle_hands.h)
@@ -276,7 +298,31 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
       out += 'q';
       field(i);
       field(place);
-      out += '\t' + thing(things, id) + '\t' + about(things, id) + '\n';
+      out += '\t' + thing(things, id) + '\t' + about(things, id);
+      field(id);
+      out += '\n';
+    }
+    auto sums = [&](const uint8* worn) {
+      const rudra::GearSums n = rudra::gearSums(rom, c, worn);
+      for (int v : {n.attack, n.strength, n.agility, n.speed, n.spirit, n.defence, n.magic}) field(v);
+      out += '\n';
+    };
+    out += 's';
+    field(i);
+    sums(c + 0x16);
+    auto with = [&](int place, int id) {
+      uint8 worn[5];
+      std::copy(c + 0x16, c + 0x1b, worn);
+      worn[place] = id;
+      out += 'g';
+      for (int v : {i, place, id, (int)(worn[1] && rudra::gearOf(rom, worn[0]).both)}) field(v);
+      sums(worn);
+    };
+    for (int place = 0; place < 5; ++place) if (c[0x16 + place]) with(place, 0);
+    for (int id = 1; id < rudra::kFirstUsed; ++id) {
+      const int count = w[0x800 + id];
+      const rudra::Gear g = rudra::gearOf(rom, id);
+      if (count && count <= 99 && rudra::wears(c, g)) with(g.place, id);
     }
   }
   for (int i = 0; i < kMantras; ++i) {
@@ -295,6 +341,7 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
     out += '\t';
     if (things == Letters::kLatin && does) out += sentence(0xc072f4, does);
     field(toneOfMantra(m[6], does));
+    field(rudra::castable(m));
     out += '\n';
   }
   for (int i = 0; i < kEnemies; ++i) {
