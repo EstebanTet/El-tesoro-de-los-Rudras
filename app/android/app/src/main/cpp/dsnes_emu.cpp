@@ -356,8 +356,13 @@ void playTouch(bool fighting) {
   if (g_touchHeld) g_touch.age((int)std::chrono::duration_cast<std::chrono::milliseconds>(TouchClock::now() - g_touchDown).count());
   dsnes_touch_view(&view);
   watchPlace(view);
-  if (travel[0] >= 0 && view.free && travel[0] == (view.scene >= rudra::Journal::kWorld)) {
-    g_touch.travel(view, dsnes_wram_mut(), travel[1], travel[2]);
+  // Asked from the bottom screen: it waits a little if the game is busy at that moment.
+  static int trip[3] = {-1, 0, 0}, tripWait = 0;
+  if (travel[0] >= 0) std::copy(travel, travel + 3, trip), tripWait = 90;
+  if (!events.empty() && travel[0] < 0) tripWait = 0;
+  if (tripWait > 0 && (--tripWait, view.free) && trip[0] == (view.scene >= rudra::Journal::kWorld)) {
+    g_touch.travel(view, dsnes_wram_mut(), trip[1], trip[2]);
+    tripWait = 0;
   }
   g_touchButtons = g_touch.step(view, dsnes_wram_mut(), fighting);
 }

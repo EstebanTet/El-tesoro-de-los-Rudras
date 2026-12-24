@@ -105,7 +105,7 @@ class _RudraGearViewState extends State<RudraGearView> {
       ];
     }
 
-    final head = [
+    final head = <Widget>[
       Row(children: [
         IconButton(
             onPressed: () => widget.onSlot(null), icon: const Icon(Icons.arrow_back_rounded), tooltip: 'rudra_party'.tr),
@@ -118,13 +118,16 @@ class _RudraGearViewState extends State<RudraGearView> {
             ),
           ),
         const SizedBox(width: 4),
-        Expanded(child: Text(person?.name ?? '', overflow: TextOverflow.ellipsis, style: t.titleMedium?.copyWith(color: Snes.yellow))),
-      ]),
-      const SizedBox(height: 8),
-      Wrap(spacing: 14, runSpacing: 2, children: [
-        for (final (i, name) in RudraGearView.sums.indexed)
-          if (now.length > i)
-            Text('${'rudra_$name'.tr} ${now[i]}', style: t.bodyMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(person?.name ?? '', overflow: TextOverflow.ellipsis, style: t.titleMedium?.copyWith(color: Snes.yellow)),
+            Wrap(spacing: 14, runSpacing: 2, children: [
+              for (final (i, name) in RudraGearView.sums.indexed)
+                if (now.length > i)
+                  Text('${'rudra_$name'.tr} ${now[i]}', style: t.bodyMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+            ]),
+          ]),
+        ),
       ]),
     ];
     final gearHalf = ListView(children: [
@@ -165,7 +168,7 @@ class _RudraGearViewState extends State<RudraGearView> {
       const SizedBox(height: 8),
       Expanded(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          half('rudra_gear_open'.tr, gearHalf),
+          half('rudra_equipment'.tr, gearHalf),
           const SizedBox(width: 14),
           half('${'rudra_mantras'.tr} · ${widget.values['mp.$slot'] ?? '?'} ${'rudra_mp'.tr}',
               RudraSpells(bag: bag, slot: slot, values: widget.values, onCast: widget.onCast)),

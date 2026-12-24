@@ -365,6 +365,13 @@ class _Book extends StatelessWidget {
   Widget build(BuildContext context) => Column(children: [
         SegmentedButton<bool>(
           showSelectedIcon: false,
+          style: SegmentedButton.styleFrom(
+            backgroundColor: Snes.surface,
+            selectedBackgroundColor: Snes.surfaceHigh,
+            selectedForegroundColor: Snes.yellow,
+            side: BorderSide(color: Snes.edge),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Snes.radius)),
+          ),
           segments: [
             ButtonSegment(value: false, label: Text('rudra_mantras'.tr)),
             ButtonSegment(value: true, label: Text('rudra_beasts'.tr)),

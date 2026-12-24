@@ -86,8 +86,8 @@ object EmuNative {
             }
             "journal" -> result.success(nativeJournal(call.argument<Int>("version") ?: 0))
             "travel" -> {
+                EmulatorActivity.running?.showGame()  // first: changing screens drops what the finger was doing
                 nativeTravel(call.argument<Boolean>("area") ?: false, call.argument<Int>("x") ?: 0, call.argument<Int>("y") ?: 0)
-                EmulatorActivity.running?.showGame()
                 result.success(null)
             }
             "wear", "cast" -> {
