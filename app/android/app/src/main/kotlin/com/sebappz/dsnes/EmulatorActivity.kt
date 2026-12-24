@@ -160,6 +160,11 @@ class EmulatorActivity : Activity() {
         private const val REQUEST_EXPORT_ALL = 4303
         private const val REQUEST_AUTO_FOLDER = 4304
         private const val REQUEST_INSTALLS = 4305
+        private const val REQUEST_CLOUD_NEW = 4306
+        private const val REQUEST_CLOUD_OPEN = 4307
+
+        /** Away for less than this, the cloud is not looked at again. */
+        private const val AWAY_MS = 30_000L
         private const val CHEAT_PREFS = "cheats"
         private const val CHEATS_ON = "rudra"
         @JvmStatic private external fun nativeSetFastForwardVolume(percent: Int)
@@ -373,6 +378,7 @@ class EmulatorActivity : Activity() {
             }
             add(Tutorial.Page(text("emu_tutorial_menu", "Press the {icon} button to open the game's menu, or hold it for the pause menu."), Tutorial.Icon.MENU, Gravity.BOTTOM or Gravity.START))
             add(Tutorial.Page(text("emu_tutorial_touch", "Tap the place on the screen where you want your character to go, or choose what you want them to do. You can also use a gamepad.")))
+            add(Tutorial.Page(text("emu_tutorial_cloud", "You can save your game in a cloud, such as Google Drive or OneDrive, and go on with it on another device: Options → Saved games → Game in the cloud.")))
             if (GamePicture.gamepadConnected()) {
                 add(Tutorial.Page(text("emu_tutorial_pad", "With a gamepad: L2 opens the pause menu, holding R2 speeds the game up and holding L3 (the left stick) rewinds it.")))
             }
@@ -748,6 +754,7 @@ class EmulatorActivity : Activity() {
                 MenuListPage.Item(text("emu_backup_export", "Export everything (.rudras)")),
                 MenuListPage.Item(text("emu_savefile_export", "Export for other emulators (.srm)")),
                 MenuListPage.Item("${text("emu_backup_auto", "Automatic copy")}: ${DsnesBackup.autoLabel(this) ?: text("emu_backup_off", "no")}"),
+                MenuListPage.Item("${text("emu_cloud_title", "Game in the cloud")}: ${if (Cloud.isOn(this)) cloudName() else text("emu_backup_off", "no")}"),
             )
         },
     ) { i ->
@@ -761,6 +768,7 @@ class EmulatorActivity : Activity() {
                 if (!save.exists() || SaveFile.problem(save.readBytes()) != null) say("emu_savefile_none", "There is no save yet: save first inside the game.")
                 else askExport(save.name, REQUEST_EXPORT_SAVE)
             }
+            4 -> openCloud()
             else -> if (DsnesBackup.autoLabel(this) != null) DsnesBackup.autoOff(this) else askFile(
                 Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
                     Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
@@ -805,6 +813,15 @@ class EmulatorActivity : Activity() {
                 REQUEST_AUTO_FOLDER -> {
                     DsnesBackup.autoOn(applicationContext, uri)
                     listPage().update()
+                }
+                REQUEST_CLOUD_NEW, REQUEST_CLOUD_OPEN -> {
+                    inform(text("emu_cloud_looking", "Looking at the cloud…"))
+                    Cloud.use(this, uri) { answer ->
+                        if (isDestroyed) return@use
+                        listPage().close()  // the one to turn it on, or the one that was there
+                        openCloud((answer as? Cloud.Answer.Failed)?.let { cloudProblem(it.why) })
+                        if (answer !is Cloud.Answer.Failed) showCloud(answer, asked = true)
+                    }
                 }
                 REQUEST_IMPORT_SAVE -> {
                     val bytes = (contentResolver.openInputStream(uri) ?: throw java.io.IOException()).use(SaveFile::read)
@@ -858,6 +875,237 @@ class EmulatorActivity : Activity() {
                 }
             }
         }
+    }
+
+    // ---- the game in the cloud ----
+
+    /** The first page covers the notices of the game. */
+    private fun inform(message: String) = if (start == null) tell(message) else Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+
+    private fun cloudName() = Cloud.service(this) ?: text("emu_cloud_here", "only on this device")
+
+    /** [problem]: why the chosen file will not do. */
+    private fun openCloud(problem: String? = null) {
+        val title = text("emu_cloud_title", "Game in the cloud")
+        val before = text("emu_cloud_before", "Earlier games")
+        if (!Cloud.isOn(this)) {
+            return listPage().open(
+                title,
+                problem ?: text("emu_cloud_hint", "To go on where you left off on another device. Android lets you choose where: Google Drive, OneDrive or any other you have installed."),
+                {
+                    listOfNotNull(
+                        text("emu_cloud_new", "Create my game in the cloud"),
+                        text("emu_cloud_open", "Use the one I created on another device"),
+                        before.takeIf { Cloud.hasPrevious(this) },
+                    ).map { MenuListPage.Item(it) }
+                },
+            ) { if (it == 2) openPrevious() else withThisMoment { chooseCloud(new = it == 0) } }
+        }
+        listPage().open(
+            title,
+            ::cloudNews,
+            {
+                listOf(
+                    MenuListPage.Item(text("emu_cloud_sync", "Synchronize now")),
+                    MenuListPage.Item(text("emu_cloud_auto", "When opening and leaving the game"), Cloud.auto(this)),
+                    MenuListPage.Item(before),
+                    MenuListPage.Item(text("emu_cloud_stop", "Stop using the cloud")),
+                )
+            },
+        ) { i ->
+            when (i) {
+                0 -> if (!Cloud.busy) withThisMoment {
+                    Cloud.sync(this) { if (!isDestroyed) showCloud(it, asked = true) }
+                    listPage().update()
+                }
+                1 -> Cloud.setAuto(this, !Cloud.auto(this))
+                2 -> openPrevious()
+                else -> {
+                    Cloud.stop(this)
+                    listPage().close()
+                    openCloud()
+                }
+            }
+        }
+    }
+
+    /** What is being played goes too, not only what was saved before. */
+    private fun withThisMoment(then: () -> Unit) = if (start != null) then() else keepPlace { ok ->
+        if (ok) then() else inform(text("emu_state_save_failed", "Could not save the state"))
+    }
+
+    private fun chooseCloud(new: Boolean) {
+        val intent = if (new) Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE, "Rudras-nube.rudras").setType("application/octet-stream")
+        else Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+        intent.addCategory(Intent.CATEGORY_OPENABLE).addFlags(
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+        )
+        askFile(intent, if (new) REQUEST_CLOUD_NEW else REQUEST_CLOUD_OPEN)
+    }
+
+    private fun cloudNews(): String {
+        val now = Cloud.last(this)?.let { (device, time) -> "${text("emu_cloud_last", "Last one")}: $device, ${day(time)}" }
+        val how = when {
+            Cloud.busy -> text("emu_cloud_looking", "Looking at the cloud…")
+            Cloud.failed != null -> cloudProblem(Cloud.failed!!)
+            else -> null
+        }
+        return listOfNotNull(cloudName().replaceFirstChar { it.uppercase() }, now, how).joinToString("\n")
+    }
+
+    private fun cloudProblem(why: Cloud.Why) = when (why) {
+        Cloud.Why.NO_ANSWER -> text("emu_cloud_no_answer", "The cloud does not answer. Is there internet?")
+        Cloud.Why.NO_PERMISSION -> text("emu_cloud_no_permission", "There is no permission to use that file. Choose it again, or try another service.")
+        Cloud.Why.NOT_OURS -> text("emu_cloud_not_ours", "That file is not a game of this port.")
+        Cloud.Why.NEWER -> text("emu_cloud_newer", "That game is from a newer version. Update the app on this device.")
+    }
+
+    private fun day(time: Long): String =
+        java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(time))
+
+    private fun card(copy: CloudCopy, title: String = copy.device) = copy.moment.party.let { party ->
+        GameCard.What(
+            title, day(copy.time), party.map { it.look },
+            party.firstOrNull()?.let { "${it.name}, ${text("emu_cloud_level", "level")} ${it.level}".removePrefix(", ") }.orEmpty(),
+            copy.moment.place,
+        )
+    }
+
+    /** The copy the player has said no to for now: it is not offered again by itself. */
+    private var declined: String? = null
+
+    /** Tells or asks what the cloud has answered. [asked]: by the player, who waits for something. */
+    private fun showCloud(answer: Cloud.Answer, asked: Boolean) {
+        listPage().update()
+        when (answer) {
+            is Cloud.Answer.Fine -> if (asked) inform(if (answer.sent) text("emu_cloud_sent", "Game saved in the cloud") else text("emu_cloud_same", "It is up to date"))
+            is Cloud.Answer.Failed -> if (asked) inform(cloudProblem(answer.why))
+            is Cloud.Answer.Offer -> if (asked || declined != answer.there.lineage[0]) offerCloud(answer.there)
+            is Cloud.Answer.Ask -> if (asked || declined != answer.there.lineage[0]) askCloud(answer.here, answer.there)
+        }
+    }
+
+    private fun cloudPage(): MenuListPage {
+        if (start == null && !stopped) {
+            stopGame()
+            updateFast()
+        }
+        return listPage()
+    }
+
+    private fun offerCloud(there: CloudCopy) {
+        val page = cloudPage()
+        declined = there.lineage[0]
+        page.open(
+            text("emu_cloud_offer", "Go on where you left off"),
+            { text("emu_cloud_offer_hint", "There is a more recent game in the cloud.") },
+            { listOf(MenuListPage.Item(text("emu_cloud_take", "Go on with this one")), MenuListPage.Item(text("emu_cloud_not_now", "Not now"))) },
+            about = card(there),
+        ) { if (it == 0) takeGame(there, fromCloud = true) else page.close() }
+    }
+
+    private fun askCloud(here: CloudCopy, there: CloudCopy) {
+        val page = cloudPage()
+        declined = there.lineage[0]
+        page.open(
+            text("emu_cloud_both", "You have played on both"),
+            { text("emu_cloud_both_hint", "Which one do you go on with? The other is not deleted: it stays in \"Earlier games\" on this device.") },
+            {
+                listOf(
+                    MenuListPage.Item("", card = card(here, text("emu_cloud_this", "This device"))),
+                    MenuListPage.Item("", card = card(there)),
+                )
+            },
+        ) {
+            if (it == 1) {
+                takeGame(there, fromCloud = true)
+            } else if (!Cloud.busy) {
+                page.close()
+                inform(text("emu_cloud_looking", "Looking at the cloud…"))
+                Cloud.keepMine(this, there) { answer -> if (!isDestroyed) showCloud(answer, asked = true) }
+            }
+        }
+    }
+
+    private fun openPrevious() = Cloud.previous(this) { all ->
+        if (isDestroyed) return@previous
+        val title = text("emu_cloud_before", "Earlier games")
+        listPage().open(
+            title,
+            if (all.isEmpty()) text("emu_cloud_before_none", "There are none yet.")
+            else text("emu_cloud_before_hint", "The last ones that were replaced on this device. Touch one to go back to it."),
+            { all.map { MenuListPage.Item("", card = card(it)) } },
+        ) { i ->
+            listPage().open(
+                text("emu_cloud_back", "Go back to this one?"),
+                { text("emu_cloud_back_hint", "The one you have now stays in \"Earlier games\". The app starts again.") },
+                { listOf(MenuListPage.Item(text("emu_savefile_no", "No, leave it as it is")), MenuListPage.Item(text("emu_cloud_back_yes", "Yes, go back to it"))) },
+                about = card(all[i]),
+            ) { if (it == 0) listPage().close() else takeGame(all[i], fromCloud = false) }
+        }
+    }
+
+    private fun takeGame(copy: CloudCopy, fromCloud: Boolean) {
+        if (stateBusy) return
+        leaving = true  // what is on screen now must not become the last thing saved
+        val app = applicationContext
+        val problem = text("emu_savefile_failed", "Could not open or write the file.")
+        closeRunning { Cloud.take(app, copy, fromCloud) { Toast.makeText(app, problem, Toast.LENGTH_LONG).show() } }
+    }
+
+    // While the first page looks at the cloud, playing waits for it, unless the player says no.
+    private var lookingAtCloud = false
+    private var afterLooking: (() -> Unit)? = null
+
+    private fun lookAtCloud() {
+        if (!Cloud.isOn(this) || !Cloud.auto(this)) return
+        lookingAtCloud = true
+        Cloud.sync(this) { answer ->
+            lookingAtCloud = false
+            if (isDestroyed || isFinishing) return@sync
+            val then = afterLooking
+            afterLooking = null
+            if (then != null) {
+                start?.page?.closeAll()
+                if (answer is Cloud.Answer.Fine || answer is Cloud.Answer.Failed) return@sync then()
+            }
+            showCloud(answer, asked = false)
+        }
+    }
+
+    private fun onceLooked(then: () -> Unit) {
+        val page = start?.page
+        if (!lookingAtCloud || page == null) return then()
+        afterLooking = then
+        page.onLeave = { afterLooking = null }
+        page.open(
+            text("emu_cloud_title", "Game in the cloud"),
+            text("emu_cloud_wait", "Looking for a more recent game in the cloud…"),
+            { listOf(MenuListPage.Item(text("emu_cloud_no_wait", "Play without waiting"))) },
+        ) {
+            afterLooking = null
+            page.closeAll()
+            then()
+        }
+    }
+
+    /** For the cards: who is in the party, and where. */
+    private val momentTick = object : Runnable {
+        override fun run() {
+            if (start == null && !stopped) moment()?.let { Cloud.playing(this@EmulatorActivity, language?.code.orEmpty(), it) }
+            main.postDelayed(this, 2000)
+        }
+    }
+
+    private fun moment(): Moment? {
+        val people = EmuNative.nativeBattle().lineSequence().map { it.split('\t') }.filter { it.size == 5 && it[0] == "c" }
+        val party = people.mapNotNull { (_, slot, name, _, look) ->
+            val level = EmuNative.nativeReadWram(0xC05 + 0x80 * (slot.toIntOrNull() ?: return@mapNotNull null), 1)?.firstOrNull() ?: return@mapNotNull null
+            Fellow(name, look.toIntOrNull() ?: -1, level.toInt())
+        }.toList()
+        if (party.isEmpty()) return null
+        val where = EmuNative.nativeJournal(-1).lineSequence().map { it.split('\t') }.firstOrNull { it[0] == "w" && it.size == 4 }
+        return Moment(party, where?.drop(2)?.filter { it.isNotEmpty() }?.joinToString(" · ").orEmpty())
     }
 
     /** Those of earlier versions could have a password. */
@@ -1070,14 +1318,17 @@ class EmulatorActivity : Activity() {
         if (isRudra) {
             CoverArt.forgetOld(this)
             start = StartMenu(this, buildList {
-                if (canGoOn(rom = romFile)) add(text("emu_start_continue", "Continue") to ::goOnFromLast)
-                add(text("emu_start_play", "Play") to ::leaveTitle)
+                if (canGoOn(rom = romFile)) add(text("emu_start_continue", "Continue") to { onceLooked(::goOnFromLast) })
+                if (canLoad()) add(text("emu_start_load", "Load") to { onceLooked(::openLoad) })
+                add(text("emu_start_new", "New game") to { onceLooked(::leaveTitle) })
                 add(text("emu_menu_options", "Options") to ::openOptions)
             }, if (languages > 1) languageChoice() else emptyList(), text("emu_start_heading", "El Tesoro de los Rudras"),
                 portrait, CoverArt.drawn(this)).also {
                 root.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             }
             main.post(stageTick)
+            main.post(momentTick)
+            lookAtCloud()
             lookForUpdates()
         } else {
             picture.begin()
@@ -1217,9 +1468,24 @@ class EmulatorActivity : Activity() {
         return !now.exists() || now.readBytes().contentEquals(then.readBytes())
     }
 
-    private fun goOnFromLast() {
+    private fun goOnFromLast() = goOnFrom(EXIT_SLOT)
+
+    private fun goOnFrom(slot: Int) {
         leaveTitle()
-        saveOrLoad(false, EXIT_SLOT)
+        saveOrLoad(false, slot)
+    }
+
+    private fun savedSlots() = (0..EXIT_SLOT).filter { stateFile(it).exists() }
+    private fun hasOwnSave() = saveFile().let { it.exists() && SaveFile.problem(it.readBytes()) == null }
+    private fun canLoad() = hasOwnSave() || savedSlots().isNotEmpty()
+
+    /** From the first page: any state, or the game's own saves, which it offers on its title. */
+    private fun openLoad() {
+        val slots = savedSlots()
+        val rows = slots.map(::slotRow) + listOfNotNull(MenuListPage.Item(text("emu_load_own", "Those saved inside the game")).takeIf { hasOwnSave() })
+        listPage().open(text("emu_start_load", "Load"), text("emu_load_which", "Choose the game to go on with."), { rows }) { i ->
+            if (i < slots.size) goOnFrom(slots[i]) else leaveTitle()
+        }
     }
 
     /** Gamepad input on the title screen. */
@@ -1307,7 +1573,14 @@ class EmulatorActivity : Activity() {
     override fun onStart() {
         super.onStart()
         if (floating && !stopped) nativePause(false)
+        // Meanwhile it may have been played on another device.
+        val away = android.os.SystemClock.elapsedRealtime() - awaySince
+        if (awaySince > 0 && away > AWAY_MS && start == null && Cloud.isOn(this) && Cloud.auto(this)) {
+            Cloud.sync(this) { if (!isDestroyed && !isFinishing && !floating && !menu.isOpen && !quick.isOpen) showCloud(it, asked = false) }
+        }
+        awaySince = 0
     }
+    private var awaySince = 0L
 
     private fun openGuide() {
         goOn()
@@ -1327,6 +1600,10 @@ class EmulatorActivity : Activity() {
         nativePause(true)
         // At once: closing the small window ends the game right after this.
         if (!leaving && start == null && !stateBusy) nativeSaveState(stateFile(EXIT_SLOT).absolutePath)
+        if (!isFinishing) {
+            awaySince = android.os.SystemClock.elapsedRealtime()
+            if (start == null) Cloud.leave(this)
+        }
         super.onStop()
     }
 
@@ -1334,6 +1611,7 @@ class EmulatorActivity : Activity() {
         main.removeCallbacks(statsTick)
         main.removeCallbacks(placeTick)
         main.removeCallbacks(stageTick)
+        main.removeCallbacks(momentTick)
         main.removeCallbacks(showTutorial)
         Updates.onChange = null
         RaNative.eventListener = null
@@ -1342,6 +1620,7 @@ class EmulatorActivity : Activity() {
         nativeStop()  // unloads the game, which writes the battery save
         nativeSetSurface(null)
         DsnesBackup.autoBackup(this)
+        if (isFinishing && afterClose == null) sendToCloud()
         // Leaving the game closes the panel, also an overlay one (service
         // mode); a recreated activity keeps it.
         if (isFinishing) {
@@ -1351,6 +1630,17 @@ class EmulatorActivity : Activity() {
         super.onDestroy()
         if (running === this) running = null
         afterClose?.also { afterClose = null }?.invoke()
+    }
+
+    /** The game has closed: what happens is said over whatever is there. */
+    private fun sendToCloud() {
+        val app = applicationContext
+        val sent = text("emu_cloud_sent", "Game saved in the cloud")
+        val other = text("emu_cloud_other", "Not sent: there is another game in the cloud. You can choose when you open this one again.")
+        Cloud.leave(app) {
+            val message = if (it is Cloud.Answer.Fine && it.sent) sent else if (it is Cloud.Answer.Offer || it is Cloud.Answer.Ask) other else return@leave
+            Toast.makeText(app, message, Toast.LENGTH_LONG).show()
+        }
     }
 
     // ---- back gesture ----
@@ -1448,18 +1738,14 @@ class EmulatorActivity : Activity() {
         else -> text("emu_menu_last", "On leaving")
     }
 
+    private fun slotRow(slot: Int): MenuListPage.Item {
+        val file = stateFile(slot)
+        return MenuListPage.Item("${slotName(slot)}\n${if (file.exists()) day(file.lastModified()) else text("emu_menu_empty", "Empty")}", picture = StatePicture.of(file))
+    }
+
     private fun openSlots(save: Boolean) {
-        val slots = if (save) (0 until SLOTS).toList() else (0..EXIT_SLOT).filter { stateFile(it).exists() }
-        val rows = slots.map { slot ->
-            val file = stateFile(slot)
-            val about = if (file.exists()) {
-                java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
-                    .format(java.util.Date(file.lastModified()))
-            } else {
-                text("emu_menu_empty", "Empty")
-            }
-            MenuListPage.Item("${slotName(slot)}\n$about", picture = StatePicture.of(file))
-        }
+        val slots = if (save) (0 until SLOTS).toList() else savedSlots()
+        val rows = slots.map(::slotRow)
         listPage().open(
             if (save) text("emu_menu_save", "Save state") else text("emu_menu_load", "Load state"),
             when {
@@ -1639,6 +1925,8 @@ class EmulatorActivity : Activity() {
         when (event.keyCode) {
             KeyEvent.KEYCODE_DPAD_UP -> moveChoice(-1)
             KeyEvent.KEYCODE_DPAD_DOWN -> moveChoice(1)
+            KeyEvent.KEYCODE_DPAD_LEFT -> if (quick.isOpen) quick.move(-1)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> if (quick.isOpen) quick.move(1)
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER ->
                 if (event.repeatCount == 0) (if (quick.isOpen) quick.activate() else menu.activate())
             KeyEvent.KEYCODE_BUTTON_L2 -> if (event.repeatCount == 0) toggleMenuFromL2()
@@ -1738,6 +2026,8 @@ class EmulatorActivity : Activity() {
             menuHat = bits
             if (pressed and (1 shl UP) != 0) moveChoice(-1)
             if (pressed and (1 shl DOWN) != 0) moveChoice(1)
+            if (quick.isOpen && pressed and (1 shl LEFT) != 0) quick.move(-1)
+            if (quick.isOpen && pressed and (1 shl RIGHT) != 0) quick.move(1)
             return true
         }
         menuHat = bits

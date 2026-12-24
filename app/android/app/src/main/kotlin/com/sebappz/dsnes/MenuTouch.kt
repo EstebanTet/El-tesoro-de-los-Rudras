@@ -50,11 +50,11 @@ class BackBox(context: Context, onBack: () -> Unit) : View(context) {
 
 /** [down] as soon as a finger touches it, in gold; [undo] when it turns out to be something else, a scroll. */
 @SuppressLint("ClickableViewAccessibility")
-fun TextView.lightAtOnce(down: () -> Unit, undo: () -> Unit) = setOnTouchListener { _, e ->
+fun View.lightAtOnce(down: () -> Unit, undo: () -> Unit) = setOnTouchListener { _, e ->
     when (e.actionMasked) {
         MotionEvent.ACTION_DOWN -> {
             down()
-            setTextColor(GameStyle.GOLD)
+            (this as? TextView)?.setTextColor(GameStyle.GOLD)
         }
         MotionEvent.ACTION_CANCEL -> undo()
     }

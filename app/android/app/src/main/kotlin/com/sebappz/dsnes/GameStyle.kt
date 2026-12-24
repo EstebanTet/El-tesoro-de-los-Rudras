@@ -68,6 +68,10 @@ object GameStyle {
     /** The chosen row of a list. */
     fun row(context: Context): Drawable = layer(context, 4f, SELECTED).apply { setStroke(px(context, 1f), FRAME) }
 
+    /** A saved game, alone or beside another. */
+    fun card(context: Context, chosen: Boolean): Drawable =
+        (if (chosen) layer(context, 5f, INDIGO, SELECTED) else layer(context, 5f, NIGHT)).apply { setStroke(px(context, 2f), if (chosen) GOLD else SELECTED) }
+
     /** Rings from the outside in, each with its width in dp, and what is inside them. */
     private fun framed(context: Context, rings: List<Pair<Int, Float>>, inside: Drawable): Drawable {
         val layers = rings.map { (color, _) -> layer(context, 4f, color) as Drawable } + inside

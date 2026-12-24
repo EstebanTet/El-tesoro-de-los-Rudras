@@ -67,9 +67,16 @@ object DsnesBackup {
     private fun safeName(name: String): String? =
         name.takeIf { it.isNotEmpty() && !it.contains('/') && !it.contains('\\') && it != "." && it != ".." }
 
-    /** The ZIP of everything, and what it holds. */
-    fun buildZip(context: Context, appVersion: String?): Pair<ByteArray, Map<String, Int>> {
+    /** What is done here waits for the copies and restores before it. */
+    fun alone(what: () -> Unit) = disk.execute(what)
+
+    /**
+     * The ZIP of everything, and what it holds. With [about], which goes in the manifest, it is
+     * only what is played, without the settings: see [CloudCopy].
+     */
+    fun buildZip(context: Context, appVersion: String?, about: JSONObject? = null): Pair<ByteArray, Map<String, Int>> {
         val out = ByteArrayOutputStream()
+        val times = JSONObject()
         val counts = mutableMapOf("saves" to 0, "states" to 0, "maps" to 0, "settings" to 0)
         ZipOutputStream(out).use { zip ->
             fun put(path: String, bytes: ByteArray) {
@@ -77,12 +84,13 @@ object DsnesBackup {
                 zip.write(bytes)
                 zip.closeEntry()
             }
-            settingsDir(context).listFiles { f -> f.isFile && f.name.endsWith(".gs") }?.forEach {
+            if (about == null) settingsDir(context).listFiles { f -> f.isFile && f.name.endsWith(".gs") }?.forEach {
                 put("settings/${it.name}", it.readBytes())
                 counts["settings"] = counts.getValue("settings") + 1
             }
             for ((kind, dir) in dirs(context)) {
-                dir.listFiles { f -> f.isFile }?.forEach {
+                dir.listFiles { f -> f.isFile && !f.name.endsWith(HALF) }?.forEach {
+                    times.put("$kind/${it.name}", it.lastModified())
                     put("$kind/${it.name}", it.readBytes())
                     counts[kind] = counts.getValue(kind) + 1
                 }
@@ -95,6 +103,8 @@ object DsnesBackup {
                 .put("saves", counts["saves"])
                 .put("states", dirs(context).getValue("states").list().orEmpty().count(::isState))
                 .put("settings", counts["settings"])
+                .put("times", times)
+            about?.keys()?.forEach { manifest.put(it, about.get(it)) }
             put("manifest.json", manifest.toString().toByteArray())
         }
         return out.toByteArray() to counts
@@ -217,8 +227,15 @@ object DsnesBackup {
         throw BackupError("corrupt")
     }
 
+    /** The date each file had, which is what tells the states apart. Those of earlier versions do not say. */
+    private fun time(entries: Map<String, ByteArray>): (String) -> Long? {
+        val times = manifest(entries).optJSONObject("times")
+        return { path -> times?.optLong(path)?.takeIf { it > 0 } }
+    }
+
     /** Replaces the app's saves, states and settings with the backup's. */
     fun apply(context: Context, entries: Map<String, ByteArray>) {
+        val time = time(entries)
         val targets = dirs(context) + ("settings" to settingsDir(context))
         for ((kind, dir) in targets) {
             val incoming = entries.filterKeys { it.startsWith("$kind/") }
@@ -231,10 +248,30 @@ object DsnesBackup {
             for ((path, bytes) in incoming) {
                 val name = safeName(path.substringAfter('/')) ?: continue
                 File(dir, name).writeBytes(bytes)
+                time(path)?.let(File(dir, name)::setLastModified)
             }
         }
         language(entries)?.let { RudraVersions(context).restored(it) }
     }
+
+    /** Leaves here the saves, states and maps of [entries], and no others. */
+    fun replacePlayed(context: Context, entries: Map<String, ByteArray>) {
+        val time = time(entries)
+        for ((kind, dir) in dirs(context)) {
+            dir.mkdirs()
+            val incoming = entries.filterKeys { it.startsWith("$kind/") }.mapKeys { it.key.substringAfter('/') }
+            for ((name, bytes) in incoming) {
+                val half = File(dir, "${safeName(name) ?: continue}$HALF")
+                half.writeBytes(bytes)
+                time("$kind/$name")?.let(half::setLastModified)
+                if (!half.renameTo(File(dir, name))) throw java.io.IOException("rename")
+            }
+            dir.listFiles { f -> f.isFile && f.name !in incoming }?.forEach { it.delete() }
+        }
+    }
+
+    /** Files that are being written, here and in dsnes_emu.cpp. */
+    private const val HALF = ".tmp"
 
     /** Restores [entries] with the game already closed, and starts the app again. */
     fun applyAndRestart(context: Context, entries: Map<String, ByteArray>, failed: () -> Unit) = disk.execute {
@@ -247,21 +284,22 @@ object DsnesBackup {
         main.post { RestartActivity.restart(context) }
     }
 
-    fun read(context: Context, uri: Uri): ByteArray {
-        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-            val out = ByteArrayOutputStream()
-            val buf = ByteArray(64 * 1024)
-            var total = 0L
-            while (true) {
-                val n = input.read(buf)
-                if (n < 0) break
-                total += n
-                if (total > MAX_BYTES) throw BackupError("corrupt")
-                out.write(buf, 0, n)
-            }
-            out.toByteArray()
+    fun read(context: Context, uri: Uri): ByteArray =
+        read(context.contentResolver.openInputStream(uri) ?: throw BackupError("failed"))
+
+    /** All of [from], which is closed. */
+    fun read(from: java.io.InputStream): ByteArray = from.use { input ->
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            total += n
+            if (total > MAX_BYTES) throw BackupError("corrupt")
+            out.write(buf, 0, n)
         }
-        return bytes ?: throw BackupError("failed")
+        out.toByteArray()
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

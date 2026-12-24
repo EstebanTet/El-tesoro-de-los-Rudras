@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- RetroAchievements, and new versions of the app on GitHub -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- The game in the cloud waits for a network to be sent -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- Service mode: bottom screen window stays up while the game is in front -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -56,6 +58,11 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Shows live game information on the device's secondary display while the game runs on the main display."/>
         </service>
+        <!-- Sends the game to the player's cloud if the app was closed before it could -->
+        <service
+            android:name=".CloudJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

@@ -131,6 +131,12 @@ Vale también para la versión que se llamaba Hihou.
 
 *Opciones → Partidas guardadas* es el sitio para importar y exportar: copias completas del Port (`.rudras`) y guardados de otros emuladores (`.srm`, `.sav`). Ahí mismo se elige una carpeta para la copia automática.
 
+**Partida en la nube.** Ahí mismo puedes guardar la partida en Google Drive, OneDrive u otro servicio que tengas instalado, y seguir en otro dispositivo:
+1. En el primero, *Crear mi partida en la nube* y elige dónde.
+2. En el segundo, *Usar la que ya creé en otro dispositivo* y elige ese archivo.
+
+Se guarda al salir y se mira al abrir. Si has jugado en los dos, te enseña ambas y eliges; la otra se queda en *Partidas anteriores*. No sirve para jugar en los dos a la vez.
+
 ## Controles
 
 | Botón | Acción |

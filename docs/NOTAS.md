@@ -362,6 +362,18 @@ Al restaurar se recupera también el idioma del juego (`DsnesBackup.language`), 
 automática no escribe sobre una que no haya hecho esa misma instalación: la deja como `Rudras-anterior-<fecha>.rudras`.
 Copias y restauraciones van de una en una (`disk`), para no reiniciar la aplicación con una copia a medias.
 
+### Partida en la nube
+Un solo archivo `.rudras` que el jugador elige con el selector de Android (`Cloud.kt`): sin cuentas, sin claves y sin ver nada más de su nube.
+Lleva partidas, estados, diálogos y mapas, no los ajustes. En `manifest.json` van `lineage` (una marca por envío, la última primero),
+el dispositivo, cuándo se jugó por última vez y quién va en el grupo. `CloudCopy.next()` decide con las marcas, no con el reloj:
+- la nube sigue a la de aquí y aquí no se ha jugado: se ofrece; la de aquí sigue a la nube: se envía;
+- las dos han seguido, o no tienen nada en común: se pregunta. Al salir del juego no se pregunta ni se escribe: queda para la próxima vez.
+
+Una nube puede enseñar un rato lo que tenía antes. Si alguien escribe encima sin haberlo visto, a su copia le faltan las marcas de la otra,
+y el dispositivo que la había enviado pregunta al abrirse. `CloudCopyTest` lo prueba con 3000 partidas al azar.
+Lo que se cambia queda en `no_backup/previous` (diez como mucho): *Partidas anteriores*.
+Se envía al salir y al apagar la pantalla o cambiar de aplicación, y además como trabajo de Android (`CloudJob`), que espera a que haya red.
+
 ### Atributos del grupo
 Ataque, defensa y los atributos con equipo valen 0 hasta que el juego los calcula, al abrir su menú o en el primer combate. El panel los oculta mientras tanto.
 
