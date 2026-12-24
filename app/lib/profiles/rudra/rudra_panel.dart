@@ -184,7 +184,8 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
             ],
           );
         }),
-        const SizedBox(height: 10),
+        // The game takes a moment, out of sight.
+        SizedBox(height: 10, child: _using ? const Center(child: LinearProgressIndicator(minHeight: 3)) : null),
         Expanded(
           child: TabBarView(controller: _tabs, children: [
             if (_bag.people.containsKey(_gear))

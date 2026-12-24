@@ -225,6 +225,7 @@ rudra::MapStore g_maps;      // emulation thread only
 int g_mapWait = 0;           // emulation thread only
 int g_worldAt[2] = {-1, -1};          // where the player is or left the world; emulation thread
 std::atomic<bool> g_worldLost{false};  // a state was loaded: nobody knows
+bool g_roomLost = true;               // and it was through no door; emulation thread
 std::atomic<bool> g_panelAsked{false};  // the bottom screen is looking
 std::mutex g_mapMutex;
 std::vector<uint32_t> g_mapPicture;   // RGBA, 8x8 pixels a block, transparent where not seen
@@ -478,6 +479,7 @@ void publishJournal(int scene) {
 // The scene that is not the world: what has been seen of it and its doors.
 void followRoom(int scene, const int at[8]) {
   static int before = -1, x = -1, y = -1;
+  if (g_roomLost) before = -1, x = at[2], y = at[3], g_roomLost = false;
   static std::vector<uint8_t> drawn;
   static std::vector<uint32_t> picture;
   const bool fresh = scene != before;
@@ -593,7 +595,7 @@ void followGame() {
     g_tripInfo[0] = g_touch.trip();
     std::tie(g_tripInfo[1], g_tripInfo[2]) = g_touch.goal();
   }
-  if (g_worldLost.exchange(false)) g_worldAt[0] = g_worldAt[1] = -1;
+  if (g_worldLost.exchange(false)) g_worldAt[0] = g_worldAt[1] = -1, g_roomLost = true;
   if (g_panelAsked.exchange(false)) {
     std::string battle;
     dsnes_rudra_battle(battle);
@@ -985,14 +987,14 @@ void serviceStateRequest() {
   g_stateCv.notify_all();
 }
 
-// Asks the emulation thread to save or load, and waits (at most 5 s).
+// Asks the emulation thread to save or load, and waits (at most 5 s; what goes through the game's menu may take more).
 bool requestState(StateOp op, std::string path) {
   std::unique_lock<std::mutex> lock(g_stateMutex);
   if (g_state.load() != 1 || g_stateOp != StateOp::None) return false;
   g_stateOp = op;
   g_statePath = std::move(path);
   g_stateOk = false;
-  bool done = g_stateCv.wait_for(lock, std::chrono::seconds(5),
+  bool done = g_stateCv.wait_for(lock, std::chrono::seconds(op == StateOp::Save || op == StateOp::Load ? 5 : 20),
                                  [] { return g_stateOp == StateOp::None; });
   if (!done) {
     g_stateOp = StateOp::None;
