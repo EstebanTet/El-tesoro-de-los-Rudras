@@ -18,7 +18,15 @@ Basado en / based on <a href="https://github.com/zhelon/DSnes">DSnes</a>, de / b
 
 **Con dos pantallas:** arriba el juego y abajo su panel, que cambia solo según lo que pasa.
 
-<p align="center"><img src="docs/capturas/doble-mapa.webp" width="410" alt="Arriba, el castillo en 16:9. Abajo, el mapa de la zona, a medio descubrir"></p>
+<p align="center"><img src="docs/capturas/doble-mapa.webp" width="410" alt="Arriba, el castillo en 16:9. Abajo, el mapa de la zona, con las puertas y dónde estás"></p>
+
+**Cada personaje y el mundo, a un toque:**
+
+| Toca una cara: su equipo y sus mantras | El mapa, con los nombres: toca un sitio y van andando |
+|---|---|
+| <img src="docs/capturas/personaje.webp" width="400" alt="Página de Sion: a un lado, sus armas y cuánto cambia el ataque; al otro, sus mantras"> | <img src="docs/capturas/mapa.webp" width="400" alt="Mapa del mundo a medio descubrir, con Vad y la Torre Gigantes señalados"> |
+| **Un bestiario que se llena al combatir** | **¿Por dónde iba?, al volver tras unos días** |
+| <img src="docs/capturas/bestiario.webp" width="400" alt="Lista de enemigos por tipos y la ficha de uno, con su dibujo, su debilidad y lo que resiste"> | <img src="docs/capturas/por-donde-iba.webp" width="400" alt="Resumen: dónde estás, por dónde pasaste, lo que se dijo y lo que conseguiste la última vez"> |
 
 **Los combates, desde el panel:**
 
@@ -26,7 +34,7 @@ Basado en / based on <a href="https://github.com/zhelon/DSnes">DSnes</a>, de / b
 |---|---|
 | <img src="docs/capturas/combate-botones.webp" width="400" alt="Panel con cuatro botones: Atacar, Mantra, Objeto y Defender"> | <img src="docs/capturas/combate-mantras.webp" width="400" alt="Lista de mantras: los de fuego en rojo, los de curar en verde, los de agua en azul, con aviso de cuáles son eficaces"> |
 | **Eliges a quién por su figura del juego** | **Escribes mantras con el teclado de Android** |
-| <img src="docs/capturas/combate-objetivos.webp" width="400" alt="Botones con la figura, la vida y la debilidad de cada enemigo, y los aliados debajo"> | <img src="docs/capturas/mantras.webp" width="400" alt="Pestaña Mantras con un cuadro para escribir y la lista de los que ya tienes"> |
+| <img src="docs/capturas/combate-objetivos.webp" width="400" alt="Botones con la figura, la vida y la debilidad de cada enemigo, y los aliados debajo"> | <img src="docs/capturas/mantras.webp" width="400" alt="Mantras de la Enciclopedia, con un cuadro para escribir y la lista de los que ya tienes"> |
 
 ¿Sin pistas? Las barras de vida y las debilidades de los enemigos se ocultan por separado:
 
@@ -38,7 +46,7 @@ Basado en / based on <a href="https://github.com/zhelon/DSnes">DSnes</a>, de / b
 
 | El grupo, con retrato, atributos y equipo | Los últimos diálogos, por si te pierdes algo |
 |---|---|
-| <img src="docs/capturas/grupo.webp" width="400" alt="Panel del grupo con los retratos de Sion y Foxy"> | <img src="docs/capturas/dialogos.webp" width="400" alt="Panel con los diálogos anteriores"> |
+| <img src="docs/capturas/grupo.webp" width="400" alt="Panel del grupo con los retratos de Sion y Foxy"> | <img src="docs/capturas/dialogos.webp" width="400" alt="Panel con los diálogos anteriores y el botón ¿Por dónde iba?"> |
 | **Mapas en 16:9, sin estirar** | **Ventanas del color que quieras** |
 | <img src="docs/capturas/dialogo.webp" width="400" alt="Conversación en el castillo en 16:9 con la ventana azul original"> | <img src="docs/capturas/colores.webp" width="400" alt="La misma conversación con la ventana granate y las letras crema"> |
 
@@ -238,6 +246,8 @@ change places like two playing cards. Everything follows the language of the gam
 | The game's menu, one tap away | Battles from the panel (here in Spanish) |
 |---|---|
 | <img src="docs/capturas/menu-en.webp" width="400" alt="The game menu in English"> | <img src="docs/capturas/combate-objetivos.webp" width="400" alt="The battle panel: sprite, life and weakness of each enemy, and the allies below"> |
+| **Touch a face: gear and mantras** | **A bestiary that fills up as you fight** |
+| <img src="docs/capturas/personaje.webp" width="400" alt="Page of Sion: weapons and how the attack changes, and the mantras"> | <img src="docs/capturas/bestiario.webp" width="400" alt="Enemies by type, and the card of one with its drawing, weakness and what it resists"> |
 
 ### Thank you
 
