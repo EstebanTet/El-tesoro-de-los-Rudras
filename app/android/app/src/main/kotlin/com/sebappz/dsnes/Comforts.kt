@@ -9,6 +9,7 @@ class Comforts(context: Context) {
         AUTO_BATTLE("emu_comfort_battle", "Automatic battle (stops when someone is below 25 % HP)"),
         RUN("emu_comfort_run", "Always run with the gamepad (hold B to walk)", true),
         AUTOSAVE("emu_comfort_save", "Save by itself on changing place", true),
+        RECAP("emu_comfort_recap", "Remind me where I was after a day without playing", true),
         ENEMY_LIFE("emu_comfort_foe_life", "Reveal the enemies' life bars", true),
         ENEMY_WEAKNESS("emu_comfort_foe_weak", "Reveal the enemies' weaknesses", true),
         ENEMY_NUMBERS("emu_comfort_numbers", "Numbers beside the enemies' life bars", true),

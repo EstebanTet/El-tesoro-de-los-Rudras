@@ -213,6 +213,24 @@ extern "C" int dsnes_rudra_members() {
   return n;
 }
 
+// Whose story it is: Sion, Dune, Surlent and Riza are the first four people of the game. 4 with several of
+// them together, or the first of the party when there is none.
+extern "C" int dsnes_rudra_story(int* day, int who[4], int level[4]) {
+  int story = -1, first = -1;
+  *day = rom(0xe2e700 + cpu.wram[0x92f]);
+  for (int i = 0; i < 4; ++i) {
+    const uint8* c = cpu.wram + 0xc00 + i * 0x80;
+    who[i] = member(c) ? rudra::nameOf(c[1] & 0x1f, c[0x39]) : -1;
+    level[i] = c[5];
+    if (who[i] < 0) continue;
+    if (first < 0) first = who[i];
+    if (who[i] < 4) story = story < 0 ? who[i] : 4;
+  }
+  return story < 0 ? first : story;
+}
+
+extern "C" void dsnes_person_name(int who, std::string& out) { out = person(lettersOfNames(), cpu.wram, who); }
+
 // Whether there is an enemy standing.
 extern "C" bool dsnes_rudra_fighting() {
   for (int i = 0; i < kEnemies; ++i) {

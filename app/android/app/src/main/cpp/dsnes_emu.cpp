@@ -33,6 +33,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 #include <tuple>
@@ -44,6 +45,7 @@
 #include "text_rush.h"
 #include "reserve.h"
 #include "room_store.h"
+#include "recap.h"
 #include "rudra_text.h"
 #include "battle_hands.h"
 #include "bestiary.h"
@@ -242,6 +244,8 @@ extern "C" int dsnes_rudra_members();
 extern "C" int dsnes_rudra_enemy(int i, int* element);
 extern "C" void dsnes_enemy_name(int kind, std::string& out);
 extern "C" int dsnes_enemy_type(int kind);
+extern "C" int dsnes_rudra_story(int* day, int who[4], int level[4]);
+extern "C" void dsnes_person_name(int who, std::string& out);
 extern "C" bool dsnes_rudra_spanish();
 extern "C" int dsnes_place_shown();
 extern "C" void dsnes_place_name(int k, std::string& out);
@@ -434,6 +438,40 @@ std::string placeName(int k) {
 
 std::vector<rudra::Sign> g_signs;         // of the world seen last; emulation thread only
 
+void followStory() {
+  int day = 0, who[4], level[4];
+  const int story = dsnes_rudra_story(&day, who, level);
+  std::vector<std::pair<int, int>> party;
+  for (int i = 0; i < 4; ++i) if (who[i] >= 0) party.push_back({who[i], level[i]});
+  g_journal.live(story, day, party, (int)g_bestiary.all().size(), (long long)time(nullptr));
+}
+
+// "Where was I?" (recap.h). Lines:
+//   "a", whose story, day, seconds without playing or -1, new enemies
+//   "v", place           those before this one, from old to new
+//   "q", who, words      what was said
+//   "u", name, level     has reached
+std::string recap() {
+  auto name = [](int who) {
+    std::string out;
+    if (who >= 0) dsnes_person_name(who, out);
+    return out;
+  };
+  const int story = g_journal.story();
+  std::string out = "a\t" + (story < 4 ? name(story) : "") + '\t' + std::to_string(g_journal.day()) + '\t' + std::to_string(g_journal.rest()) + '\t' + std::to_string(g_journal.newBeasts()) + '\n';
+  for (int k : g_journal.cameFrom(3)) out += "v\t" + placeName(k) + '\n';
+  std::set<std::string> places;
+  for (int k = 1; k < 128; ++k) if (!rudra::Journal::isPart(k)) rudra::placeWords(placeName(k), places);
+  for (const auto& s : rudra::worthRemembering(g_journal.saidHere(), places, g_journal.heard())) out += "q\t" + s.who + '\t' + s.words + '\n';
+  int day = 0, who[4], level[4];
+  dsnes_rudra_story(&day, who, level);
+  for (int i = 0; i < 4; ++i) {
+    const auto l = g_journal.level(who[i]);
+    if (who[i] >= 0 && l.now > l.before) out += "u\t" + name(who[i]) + '\t' + std::to_string(l.now) + '\n';
+  }
+  return out;
+}
+
 // For the panel, when something is new: see nativeJournal.
 void publishJournal(int scene) {
   static int shownScene = -1;
@@ -471,6 +509,7 @@ void publishJournal(int scene) {
     dsnes_enemy_name(kind, name);
     out += "b\t" + std::to_string(kind) + '\t' + std::to_string(b.element) + '\t' + std::to_string(dsnes_enemy_type(kind)) + '\t' + (b.art.w ? "1" : "0") + '\t' + name + '\t' + placeName(b.place) + '\t' + placeName(b.part) + '\n';
   }
+  out += recap();
   std::lock_guard<std::mutex> lock(g_mapMutex);
   g_journalText.swap(out);
   ++g_journalVersion;
@@ -595,7 +634,7 @@ void followGame() {
     g_tripInfo[0] = g_touch.trip();
     std::tie(g_tripInfo[1], g_tripInfo[2]) = g_touch.goal();
   }
-  if (g_worldLost.exchange(false)) g_worldAt[0] = g_worldAt[1] = -1, g_roomLost = true;
+  if (g_worldLost.exchange(false)) g_worldAt[0] = g_worldAt[1] = -1, g_roomLost = true, g_journal.resume();
   if (g_panelAsked.exchange(false)) {
     std::string battle;
     dsnes_rudra_battle(battle);
@@ -618,6 +657,7 @@ void followGame() {
   const uint8_t* grid = nullptr;
   if (!dsnes_rudra_party()) return;
   meetEnemies();
+  followStory();
   if (!dsnes_map_where(at, &grid)) return publishJournal(dsnes_map_number());  // a battle, a menu
   const int number = dsnes_map_number();
   g_fought = false;
@@ -2017,6 +2057,7 @@ Java_com_sebappz_dsnes_EmuNative_nativeBattle(JNIEnv* env, jclass) {
 //   "m", name, element, power, cost, on everyone, what it does   a mantra of any of the stories
 //   "h", word                                 a mantra heard of and not written
 //   "b", kind, element, type, 1 if there is a drawing, name, place, part of it   an enemy met, and where first
+//   and those of recap()
 JNIEXPORT jstring JNICALL
 Java_com_sebappz_dsnes_EmuNative_nativeJournal(JNIEnv* env, jclass, jint version) {
   if (g_state.load() != 1) return env->NewStringUTF("");

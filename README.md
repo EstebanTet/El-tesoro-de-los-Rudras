@@ -97,6 +97,8 @@ dentro del APK, gracias a [sus autores](#créditos-y-licencia).
 - **Equipo y mantras de cada personaje**: toca su cara para cambiarle el equipo, viendo antes qué mejora y qué empeora, o para usar sus mantras de curar.
 - **Bestiario**: los enemigos se apuntan al enfrentarte a ellos, por tipos, con su dibujo, su debilidad y lo que resisten.
 - **Diálogos**: los últimos 200, con quién habla y dónde, por si te pierdes algo. En español y en inglés.
+- **¿Por dónde iba?**: si llevas más de un día sin jugar, al cargar te recuerda dónde estás, por dónde pasaste y lo último importante que se dijo.
+  Solo con lo que ya has leído, sin internet. También está en *Diálogos*, y el aviso se quita en *Comodidades*.
 - **Mapas** en el panel, que el juego no trae: el del mundo, con los nombres de los sitios visitados, y el de la zona en la
   que estás, con las puertas que has cruzado. Se descubren a medida que avanzas.
 - **Escribir mantras con el teclado de Android** desde el panel, con una pantalla o con dos.
@@ -282,6 +284,8 @@ music are made on your device from it.
 - **Any lower screen**: the panel fits 4:3, square, wide or upright ones, and its size can be changed.
 - **Maps the game never had**: the world and the place you are in, revealed as you go.
 - **Dialogue log** with the last 200 lines (English and Spanish) and a **mantra notebook**.
+- **Where was I?** After a day without playing, loading a game reminds you where you are, where you came through and what was said that matters.
+  Only from what you have already read, offline. It can be turned off.
 - **Colours of the game's windows** (dialogue, menus and battles): eight backgrounds and seven letter colours, or the original ones.
 - **Comforts**, each with its switch: dialogue speed (up to all at once), more than nine of each item, automatic battle and autosave.
 - **Picture**: the original, or a retouched one with light, shadows and redrawn outlines, plus HD pixel, CRT and LCD filters.

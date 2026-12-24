@@ -42,10 +42,22 @@ class RudraDoor {
   final String name;
 }
 
+/// "Where was I?" (recap() in dsnes_emu.cpp).
+class RudraRecap {
+  const RudraRecap(this.story, this.days, this.beasts, this.before, this.said, this.levels);
+  final String story;
+  final int days, beasts;
+
+  /// Places, from old to new.
+  final List<String> before;
+  final List<(String, String)> said;
+  final List<(String, int)> levels;
+}
+
 /// The notebook, from the emulator (nativeJournal in dsnes_emu.cpp).
 class RudraJournal {
   const RudraJournal({this.version = 0, this.inside = false, this.place = '', this.entrances = const [], this.doors = const [],
-      this.said = const [], this.mantras = const [], this.heard = const [], this.beasts = const []});
+      this.said = const [], this.mantras = const [], this.heard = const [], this.beasts = const [], this.recap});
 
   final int version;
 
@@ -71,6 +83,8 @@ class RudraJournal {
   /// Enemies met in any of the stories.
   final List<RudraBeast> beasts;
 
+  final RudraRecap? recap;
+
   static String _place(String name, String part) => [name, part].where((s) => s.isNotEmpty).join(' · ');
 
   /// `before` when nothing has changed or the answer is not one.
@@ -86,6 +100,10 @@ class RudraJournal {
     final mantras = <RudraMantra>[];
     final heard = <String>[];
     final beasts = <RudraBeast>[];
+    List<String>? about;
+    final passed = <String>[];
+    final kept = <(String, String)>[];
+    final levels = <(String, int)>[];
     for (final line in lines.skip(1)) {
       final f = line.split('\t');
       Offset at() => Offset((int.tryParse(f[1]) ?? 0) + 0.5, (int.tryParse(f[2]) ?? 0) + 0.5);
@@ -101,6 +119,10 @@ class RudraJournal {
           mantras.add(RudraMantra(mantras.length + 1, name, int.tryParse(element) ?? 0, int.tryParse(power) ?? 0,
               int.tryParse(cost) ?? 0, all == '1', about,
               int.tryParse(more.isEmpty ? element : more.first) ?? 0));
+        case ['a', _, _, _, _]: about = f;
+        case ['v', final name] when name.isNotEmpty: passed.add(name);
+        case ['q', final who, final words]: kept.add((who, words));
+        case ['u', final who, final level]: levels.add((who, int.tryParse(level) ?? 0));
         case ['h', final word]: heard.add(word);
         case ['b', final kind, final element, final type, final drawn, final name, final where, final part]:
           beasts.add(RudraBeast(int.tryParse(kind) ?? 0, name, int.tryParse(element) ?? 0, int.tryParse(type) ?? 0,
@@ -108,7 +130,8 @@ class RudraJournal {
       }
     }
     return RudraJournal(version: version, inside: inside, place: place, entrances: entrances, doors: doors, said: said,
-        mantras: mantras, heard: heard, beasts: beasts);
+        mantras: mantras, heard: heard, beasts: beasts,
+        recap: about == null ? null : RudraRecap(about[1], int.tryParse(about[2]) ?? 0, int.tryParse(about[4]) ?? 0, passed, kept, levels));
   }
 }
 
@@ -123,26 +146,80 @@ class RudraDialogues extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final said = journal.said;
-    if (said.isEmpty) {
-      return Center(
-        child: Text((readable ? 'rudra_said_none' : 'rudra_said_unreadable').tr,
-            textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: Snes.muted)),
-      );
-    }
-    return ListView.builder(
-      itemCount: said.length,
-      itemBuilder: (context, i) {
-        final s = said[said.length - 1 - i];
-        final heading = s.place.isNotEmpty && (i == 0 || said[said.length - i].place != s.place);
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (heading)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(s.place, style: t.titleSmall?.copyWith(color: Snes.lavender)),
-            ),
-          RudraWords(s),
-        ]);
-      },
+    final list = said.isEmpty
+        ? Center(
+            child: Text((readable ? 'rudra_said_none' : 'rudra_said_unreadable').tr,
+                textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: Snes.muted)),
+          )
+        : ListView.builder(
+            itemCount: said.length,
+            itemBuilder: (context, i) {
+              final s = said[said.length - 1 - i];
+              final heading = s.place.isNotEmpty && (i == 0 || said[said.length - i].place != s.place);
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (heading)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(s.place, style: t.titleSmall?.copyWith(color: Snes.lavender)),
+                  ),
+                RudraWords(s),
+              ]);
+            },
+          );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Align(
+        alignment: Alignment.centerRight,
+        child: OutlinedButton(
+          onPressed: () => showDialog<void>(context: context, builder: (_) => RudraRecapDialog(journal)),
+          child: Text('emu_recap_title'.tr),
+        ),
+      ),
+      Expanded(child: list),
+    ]);
+  }
+}
+
+/// The same as the box that opens over the game after some days (Recap.kt).
+class RudraRecapDialog extends StatelessWidget {
+  const RudraRecapDialog(this.journal, {super.key});
+  final RudraJournal journal;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final r = journal.recap;
+    final where = journal.inside ? journal.place : 'emu_recap_world'.tr;
+    List<Widget> part(String title, List<Widget> what) => [
+          const SizedBox(height: 10),
+          Text(title.tr, style: t.titleSmall?.copyWith(color: Snes.lavender)),
+          ...what,
+        ];
+    return AlertDialog(
+      title: Text('emu_recap_title'.tr),
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: r == null
+              ? Text('rudra_recap_none'.tr)
+              : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text([if (r.story.isNotEmpty) 'emu_recap_story'.trParams({'n': r.story}), 'emu_recap_days'.trParams({'n': '${r.days}'})].join(' · ')),
+                  if (where.isNotEmpty) ...part('emu_recap_here', [Text(where)]),
+                  if (r.before.isNotEmpty) ...part('emu_recap_before', [Text(r.before.join(' → '))]),
+                  if (r.said.isNotEmpty)
+                    ...part('emu_recap_said', [
+                      for (final (who, words) in r.said) RudraWords(RudraSaid('', who.isEmpty ? words : '$who: $words')),
+                    ]),
+                  if (r.beasts > 0 || r.levels.isNotEmpty)
+                    ...part('emu_recap_done', [
+                      Text([
+                        if (r.beasts > 0) 'emu_recap_beasts'.trParams({'n': '${r.beasts}'}),
+                        for (final (who, level) in r.levels) 'emu_recap_level'.trParams({'who': who, 'n': '$level'}),
+                      ].join(' · ')),
+                    ]),
+                ]),
+        ),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text('rudra_recap_close'.tr))],
     );
   }
 }

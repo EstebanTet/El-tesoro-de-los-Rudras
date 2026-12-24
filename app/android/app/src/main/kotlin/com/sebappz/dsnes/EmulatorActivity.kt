@@ -10,6 +10,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Build
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -368,6 +371,34 @@ class EmulatorActivity : Activity() {
             openTutorial()
             updateFast()
         }
+    }
+
+    /** After loading a game that has not been played for a day, once nothing else is happening. */
+    private val showRecap = object : Runnable {
+        override fun run() {
+            if (isFinishing || !isRudra || !comforts[Comforts.Kind.RECAP]) return
+            if (start != null || stateBusy || dealing || stopped || floating) {
+                main.postDelayed(this, 500)
+                return
+            }
+            val recap = Recap.parse(EmuNative.nativeJournal(-1)) ?: return
+            if (recap.rest < Recap.LONG_REST) return
+            stopGame()
+            openRecap(recap)
+            updateFast()
+        }
+    }
+
+    private fun openRecap(recap: Recap) {
+        val words = SpannableStringBuilder()
+        for ((heading, lines) in recap.paragraphs(::text)) {
+            if (words.isNotEmpty()) words.append('\n')
+            if (heading.isNotEmpty()) words.append("$heading: ", ForegroundColorSpan(GameStyle.GOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (lines.size > 1) words.append('\n')
+            words.append(lines.joinToString("\n"))
+        }
+        val never = Tutorial.Never({ !comforts[Comforts.Kind.RECAP] }, { setComfort(Comforts.Kind.RECAP, !it) })
+        tutorial.open(listOf(Tutorial.Page(words)), text("emu_recap_title", "Where was I?"), never, true)
     }
 
     private fun openTutorial() {
@@ -1478,6 +1509,7 @@ class EmulatorActivity : Activity() {
     private fun goOnFrom(slot: Int) {
         leaveTitle()
         saveOrLoad(false, slot)
+        main.postDelayed(showRecap, 2500)  // the notebook looks at the game first
     }
 
     private fun savedSlots() = (0..EXIT_SLOT).filter { stateFile(it).exists() }
@@ -1618,6 +1650,7 @@ class EmulatorActivity : Activity() {
         main.removeCallbacks(stageTick)
         main.removeCallbacks(momentTick)
         main.removeCallbacks(showTutorial)
+        main.removeCallbacks(showRecap)
         Updates.onChange = null
         RaNative.eventListener = null
         unlockBanner?.dispose()

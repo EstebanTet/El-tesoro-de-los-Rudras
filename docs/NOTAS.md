@@ -252,6 +252,15 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   memoria no cambia, pero ya era la última.
 - Los mantras nombrados son palabras enteras en mayúsculas de 2 a 6 letras: puede colarse alguna que no lo sea.
 
+### ¿Por dónde iba? (`recap.h`, `journal.h`, `Recap.kt`)
+Sin IA ni internet: frases literales del juego, elegidas por reglas entre las 40 últimas. Suman puntos las que dicen qué hacer (lista de
+expresiones en español e inglés), nombran un lugar o a alguien; restan las preguntas, las condicionales y las viejas. En japonés no hay frases.
+
+El cuaderno es común a todas las partidas, así que cada frase y cada lugar lleva su historia (`dsnes_rudra_story`: 0 Sion, 1 Dune, 2 Surlent,
+3 Riza, 4 varios juntos) y su día; solo cuentan los de la historia cargada y no posteriores a su día. Líneas nuevas de `.diary`, que las versiones
+anteriores ignoran: `p` historia y día de las `t` que siguen, `r` lugar, `l` niveles antes y ahora, `n` hora y enemigos antes y ahora.
+«La última vez» se cierra al pasar algo nuevo tras seis horas sin jugar. El aviso sale tras 24 h, solo al cargar desde la portada.
+
 ### Retratos (`faces.h`)
 - Tocar una cara abre la página de ese personaje. En el combate, para elegir a quién, sale la figura del juego (`fighter_art.h`).
 - Los pintados van en WebP sin pérdida: en PNG, el Android virtual daba «Could not decompress image» aunque en el ordenador se vieran. Sin aclarar si pasa en otros.
@@ -414,3 +423,4 @@ Hecho, a falta de número:
 - Fuera de *Comodidades* «Combates sin los fallos de las traducciones»: la corrección queda siempre puesta.
 - Andar con el dedo hasta el final, también en el mundo; mapa del panel con nombres y para viajar.
 - Página de cada personaje, con equipo y mantras. Enciclopedia, con mantras y bestiario.
+- ¿Por dónde iba?, al cargar tras un día sin jugar y en *Diálogos*.

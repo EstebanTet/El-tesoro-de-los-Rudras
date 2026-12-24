@@ -365,6 +365,26 @@ void main() {
     expect(RudraJournal.parse(null, j), same(j));
   });
 
+  testWidgets('where was I: from the notebook, by touch', (tester) async {
+    final j = RudraJournal.parse('4\nw\t0\t\t\na\tSion\t3\t90000\t2\nv\tVad\nv\tTorre Gigantes\nq\tSion\t¡Volvamos a la Torre!\nq\t\tEstá cerrado.\nu\tFoxy\t6\n', const RudraJournal());
+    Future<void> open(RudraJournal journal) async {
+      await tester.pumpWidget(GetMaterialApp(
+        translations: AppTranslations(), locale: const Locale('es', 'ES'),
+        home: Scaffold(body: SizedBox(width: 640, height: 360, child: RudraDialogues(journal: journal)))));
+      await tester.tap(find.text('¿Por dónde iba?'));
+      await tester.pumpAndSettle();
+    }
+    await open(j);
+    for (final s in ['Historia de Sion · Días pasados: 3', 'Mapa del mundo', 'Vad → Torre Gigantes', 'Enemigos nuevos: 2 · Foxy, nivel 6']) {
+      expect(find.text(s), findsOneWidget);
+    }
+    expect(find.textContaining('Sion: ¡Volvamos', findRichText: true), findsOneWidget);
+    await tester.tap(find.text('Cerrar'));
+    await tester.pumpAndSettle();
+    await open(const RudraJournal());
+    expect(find.text('Aún no hay nada que recordar.'), findsOneWidget);
+  });
+
   testWidgets('dialogues stay in their tab, and the last one with the party', (tester) async {
     const channel = MethodChannel('test/said');
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async => switch (call.method) {

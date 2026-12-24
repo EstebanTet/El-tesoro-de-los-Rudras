@@ -15,6 +15,7 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 
 /**
@@ -28,7 +29,10 @@ class Tutorial(
     private val onClose: () -> Unit,
 ) : FrameLayout(context) {
     /** [icon]: drawn in the place of `{icon}`. [gravity]: where the box goes. */
-    class Page(val message: String, val icon: Icon? = null, val gravity: Int = Gravity.CENTER)
+    class Page(val message: CharSequence, val icon: Icon? = null, val gravity: Int = Gravity.CENTER)
+
+    /** The box that is ticked not to see these pages again. */
+    class Never(val get: () -> Boolean, val set: (Boolean) -> Unit)
 
     enum class Icon(val draw: (Canvas, Float, Paint) -> Unit) {
         DISK(GamePicture::drawDisk),
@@ -45,6 +49,9 @@ class Tutorial(
     val isOpen get() = visibility == VISIBLE
 
     private var pages = emptyList<Page>()
+    private var heading = ""
+    private var wide = false
+    private var ticked = Never({ dismissed }, { dismissed = it })
     private var at = 0
     private var chosen = 0
 
@@ -53,7 +60,7 @@ class Tutorial(
     private val close = button(text("emu_tutorial_close", "Close")) { close() }
     private val next = button(text("emu_tutorial_next", "Next")) { show(at + 1) }
     private val never = button("") {
-        dismissed = !dismissed
+        ticked.set(!ticked.get())
         refresh()
     }
     private val card = LinearLayout(context).apply {
@@ -66,7 +73,8 @@ class Tutorial(
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(top) }
         }
         addView(title)
-        addView(message, wide(10f))
+        // The words scroll when they do not fit; the buttons are always there.
+        addView(ScrollView(context).apply { addView(message) }, wide(10f).apply { weight = 1f })
         addView(LinearLayout(context).apply {
             for (b in listOf(close, next)) {
                 addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (b === next) marginStart = dp(8f) })
@@ -101,8 +109,15 @@ class Tutorial(
 
     private fun buttons() = listOf(close, next, never).filter { it.visibility == VISIBLE }
 
-    fun open(pages: List<Page>) {
+    fun open(pages: List<Page>) = open(pages, text("emu_tutorial_title", "Tutorial"), Never({ dismissed }, { dismissed = it }), false)
+
+    /** Something else told in the same way. [wide]: it has more to say. */
+    fun open(pages: List<Page>, title: String, never: Never, wide: Boolean) {
         if (pages.isEmpty()) return
+        heading = title
+        ticked = never
+        this.wide = wide
+        message.textSize = if (wide) 16f else 18f
         this.pages = pages
         show(0)
         visibility = VISIBLE
@@ -111,15 +126,16 @@ class Tutorial(
     private fun show(page: Int) {
         at = page.coerceIn(pages.indices)
         val p = pages[at]
-        title.text = "${text("emu_tutorial_title", "Tutorial")}  ${at + 1}/${pages.size}"
+        title.text = if (pages.size > 1) "$heading  ${at + 1}/${pages.size}" else heading
         message.text = withIcon(p)
         next.visibility = if (at < pages.lastIndex) VISIBLE else GONE
         chosen = buttons().indexOf(if (at < pages.lastIndex) next else close)
         // Clear of the floating buttons, which are 40 dp wide in their corners.
         val side = dp(62f)
         val room = resources.displayMetrics.widthPixels - 2 * dp(12f)
-        val besides = room > dp(WIDTH) + 2 * side
-        card.layoutParams = LayoutParams(minOf(dp(WIDTH), room), ViewGroup.LayoutParams.WRAP_CONTENT, if (besides) p.gravity else Gravity.CENTER).apply {
+        val width = dp(if (wide) 560f else WIDTH)
+        val besides = room > width + 2 * side
+        card.layoutParams = LayoutParams(minOf(width, room), ViewGroup.LayoutParams.WRAP_CONTENT, if (besides) p.gravity else Gravity.CENTER).apply {
             setMargins(if (besides) side else 0, dp(12f), if (besides) side else 0, dp(12f))
         }
         refresh()
@@ -127,17 +143,17 @@ class Tutorial(
 
     private fun refresh() {
         // Ticked like the choices in the lists.
-        never.text = "${if (dismissed) "●" else "○"}  ${text("emu_tutorial_never", "Do not show again")}"
+        never.text = "${if (ticked.get()) "●" else "○"}  ${text("emu_tutorial_never", "Do not show again")}"
         buttons().forEachIndexed { i, b ->
             val on = i == chosen
             b.background = if (b !== never) GameStyle.box(context, selected = on) else if (on) GameStyle.row(context) else null
-            b.setTextColor(if (on || (b === never && dismissed)) GameStyle.GOLD else GameStyle.TEXT)
+            b.setTextColor(if (on || (b === never && ticked.get())) GameStyle.GOLD else GameStyle.TEXT)
         }
     }
 
     private fun withIcon(page: Page): CharSequence {
         val icon = page.icon
-        val place = page.message.indexOf(MARK)
+        val place = page.message.toString().indexOf(MARK)
         if (icon == null || place < 0) return page.message
         val side = dp(30f)
         val picture = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
