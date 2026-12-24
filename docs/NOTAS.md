@@ -384,3 +384,8 @@ Ataque, defensa y los atributos con equipo valen 0 hasta que el juego los calcul
 El juego oscurece una línea entera donde empieza y acaba cada cuadro (8 y 65 arriba, 159 y 216 abajo, 191 en los combates)
 para cambiar de modo gráfico sin que se vea. `dsnes_mend_lines()` (`wide_map.cpp`) busca, antes de leer cada imagen, las líneas
 sueltas mucho más oscuras que sus dos vecinas y las vuelve a dibujar con los ajustes de la vecina que sea del mapa.
+
+## Para la próxima versión
+Pendiente, se va juntando aquí:
+- Quitar de *Comodidades* «Combates sin los fallos de las traducciones» (`Comforts.Kind.FAIR_TURNS`): era un fallo, no algo que elegir.
+  La corrección queda siempre puesta, también para quien la hubiera desactivado. Quitar `emu_comfort_turns` de los cinco idiomas y de `emuMenuKeys`.
