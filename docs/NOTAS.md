@@ -417,10 +417,3 @@ Ataque, defensa y los atributos con equipo valen 0 hasta que el juego los calcul
 El juego oscurece una línea entera donde empieza y acaba cada cuadro (8 y 65 arriba, 159 y 216 abajo, 191 en los combates)
 para cambiar de modo gráfico sin que se vea. `dsnes_mend_lines()` (`wide_map.cpp`) busca, antes de leer cada imagen, las líneas
 sueltas mucho más oscuras que sus dos vecinas y las vuelve a dibujar con los ajustes de la vecina que sea del mapa.
-
-## Para la próxima versión
-Hecho, a falta de número:
-- Fuera de *Comodidades* «Combates sin los fallos de las traducciones»: la corrección queda siempre puesta.
-- Andar con el dedo hasta el final, también en el mundo; mapa del panel con nombres y para viajar.
-- Página de cada personaje, con equipo y mantras. Enciclopedia, con mantras y bestiario.
-- ¿Por dónde iba?, al cargar tras un día sin jugar y en *Diálogos*.
