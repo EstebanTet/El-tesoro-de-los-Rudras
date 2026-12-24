@@ -411,7 +411,7 @@ const Map<String, String> enUS = {
   'emu_update_new': "There is a new version",
   'emu_update_hint': "It looks on GitHub when the game opens. Your saves are kept; Android asks you before installing. Open the app again when it is done.",
   'emu_update_news': "New in",
-  'emu_update_auto': "Update automatically",
+  'emu_update_auto': "Tell me about new versions",
   'emu_update_look': "Look now",
   'emu_update_looking': "Looking…",
   'emu_update_latest': "You have the latest version",

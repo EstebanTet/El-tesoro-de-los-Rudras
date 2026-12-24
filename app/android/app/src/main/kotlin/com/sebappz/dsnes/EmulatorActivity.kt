@@ -342,11 +342,11 @@ class EmulatorActivity : Activity() {
     private val stopped get() = menu.isOpen || quick.isOpen || tutorial.isOpen
 
     /** What has just been done, where it cannot be missed. */
-    private fun tell(message: String) {
+    private fun tell(message: String, long: Boolean = false) {
         main.removeCallbacks(hideNotice)
         notice.text = message
         notice.visibility = View.VISIBLE
-        main.postDelayed(hideNotice, NOTICE_MS)
+        main.postDelayed(hideNotice, if (long) 3 * NOTICE_MS else NOTICE_MS)
     }
 
     private fun note(message: String) = TextView(this).apply {
@@ -571,7 +571,7 @@ class EmulatorActivity : Activity() {
             {
                 listOf(
                     MenuListPage.Item(updateLabel()),
-                    MenuListPage.Item(text("emu_update_auto", "Update automatically"), Updates.auto(this)),
+                    MenuListPage.Item(text("emu_update_auto", "Tell me about new versions"), Updates.auto(this)),
                 )
             },
         ) { i ->
@@ -607,12 +607,24 @@ class EmulatorActivity : Activity() {
         }
     }
 
-    /** On the first page, and only if nothing else is open there. */
+    /**
+     * The window opens on the first page, if nothing else is open there; once playing, a line says
+     * where it is. The corner of the first page tells it always.
+     */
     private fun lookForUpdates() = Updates.lookByItself(this) {
-        val free = !isFinishing && start != null && !stopped && start?.page?.isOpen != true
+        val new = Updates.release?.version
+        val gone = isFinishing || isDestroyed
+        if (!gone && new != null) start?.showNew("${text("emu_update_new", "There is a new version")}: $new", ::openUpdates)
+        val free = !gone && start != null && !stopped && start?.page?.isOpen != true
         if (free) openUpdates()
+        if (!gone && start == null && !toldWhilePlaying) {
+            toldWhilePlaying = true
+            tell("${text("emu_update_new", "There is a new version")}: $new\n${text("emu_menu_options", "Options")} → ${text("emu_update_title", "Updates")}", long = true)
+        }
         free
     }
+
+    private var toldWhilePlaying = false
 
     /** Of the game's own windows. Each row shows how it will look. */
     private fun openColors() {
@@ -1371,7 +1383,7 @@ class EmulatorActivity : Activity() {
             main.post(stageTick)
             main.post(momentTick)
             lookAtCloud()
-            lookForUpdates()
+            main.post { if (!isFinishing) lookForUpdates() }  // once all is in its place
         } else {
             picture.begin()
         }
@@ -1622,6 +1634,7 @@ class EmulatorActivity : Activity() {
         if (awaySince > 0 && away > AWAY_MS && start == null && Cloud.isOn(this) && Cloud.auto(this)) {
             Cloud.sync(this) { if (!isDestroyed && !isFinishing && !floating && !menu.isOpen && !quick.isOpen) showCloud(it, asked = false) }
         }
+        if (awaySince > 0 && isRudra) lookForUpdates()
         awaySince = 0
     }
     private var awaySince = 0L

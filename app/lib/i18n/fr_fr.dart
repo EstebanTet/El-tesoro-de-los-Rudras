@@ -412,7 +412,7 @@ const Map<String, String> frFR = {
   'emu_update_new': "Il y a une nouvelle version",
   'emu_update_hint': "Vérifie sur GitHub à l'ouverture du jeu. Vos parties sont conservées ; Android vous demande avant d'installer. À la fin, rouvrez l'application.",
   'emu_update_news': "Nouveautés de la",
-  'emu_update_auto': "Mettre à jour automatiquement",
+  'emu_update_auto': "M'avertir des nouvelles versions",
   'emu_update_look': "Chercher maintenant",
   'emu_update_looking': "Recherche…",
   'emu_update_latest': "Vous avez la dernière version",

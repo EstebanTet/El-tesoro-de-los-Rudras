@@ -68,6 +68,19 @@ class StartMenu(
         }
     }
 
+    private val version = TextView(context)
+
+    /** In the corner, and by touch to where it is installed; with the gamepad, from the options. */
+    fun showNew(message: String, open: () -> Unit) {
+        version.text = message
+        version.maxWidth = dp(140f)  // beside the options
+        version.gravity = Gravity.CENTER
+        version.setTextColor(GameStyle.GOLD)
+        version.background = GameStyle.box(context)
+        version.setPadding(dp(10f), dp(5f), dp(10f), dp(5f))
+        version.setOnClickListener { if (!page.isOpen) open() }
+    }
+
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
     init {
@@ -139,7 +152,7 @@ class StartMenu(
             topMargin = dp(12f)
             marginEnd = dp(12f)
         })
-        content.addView(TextView(context).apply {
+        content.addView(version.apply {
             text = "v${Updates.installed(context)}"
             textSize = 14f
             typeface = GameStyle.font(context)

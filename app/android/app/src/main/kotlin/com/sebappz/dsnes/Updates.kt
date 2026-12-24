@@ -8,6 +8,7 @@ import android.content.pm.PackageInstaller
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -38,6 +39,10 @@ object Updates {
     private const val PREFS = "updates"
     private const val AUTO = "auto"
     private const val TOLD = "told"
+    private const val FOUND = "found"
+    private const val AGAIN_MS = 6 * 3600_000L
+    private const val RETRY_MS = 30_000L
+    private const val TRIES = 4
     private const val TIMEOUT_MS = 20_000
     private const val MAX_ANSWER = 1024 * 1024
     private const val MAX_APK = 200L * 1024 * 1024
@@ -54,6 +59,9 @@ object Updates {
     /** The last one published, also when it is the one installed. */
     private var newest: Release? = null
 
+    private var busy = false
+    private var lookedAt = 0L  // the last time GitHub answered, since the device started
+
     /** Of the download, from 0 to 100. */
     var percent = 0
         private set
@@ -66,37 +74,63 @@ object Updates {
     fun installed(context: Context): String = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
 
     /**
-     * Each time the app opens, if the player wants so. [tell] only for a newer version that has not
-     * been told yet, and answers whether it could: each one is told once.
+     * Each time the app opens or comes back after a while, if the player wants so. [tell] is only
+     * asked about a newer version not told yet, and answers whether it could: each one is told
+     * once. What was found is kept: when it came too late to be told, the next time it needs no wait.
      */
-    fun lookByItself(context: Context, tell: () -> Boolean) {
-        if (!auto(context)) return
-        val app = context.applicationContext
-        look(app, quiet = true) {
+    fun lookByItself(context: Context, tell: () -> Boolean) = lookByItself(context.applicationContext, TRIES, tell)
+
+    private fun lookByItself(app: Context, tries: Int, tell: () -> Boolean) {
+        if (!auto(app)) return
+        if (release == null && !busy) {
+            prefs(app).getString(FOUND, null)?.let { runCatching { latest(it) }.getOrNull() }?.takeIf { isNewer(it.version, installed(app)) }?.let {
+                newest = it
+                release = it
+                become(State.FOUND)
+            }
+        }
+        val say = {
             val new = release?.version
             if (state == State.FOUND && isUntold(new, prefs(app).getString(TOLD, null)) && tell()) {
                 prefs(app).edit().putString(TOLD, new).apply()
             }
         }
+        say()
+        if (!isDue(lookedAt, SystemClock.elapsedRealtime())) return
+        look(app, quiet = true) {
+            say()
+            // The network may not be there yet when the device wakes up.
+            if (lookedAt == 0L && tries > 1) main.postDelayed({ lookByItself(app, tries - 1, tell) }, RETRY_MS)
+        }
     }
 
+    internal fun isDue(looked: Long, now: Long) = looked == 0L || now - looked >= AGAIN_MS
     internal fun isUntold(new: String?, told: String?) = new != null && new != told
 
     /** [quiet]: without a network nothing is said. */
     fun look(context: Context, quiet: Boolean = false, done: () -> Unit = {}) {
-        if (state == State.LOOKING || state == State.DOWNLOADING || state == State.INSTALLING) return
+        if (busy || state == State.DOWNLOADING || state == State.INSTALLING) return
         val app = context.applicationContext
-        become(State.LOOKING)
+        busy = true
+        if (release == null) become(State.LOOKING)
         worker.execute {
-            val answer = runCatching { latest(String(ByteArrayOutputStream().also { get(LATEST, MAX_ANSWER.toLong(), it) }.toByteArray())) }
+            val answer = runCatching {
+                val text = String(ByteArrayOutputStream().also { get(LATEST, MAX_ANSWER.toLong(), it) }.toByteArray())
+                text to latest(text)
+            }
             main.post {
-                answer.onSuccess {
+                busy = false
+                val installing = state == State.DOWNLOADING || state == State.INSTALLING  // what was found before
+                answer.onSuccess { (text, it) ->
+                    lookedAt = SystemClock.elapsedRealtime()
+                    if (installing) return@onSuccess
                     newest = it
                     release = it?.takeIf { new -> isNewer(new.version, installed(app)) }
+                    prefs(app).edit().putString(FOUND, text.takeIf { release != null }).apply()
                     become(if (release != null) State.FOUND else State.LATEST)
                 }.onFailure {
                     Log.w(TAG, "look: ${it.javaClass.simpleName}")
-                    become(if (quiet) State.NOTHING else State.FAILED)
+                    if (!installing && release == null) become(if (quiet) State.NOTHING else State.FAILED)
                 }
                 done()
             }

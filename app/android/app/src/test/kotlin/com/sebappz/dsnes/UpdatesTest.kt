@@ -51,6 +51,14 @@ class UpdatesTest {
     }
 
     @Test
+    fun looksAgainAfterAWhile() {
+        val hour = 3600_000L
+        assertTrue(Updates.isDue(0, 5))
+        assertFalse(Updates.isDue(hour, 2 * hour))
+        assertTrue(Updates.isDue(hour, 7 * hour))
+    }
+
+    @Test
     fun eachVersionIsToldOnce() {
         assertTrue(Updates.isUntold("1.5.8", null))
         assertTrue(Updates.isUntold("1.5.8", "1.5.7"))

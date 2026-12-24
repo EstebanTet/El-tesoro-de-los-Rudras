@@ -412,7 +412,7 @@ const Map<String, String> ptBR = {
   'emu_update_new': "Há uma versão nova",
   'emu_update_hint': "Verifica no GitHub ao abrir o jogo. Seus jogos salvos são mantidos; o Android pergunta antes de instalar. No fim, abra o aplicativo de novo.",
   'emu_update_news': "Novidades da",
-  'emu_update_auto': "Atualizar automaticamente",
+  'emu_update_auto': "Avisar sobre novas versões",
   'emu_update_look': "Procurar agora",
   'emu_update_looking': "Procurando…",
   'emu_update_latest': "Você tem a última versão",

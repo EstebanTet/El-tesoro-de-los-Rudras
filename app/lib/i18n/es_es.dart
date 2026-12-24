@@ -412,7 +412,7 @@ const Map<String, String> esES = {
   'emu_update_new': "Hay una versión nueva",
   'emu_update_hint': "Lo mira en GitHub al abrir el juego. Tus partidas se conservan; Android te pregunta antes de instalar. Al acabar, vuelve a abrir la aplicación.",
   'emu_update_news': "Novedades de la",
-  'emu_update_auto': "Actualizar automáticamente",
+  'emu_update_auto': "Avisarme de las versiones nuevas",
   'emu_update_look': "Buscar ahora",
   'emu_update_looking': "Buscando…",
   'emu_update_latest': "Tienes la última versión",
