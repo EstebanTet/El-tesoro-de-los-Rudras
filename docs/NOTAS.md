@@ -417,3 +417,13 @@ Ataque, defensa y los atributos con equipo valen 0 hasta que el juego los calcul
 El juego oscurece una línea entera donde empieza y acaba cada cuadro (8 y 65 arriba, 159 y 216 abajo, 191 en los combates)
 para cambiar de modo gráfico sin que se vea. `dsnes_mend_lines()` (`wide_map.cpp`) busca, antes de leer cada imagen, las líneas
 sueltas mucho más oscuras que sus dos vecinas y las vuelve a dibujar con los ajustes de la vecina que sea del mapa.
+
+## Pendiente para la próxima versión
+
+- **Avisos de versión nueva que no se pierden:** empezado en la rama de trabajo, sin compilar ni probar.
+- **Poder desactivar el cambio de pantallas al deslizar**, para dispositivos de doble pantalla:
+  - Solo se ofrece y solo actúa con dos pantallas: con una, deslizar es la forma de llegar al panel.
+  - Es de cada dispositivo. No va en los `.rudras` ni en la nube (`DsnesBackup.buildZip`), y su fichero de
+    preferencias, aparte del resto, se excluye también de la copia de Android (`backup_rules.xml` y
+    `data_extraction_rules.xml`), que si no lo pasaría a un dispositivo nuevo.
+  - Desactivado, tampoco sale el tutorial de deslizar.
