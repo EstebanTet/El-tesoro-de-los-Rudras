@@ -29,15 +29,21 @@ class RudraStars extends StatelessWidget {
 
 /// All that is known of a mantra, with what to delete it.
 class RudraMantraCard extends StatelessWidget {
-  const RudraMantraCard(this.mantra, {super.key, this.canErase = false});
+  const RudraMantraCard(this.mantra, {super.key, this.canErase = false, this.move});
 
   final RudraMantra mantra;
   final bool canErase;
 
+  /// Name (a key) of what takes it to the reserve or out of it; null when it cannot be done.
+  final String? move;
+
   /// `onErase` once the player is sure; null for those that are not in the list now.
-  static Future<void> open(BuildContext context, RudraMantra mantra, {ValueChanged<RudraMantra>? onErase}) async {
+  static Future<void> open(BuildContext context, RudraMantra mantra,
+      {ValueChanged<RudraMantra>? onErase, String? move, ValueChanged<RudraMantra>? onMove}) async {
     final erase = await showDialog<bool>(
-        context: context, builder: (_) => RudraMantraCard(mantra, canErase: onErase != null));
+        context: context,
+        builder: (_) => RudraMantraCard(mantra, canErase: onErase != null, move: onMove == null ? null : move));
+    if (erase == false) onMove?.call(mantra);
     if (erase != true || !context.mounted) return;
     final sure = await showDialog<bool>(
       context: context,
@@ -98,8 +104,43 @@ class RudraMantraCard extends StatelessWidget {
       ),
       actions: [
         if (canErase) TextButton(onPressed: () => Navigator.pop(context, true), child: Text('rudra_erase'.tr)),
+        if (move != null) TextButton(onPressed: () => Navigator.pop(context, false), child: Text(move!.tr)),
         TextButton(onPressed: () => Navigator.pop(context), child: Text('rudra_recap_close'.tr)),
       ],
+    );
+  }
+}
+
+/// What the game has said of a mantra, or of what is added to them.
+class RudraHeardCard extends StatelessWidget {
+  const RudraHeardCard(this.word, this.said, {super.key});
+
+  final String word;
+  final List<String> said;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final does = rudraAffixes[word];
+    return AlertDialog(
+      title: Text(word),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (does != null) Text(does.tr, style: t.bodyLarge),
+            if (said.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: does == null ? 0 : 14, bottom: 4),
+                child: Text('rudra_heard_said'.tr, style: t.titleMedium?.copyWith(color: Snes.lavender)),
+              ),
+            for (final s in said)
+              Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(s, style: t.bodyMedium)),
+            if (does == null && said.isEmpty) Text('rudra_heard_before'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
+          ]),
+        ),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text('rudra_recap_close'.tr))],
     );
   }
 }

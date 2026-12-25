@@ -127,7 +127,11 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
     }
   }
 
-  Future<void> _erase(RudraMantra m) => _menu('eraseMantra', {'n': m.number - 1}, 'rudra_erase_no');
+  Future<void> _erase(RudraMantra m) => _menu('moveMantra', {'n': m.number - 1, 'how': 0}, 'rudra_erase_no');
+  Future<void> _keep(RudraMantra m) => _menu('moveMantra', {'n': m.number - 1, 'how': 1}, 'rudra_reserve_no');
+  Future<void> _bring(RudraMantra m) => _menu(
+      'moveMantra', {'n': m.number - 1, 'how': 2}, _bag.mantras.length < 32 ? 'rudra_reserve_no' : 'rudra_reserve_full');
+  Future<void> _drop(RudraMantra m) => _menu('moveMantra', {'n': m.number - 1, 'how': 3}, 'rudra_erase_no');
 
   void _setAuto(bool on) => widget.channel.invokeMethod<void>('autoBattle', {'on': on}).catchError((_) {});
 
@@ -219,6 +223,10 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
               mantras: _bag.mantras,
               journal: _journal,
               onErase: idle ? _erase : null,
+              reserve: _bag.reserve,
+              onKeep: idle && _bag.moreMantras ? _keep : null,
+              onBring: idle ? _bring : null,
+              onDrop: idle ? _drop : null,
               writer: _battle != null || _bag.people.isEmpty || !_bag.readable
                   ? null
                   : RudraWriter(channel: widget.channel, latin: _bag.latin),
@@ -400,10 +408,14 @@ class _Book extends StatelessWidget {
 }
 
 class _Mantras extends StatelessWidget {
-  const _Mantras({required this.mantras, required this.journal, this.writer, this.onErase});
+  const _Mantras({required this.mantras, required this.journal, this.writer, this.onErase, this.reserve = const [],
+      this.onKeep, this.onBring, this.onDrop});
 
-  /// Null while it cannot be done.
-  final ValueChanged<RudraMantra>? onErase;
+  /// Null while they cannot be done.
+  final ValueChanged<RudraMantra>? onErase, onKeep, onBring, onDrop;
+
+  /// Those that do not fit in the list.
+  final List<RudraMantra> reserve;
 
   /// To write another; null in a battle.
   final Widget? writer;
@@ -414,7 +426,15 @@ class _Mantras extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final own = {for (final m in mantras) m.name};
-    final heard = [for (final word in journal.heard) if (!own.contains(word)) word];
+    final heard = [for (final word in journal.heard.keys) if (!rudraAffixes.containsKey(word) && !own.contains(word)) word];
+    final affixes = [for (final word in rudraAffixes.keys) if (journal.heard.containsKey(word)) word];
+    Widget words(List<String> all) => Wrap(spacing: 8, runSpacing: 6, children: [
+          for (final word in all)
+            OutlinedButton(
+              onPressed: () => showDialog<void>(context: context, builder: (_) => RudraHeardCard(word, journal.heard[word]!)),
+              child: Text(word, style: t.titleMedium),
+            ),
+        ]);
     Widget heading(String key) => Padding(
           padding: const EdgeInsets.only(top: 10, bottom: 6),
           child: Text(key.tr, style: t.titleMedium?.copyWith(color: Snes.lavender)),
@@ -426,18 +446,13 @@ class _Mantras extends StatelessWidget {
           padding: const EdgeInsets.only(top: 8),
           child: Text('rudra_mantras_touch'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
         ),
-      for (final m in mantras) _Mantra(m, onErase: onErase),
-      if (heard.isNotEmpty) ...[
-        heading('rudra_mantras_heard'),
-        Wrap(spacing: 8, runSpacing: 6, children: [
-          for (final word in heard)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: Snes.panel(color: Snes.surface),
-              child: Text(word, style: t.titleMedium),
-            ),
-        ]),
+      for (final m in mantras) _Mantra(m, onErase: onErase, move: 'rudra_reserve_keep', onMove: onKeep),
+      if (reserve.isNotEmpty) ...[
+        heading('rudra_reserve'),
+        for (final m in reserve) _Mantra(m, onErase: onDrop, move: 'rudra_reserve_bring', onMove: onBring),
       ],
+      if (heard.isNotEmpty) ...[heading('rudra_mantras_heard'), words(heard)],
+      if (affixes.isNotEmpty) ...[heading('rudra_affixes'), words(affixes)],
       heading('rudra_opposites'),
       for (final (a, b) in rudraOpposites)
         Padding(
@@ -468,8 +483,9 @@ class _Mantras extends StatelessWidget {
 }
 
 class _Mantra extends StatelessWidget {
-  const _Mantra(this.mantra, {this.onErase});
-  final ValueChanged<RudraMantra>? onErase;
+  const _Mantra(this.mantra, {this.onErase, this.move, this.onMove});
+  final ValueChanged<RudraMantra>? onErase, onMove;
+  final String? move;
   final RudraMantra mantra;
 
   @override
@@ -477,7 +493,7 @@ class _Mantra extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final tone = rudraTone(mantra.tone);
     return InkWell(
-      onTap: () => RudraMantraCard.open(context, mantra, onErase: onErase),
+      onTap: () => RudraMantraCard.open(context, mantra, onErase: onErase, move: move, onMove: onMove),
       child: RudraLine(
       tone: mantra.tone,
       child: Row(children: [

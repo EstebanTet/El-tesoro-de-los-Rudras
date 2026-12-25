@@ -6,6 +6,7 @@ import android.content.Context
 class Comforts(context: Context) {
     enum class Kind(val key: String, val fallback: String, val byDefault: Boolean = false) {
         MORE_ITEMS("emu_comfort_items", "More than nine of each item (the rest goes to a reserve)"),
+        MORE_MANTRAS("emu_comfort_mantras", "More than 32 mantras (the rest goes to a reserve)"),
         AUTO_BATTLE("emu_comfort_battle", "Automatic battle (stops when someone is below 25 % HP)"),
         RUN("emu_comfort_run", "Always run with the gamepad (hold B to walk)", true),
         AUTOSAVE("emu_comfort_save", "Save by itself on changing place", true),

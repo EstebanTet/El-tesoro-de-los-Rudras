@@ -282,6 +282,33 @@ extern "C" bool dsnes_fighter_art(int who, rudra::FighterArt& art) {
   return art.w > 0;
 }
 
+// A mantra as the game has it, and its whole name: see "m" below.
+extern "C" void dsnes_mantra_line(const uint8_t* m, const uint8_t* whole, int number, char what, std::string& out) {
+  const Letters names = lettersOfNames(), things = lettersOfThings();
+  const uint8* called = m + (names == Letters::kKana ? 0x1a : 0);
+  auto field = [&out](int v) { out += '\t'; out += std::to_string(v); };
+  out += what;
+  field(number);
+  out += '\t';
+  // The list has room for six letters. The translations write up to twelve, and keep them whole apart.
+  const bool long_ = names == Letters::kLatin && std::equal(called, called + 6, whole);
+  out += name(names, [&](int n) { return (long_ ? whole : called)[n]; }, long_ ? 12 : 6);
+  field(m[6]);
+  field(m[0x10]);
+  field(m[0x16]);
+  field(m[0x19] & 1);
+  const int does = rom(0xdcbe97 + m[0x18]);
+  out += '\t';
+  if (things == Letters::kLatin && does) out += sentence(0xc072f4, does);
+  field(toneOfMantra(m[6], does));
+  field(rudra::castable(m));
+  int at, halves;
+  strengthOf(m, does, at, halves);
+  field(at);
+  field(halves);
+  out += '\n';
+}
+
 // Lines of fields split by tabs; nothing without a party.
 //   "x"                                       this version's names cannot be read
 //   "o", number, how many, name, description, tone    a thing carried
@@ -289,6 +316,7 @@ extern "C" bool dsnes_fighter_art(int who, rudra::FighterArt& art) {
 //   "d", days                                 those the menu says have passed
 //   "c", character, name, class               one of the party
 //   "m", number, name, element, power, cost, on everyone (0 or 1), what it does, tone, out of battles too (0 or 1), at what and how strong (strengthOf)   a mantra written
+//   "z", the same                             one put aside (mantra_reserve.h)
 //   "s", character, attack, strength, agility, speed, spirit, defence, magic defence   with what is worn
 //   "g", character, place, number, 1 if not with the other hand's, and those seven   a thing carried that can be worn, or 0: without what is there
 //   "b", place, number                        a thing where the battle lists it, from 0
@@ -359,29 +387,7 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
   }
   for (int i = 0; i < kMantras; ++i) {
     const uint8* m = w + 0xe200 + i * 32;
-    const uint8* called = m + (names == Letters::kKana ? 0x1a : 0);
-    if (!called[0]) continue;
-    out += 'm';
-    field(i + 1);
-    out += '\t';
-    // The list has room for six letters. The translations write up to twelve, and keep them whole apart.
-    const uint8_t* whole = w + 0xe600 + i * 12;
-    const bool long_ = names == Letters::kLatin && std::equal(called, called + 6, whole);
-    out += name(names, [&](int n) { return (long_ ? whole : called)[n]; }, long_ ? 12 : 6);
-    field(m[6]);
-    field(m[0x10]);
-    field(m[0x16]);
-    field(m[0x19] & 1);
-    const int does = rom(0xdcbe97 + m[0x18]);
-    out += '\t';
-    if (things == Letters::kLatin && does) out += sentence(0xc072f4, does);
-    field(toneOfMantra(m[6], does));
-    field(rudra::castable(m));
-    int at, halves;
-    strengthOf(m, does, at, halves);
-    field(at);
-    field(halves);
-    out += '\n';
+    if (m[names == Letters::kKana ? 0x1a : 0]) dsnes_mantra_line(m, w + 0xe600 + i * 12, i + 1, 'm', out);
   }
   for (int i = 0; i < kEnemies; ++i) {
     const uint8* e = w + 0xe00 + i * 0x80;

@@ -217,6 +217,7 @@ extern "C" int dsnes_screen_light();
 extern "C" bool dsnes_rudra_party();
 extern "C" void dsnes_map_draw(const uint8_t* seen, uint32_t* out, uint32_t sea);
 extern "C" void dsnes_rudra_battle(std::string& out);
+extern "C" void dsnes_mantra_line(const uint8_t* m, const uint8_t* whole, int number, char what, std::string& out);
 extern "C" bool dsnes_fighter_art(int who, rudra::FighterArt& art);
 
 constexpr int kWorldMaps = 10, kWorldSize = 96;
@@ -258,7 +259,7 @@ rudra::Reserve g_reserve;           // emulation thread only, like the next ones
 rudra::BattleHands g_hands;
 uint32_t g_handButtons = 0;
 bool g_fought = false;        // a battle whose last messages are still on screen
-std::atomic<bool> g_autoBattle{false}, g_moreItems{false}, g_autosave{false}, g_wholeTowns{true};
+std::atomic<bool> g_autoBattle{false}, g_moreItems{false}, g_moreMantras{false}, g_autosave{false}, g_wholeTowns{true};
 std::string g_autosavePrefix;             // files "<prefix>0" to "<prefix>2"; set before starting
 std::atomic<bool> g_areaAsked{false};     // the bottom screen is looking at the map of the area
 std::mutex g_handMutex;
@@ -379,6 +380,10 @@ void saveBattery();
 int g_journalShown = -1;                  // version published; emulation thread only
 
 bool saveState(const std::string& path);
+bool walking();
+
+// The translations have other letters: Aspirade, the first thing (see rudra_battle.cpp).
+bool latinLetters() { return dsnes_rom_size() > 0x3400e && dsnes_rom_mut()[0x3400d] == 0xe6; }
 
 // ---- which notes are open ----
 //
@@ -516,6 +521,7 @@ void shareOldNotes() {
 void startNotes() {
   const bool any = !g_mapPath.empty();
   g_reserve.open(any ? g_mapPath + ".reserve" : "");
+  g_journal.mantras(rudra::mantraWords(dsnes_rom_mut(), dsnes_rom_size()));
   {
     std::lock_guard<std::mutex> lock(g_mapMutex);
     g_bestiary.open(any ? g_mapPath + ".beasts" : "");
@@ -608,7 +614,9 @@ std::string recap() {
   for (int k : g_journal.cameFrom(3)) out += "v\t" + placeName(k) + '\n';
   std::set<std::string> places;
   for (int k = 1; k < 128; ++k) if (!rudra::Journal::isPart(k)) rudra::placeWords(placeName(k), places);
-  for (const auto& s : rudra::worthRemembering(g_journal.saidHere(), places, g_journal.heard())) out += "q\t" + s.who + '\t' + s.words + '\n';
+  std::set<std::string> mantras;
+  for (const auto& [word, _] : g_journal.heard()) mantras.insert(word);
+  for (const auto& s : rudra::worthRemembering(g_journal.saidHere(), places, mantras)) out += "q\t" + s.who + '\t' + s.words + '\n';
   int day = 0, who[4], level[4];
   dsnes_rudra_story(&day, who, level);
   for (int i = 0; i < 4; ++i) {
@@ -656,7 +664,7 @@ void publishJournal(int scene) {
   for (const auto& s : g_journal.said()) {
     out += "t\t" + placeName(s.place.name) + '\t' + placeName(s.place.part) + '\t' + rudra::Journal::fold(s.text) + '\n';
   }
-  for (const auto& word : g_journal.heard()) out += "h\t" + word + '\n';
+  for (const auto& [word, _] : g_journal.heard()) out += "h\t" + word + '\t' + g_journal.told(word) + '\n';
   for (const auto& [kind, b] : g_bestiary.all()) {
     std::string name;
     dsnes_enemy_name(kind, name);
@@ -836,6 +844,9 @@ void followGame() {
         if (extra[i]) battle += "r\t" + std::to_string(rudra::Reserve::kFirst + i) + '\t' + std::to_string(extra[i]) + '\n';
       }
       if (g_autoBattle) battle += "a\n";  // the party fights by itself
+      if (g_moreMantras) battle += "l\n";
+      int n = 0;  // "z": a mantra put aside, as those of the list
+      for (const auto& one : g_notes.mantras.all()) dsnes_mantra_line(one.data(), one.data() + rudra::MantraReserve::kEach, ++n, 'z', battle);
       drawFighters(battle);
     }
     std::lock_guard<std::mutex> lock(g_mapMutex);
@@ -845,6 +856,7 @@ void followGame() {
   const uint8_t* grid = nullptr;
   followSaves();
   if (!dsnes_rudra_party()) return;
+  if (g_notesOpen && walking()) g_notes.mantras.tick(dsnes_wram_mut(), latinLetters(), g_moreMantras);
   meetEnemies();
   followStory();
   if (number < 0) return;
@@ -1135,23 +1147,28 @@ bool menuThing(StateOp op) {
   return ok;
 }
 
+// Whether nothing else is using the mantras: a battle or the menu.
+bool walking() {
+  static rudra::TouchView view;
+  dsnes_touch_view(&view);
+  return view.map && view.free;
+}
+
 bool writeWord(const std::string& word) {
   g_written = rudra::Written::kNotNow;
-  // The translations have other letters: Aspirade, the first thing (see rudra_battle.cpp).
-  const uint8_t* rom = dsnes_rom_mut();
-  const bool latin = dsnes_rom_size() > 0x3400e && rom[0x3400d] == 0xe6;
+  const bool latin = latinLetters();
+  if (walking()) g_notes.mantras.tick(dsnes_wram_mut(), latin, g_moreMantras);
   outOfSight([&](const rudra::UseHost& host) { g_written = rudra::writeMantra(host, word, latin); });
   return g_written == rudra::Written::kDone;
 }
 
-// A mantra out of the list. Only while walking: a battle or the menu may be using it.
-bool eraseWord(int n) {
-  static rudra::TouchView view;
-  dsnes_touch_view(&view);
-  if (!view.map || !view.free) return false;
-  const uint8_t* rom = dsnes_rom_mut();
-  const bool latin = dsnes_rom_size() > 0x3400e && rom[0x3400d] == 0xe6;
-  return rudra::eraseMantra(dsnes_wram_mut(), n, latin);
+// A mantra out of the list (0), from it to the reserve (1), back (2), or out of the reserve (3).
+bool moveWord(int n, int how) {
+  if (!walking()) return false;
+  uint8_t* w = dsnes_wram_mut();
+  auto& reserve = g_notes.mantras;
+  const bool latin = latinLetters();
+  return how == 1 ? reserve.keep(w, n, latin) : how == 2 ? reserve.back(w, n, latin) : how == 3 ? reserve.drop(n) : rudra::eraseMantra(w, n, latin);
 }
 
 // The game's own saves at that moment, in "<state>.sram": loading a state puts them back, so
@@ -1214,7 +1231,7 @@ void serviceStateRequest() {
   if (g_stateOp >= StateOp::Use) {
     g_stateOk = g_stateOp == StateOp::Use ? useThing(g_useWhat[0], g_useWhat[1]) :
                 g_stateOp == StateOp::Write ? writeWord(g_statePath) :
-                g_stateOp == StateOp::Erase ? eraseWord(g_useWhat[0]) : menuThing(g_stateOp);
+                g_stateOp == StateOp::Erase ? moveWord(g_useWhat[0], g_useWhat[1]) : menuThing(g_stateOp);
     g_stateOp = StateOp::None;
     g_stateCv.notify_all();
     return;
@@ -1990,7 +2007,7 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetAutosavePrefix(JNIEnv* env, jcl
 // The party fights by itself, more than nine of each thing, states saved by themselves. Any time.
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeSetComforts(JNIEnv*, jclass, jboolean battle, jboolean items,
-                                                          jboolean saves, jboolean run, jboolean rudra, jint text, jboolean towns) {
+                                                          jboolean saves, jboolean run, jboolean rudra, jint text, jboolean towns, jboolean mantras) {
   g_autoBattle = battle == JNI_TRUE;
   g_moreItems = items == JNI_TRUE;
   g_autosave = saves == JNI_TRUE;
@@ -1998,6 +2015,7 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetComforts(JNIEnv*, jclass, jbool
   g_rudra = rudra == JNI_TRUE;
   g_textSpeed = text;
   g_wholeTowns = towns == JNI_TRUE;
+  g_moreMantras = mantras == JNI_TRUE;
 }
 
 // Maps in 16:9 (Rudra no Hihou). Any time.
@@ -2292,14 +2310,14 @@ Java_com_sebappz_dsnes_EmuNative_nativeMenu(JNIEnv*, jclass, jboolean wear, jint
   return requestState(wear ? StateOp::Wear : StateOp::Cast, std::string()) ? JNI_TRUE : JNI_FALSE;
 }
 
-// Takes a mantra out of the list, by its place in it from 0. Not from the main thread either.
+// Moves a mantra, by its place from 0 (moveWord). Not from the main thread either.
 JNIEXPORT jboolean JNICALL
-Java_com_sebappz_dsnes_EmuNative_nativeEraseMantra(JNIEnv*, jclass, jint n) {
+Java_com_sebappz_dsnes_EmuNative_nativeMoveMantra(JNIEnv*, jclass, jint n, jint how) {
   static std::mutex one;
   std::lock_guard<std::mutex> lock(one);
   {
     std::lock_guard<std::mutex> state(g_stateMutex);
-    g_useWhat[0] = n;
+    g_useWhat[0] = n, g_useWhat[1] = how;
   }
   return requestState(StateOp::Erase, std::string()) ? JNI_TRUE : JNI_FALSE;
 }

@@ -16,6 +16,23 @@ const rudraOpposites = [
   (RudraElement('SOA', 'rudra_light', 0xFFF1F0F5), RudraElement('SERE', 'rudra_dark', 0xFF6C5FD3)),
 ];
 
+/// What is added to a mantra to change it, and what it does (a key). From the numbers of the game: with
+/// IG, power 10 against one; IGLUS 20, IGTOME 35, IGREX 55, IGTIO 80; and against all, IGNA 10, IGMEL 20,
+/// IGRANDE 35, IGNATES 55. Those that cure go the same way up to TOME and RANDE, not further.
+/// The last two, as the game tells them.
+const rudraAffixes = {
+  'LUS': 'rudra_affix_lus',
+  'TOME': 'rudra_affix_tome',
+  'REX': 'rudra_affix_rex',
+  'TIO': 'rudra_affix_tio',
+  'NA': 'rudra_affix_na',
+  'MEL': 'rudra_affix_mel',
+  'RANDE': 'rudra_affix_rande',
+  'NATES': 'rudra_affix_nates',
+  'GON': 'rudra_affix_gon',
+  'MIM': 'rudra_affix_mim',
+};
+
 /// What a mantra or a thing is about (Tone, in rudra_battle.cpp): those alike share a colour,
 /// everywhere in the panel. The first six are the elements, in the order of [rudraOpposites].
 const _tones = {

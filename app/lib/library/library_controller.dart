@@ -155,7 +155,7 @@ class LibraryController extends GetxController {
     'emu_state_saved', 'emu_state_save_failed', 'emu_state_loaded',
     'emu_state_load_failed', 'emu_menu_options', 'emu_menu_guide', 'emu_guide_failed', 'emu_float', 'emu_menu_last', 'emu_saves_title', 'emu_save_hint', 'emu_load_none', 'emu_load_hint', 'emu_replace_title',
     'emu_replace_yes', 'emu_replace_no', 'emu_quit_save', 'emu_controls_title', 'emu_controls_message', 'emu_quit_lose', 'emu_start_continue', 'emu_disk_opacity',
-    'emu_menu_auto', 'emu_menu_comforts', 'emu_comforts_hint', 'emu_text_speed', 'emu_text_hint', 'emu_text_original', 'emu_text_fast', 'emu_text_very_fast', 'emu_text_at_once', 'emu_comfort_items',
+    'emu_menu_auto', 'emu_menu_comforts', 'emu_comforts_hint', 'emu_text_speed', 'emu_text_hint', 'emu_text_original', 'emu_text_fast', 'emu_text_very_fast', 'emu_text_at_once', 'emu_comfort_items', 'emu_comfort_mantras',
     'emu_comfort_battle', 'emu_comfort_run', 'emu_comfort_save', 'emu_comfort_foe_life', 'emu_comfort_foe_weak', 'emu_comfort_numbers',
     'emu_comfort_recap', 'emu_comfort_town', 'emu_recap_title', 'emu_recap_story', 'emu_recap_days', 'emu_recap_world', 'emu_recap_here', 'emu_recap_before', 'emu_recap_said', 'emu_recap_beasts', 'emu_recap_level', 'emu_recap_done',
     'emu_menu_savefile', 'emu_update_title', 'emu_update_new', 'emu_update_news', 'emu_update_hint', 'emu_update_auto', 'emu_update_look', 'emu_update_looking', 'emu_update_latest', 'emu_update_install', 'emu_update_downloading', 'emu_update_installing', 'emu_update_failed', 'emu_backup_password', 'emu_backup_title', 'emu_backup_hint', 'emu_backup_yes', 'emu_backup_export', 'emu_backup_auto', 'emu_backup_off',

@@ -250,7 +250,17 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - En japonés los diálogos llevan kanji y no se leen.
 - Una frase que ya está entre las tres últimas se mueve al final, no se repite. Si se habla otra vez con la misma persona la
   memoria no cambia, pero ya era la última.
-- Los mantras nombrados son palabras enteras en mayúsculas de 2 a 6 letras: puede colarse alguna que no lo sea.
+- Mantras nombrados (`mantra_words.h`): el juego los escribe entre comillas (`$39` y `$3A`), a veces con una letra borrada (`?`, `$1B`). Se
+  sacan de la ROM los que van así y los de su lista (`$FF:000C`, 12 letras cada uno), y solo cuentan esos. Los gritos y rótulos también van
+  en mayúsculas, pero ninguno coincide, ni en español ni en inglés. La `?` es una sola letra: `BRA?AM`
+  encaja con una sola palabra del diccionario (`$FF:4200`), así que BRA y AM no van sueltos.
+- De cada uno se guardan los tres primeros textos que lo nombran (`h`, palabra, textos separados por `$1E`).
+- Prefijos y sufijos (`isAffix`, `rudraAffixes`): los que enseñan los personajes. Entre comillas cuentan como los mantras; sin ellas, solo si van
+  varios seguidos. Medido con el juego: con IG, fuerza 10 a uno; LUS 20, TOME 35, REX 55, TIO 80; a todos, NA 10, MEL 20, RANDE 35, NATES 55.
+  Con LEF (cura) suben igual hasta TOME y RANDE; REX, TIO y NATES ya no. De GON y MIM se pone lo que dice el juego.
+- Más de 32 mantras (`mantra_reserve.h`): el registro (32 bytes) y el nombre entero pasan a la reserva de los apuntes de la partida, quinta
+  sección del archivo (si falta, es de 1.8.1 o antes). Con la opción, al llenarse la lista cede su sitio el último, salvo que acabe de escribirse.
+  Solo andando: en un combate o en el menú el juego puede estar usándolos. Los que están en la lista se quitan de la reserva.
 
 ### Apuntes de cada partida (`notes.h`)
 Mapas, zonas, cuaderno y bestiario van juntos en un archivo por partida guardada, con una marca (FNV-1a) del guardado al que pertenecen:

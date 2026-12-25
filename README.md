@@ -118,7 +118,7 @@ dentro del APK, gracias a [sus autores](#créditos-y-licencia).
 - **Escribir mantras con el teclado de Android** desde el panel, con una pantalla o con dos.
 - **Cuaderno de mantras**: los de tu partida y los nombrados en los diálogos.
 - **Colores de las ventanas** del juego (diálogos, menús y combates): ocho fondos y siete colores de letra, o los originales.
-- **Comodidades**, cada una con su interruptor: velocidad de los diálogos (hasta instantánea), más de nueve de cada objeto, combate automático y
+- **Comodidades**, cada una con su interruptor: velocidad de los diálogos (hasta instantánea), más de nueve de cada objeto, más de 32 mantras, combate automático y
   guardado automático (tres copias).
 - **Reproductor** con los temas del juego. La partida espera mientras escuchas.
 - **Idiomas**: inglés, con el parche de Aeon Genesis, español, con el de Lukas, o el japonés original. Se eligen en la
@@ -306,7 +306,7 @@ music are made on your device from it.
 - **Where was I?** After a day without playing, loading a game reminds you where you are, where you came through and what was said that matters.
   Only from what you have already read, offline. It can be turned off.
 - **Colours of the game's windows** (dialogue, menus and battles): eight backgrounds and seven letter colours, or the original ones.
-- **Comforts**, each with its switch: dialogue speed (up to all at once), more than nine of each item, automatic battle and autosave.
+- **Comforts**, each with its switch: dialogue speed (up to all at once), more than nine of each item, more than 32 mantras, automatic battle and autosave.
 - **Picture**: the original, or a retouched one with light, shadows and redrawn outlines, plus HD pixel, CRT and LCD filters.
 - **Save at any moment** with the floppy disk at the upper left: six slots with picture and date. The app asks before exiting, and
   *Continue* brings you back to the same moment.

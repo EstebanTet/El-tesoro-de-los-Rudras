@@ -51,7 +51,9 @@ object EmuNative {
 
     /** Takes about a second. What the answer means: Written, in cpp/write_mantra.h. */
     @JvmStatic external fun nativeWriteMantra(word: String): Int
-    @JvmStatic external fun nativeEraseMantra(n: Int): Boolean
+
+    /** Out of the list (0), from it to the reserve (1), back (2) or out of the reserve (3): moveWord, in dsnes_emu.cpp. */
+    @JvmStatic external fun nativeMoveMantra(n: Int, how: Int): Boolean
 
     /** Width and height, 2 bytes each, and RGBA: see cpp/fighter_art.h. */
     @JvmStatic external fun nativeFighterArt(number: Int): ByteArray?
@@ -133,10 +135,11 @@ object EmuNative {
                     main.post { result.success(answer) }
                 }.start()
             }
-            "eraseMantra" -> {
+            "moveMantra" -> {
                 val n = call.argument<Int>("n") ?: -1
+                val how = call.argument<Int>("how") ?: 0
                 Thread {
-                    val ok = nativeEraseMantra(n)
+                    val ok = nativeMoveMantra(n, how)
                     main.post { result.success(ok) }
                 }.start()
             }

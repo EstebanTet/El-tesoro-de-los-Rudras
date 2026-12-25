@@ -53,6 +53,7 @@ static void journal() {
   j.at(130, 5, 6, 105);  // a room without a name
   j.settle();
   assert(j.place().name == 33 && j.place().part == -1);
+  j.mantras({"IGNA"});
   j.say("Di IGNA, no Ig ni PV ni ÁBC");
   j.say("Di IGNA, no Ig ni PV ni ÁBC");
   {  // said again: the last one, not twice
@@ -70,10 +71,11 @@ static void journal() {
   assert(j.place().name == -1);
   save(j, path);
   Journal k;
+  k.mantras({"IGNA"});
   k.open(path);
   k.at(130, -1, -1, -1);
   assert(k.place().name == 33 && k.said().size() == 1 && k.said()[0].place.name == 33);
-  assert(k.entrances().at({5, 6}) == 33 && k.heard().count("IGNA"));
+  assert(k.entrances().at({5, 6}) == 33 && k.heard().at("IGNA").size() == 1);
   std::remove(path);
 }
 

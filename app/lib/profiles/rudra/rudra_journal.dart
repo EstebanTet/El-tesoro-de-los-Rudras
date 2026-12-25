@@ -56,7 +56,7 @@ class RudraRecap {
 /// The notebook, from the emulator (nativeJournal in dsnes_emu.cpp).
 class RudraJournal {
   const RudraJournal({this.version = 0, this.inside = false, this.place = '', this.entrances = const [], this.doors = const [],
-      this.said = const [], this.heard = const [], this.beasts = const [], this.recap});
+      this.said = const [], this.heard = const {}, this.beasts = const [], this.recap});
 
   final int version;
 
@@ -73,8 +73,8 @@ class RudraJournal {
   /// From old to new.
   final List<RudraSaid> said;
 
-  /// Mantras named in the dialogues and not written yet.
-  final List<String> heard;
+  /// Mantras named in the dialogues, and what is added to them, with the first things said of each.
+  final Map<String, List<String>> heard;
 
   /// Enemies met in any of the stories.
   final List<RudraBeast> beasts;
@@ -93,7 +93,7 @@ class RudraJournal {
     final entrances = <RudraSign>[];
     final doors = <RudraDoor>[];
     final said = <RudraSaid>[];
-    final heard = <String>[];
+    final heard = <String, List<String>>{};
     final beasts = <RudraBeast>[];
     List<String>? about;
     final passed = <String>[];
@@ -115,7 +115,11 @@ class RudraJournal {
         case ['v', final name] when name.isNotEmpty: passed.add(name);
         case ['q', final who, final words]: kept.add((who, words));
         case ['u', final who, final level]: levels.add((who, int.tryParse(level) ?? 0));
-        case ['h', final word]: heard.add(word);
+        case ['h', final word, ...final more]:
+          heard[word] = [
+            for (final s in (more.firstOrNull ?? '').split('\x1e'))
+              if (s.isNotEmpty) s.replaceAll('\x1f', '\n')
+          ];
         case ['b', final kind, final element, final type, final drawn, final name, final where, final part]:
           beasts.add(RudraBeast(int.tryParse(kind) ?? 0, name, int.tryParse(element) ?? 0, int.tryParse(type) ?? 0,
               drawn == '1', _place(where, part)));

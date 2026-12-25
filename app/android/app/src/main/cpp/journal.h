@@ -13,6 +13,8 @@
 #include <utility>
 #include <vector>
 
+#include "mantra_words.h"
+
 namespace rudra {
 
 class Journal {
@@ -36,16 +38,21 @@ class Journal {
   };
   using Entrances = std::map<std::pair<int, int>, int>;
 
-  static constexpr size_t kMost = 200, kSteps = 40;
+  static constexpr size_t kMost = 200, kSteps = 40, kTold = 3;
   static constexpr long long kRest = 6 * 3600;  // seconds without playing after which it is another day
   static constexpr int kWorld = 10;  // the first scenes are the world
 
   // A name that says little by itself: shop, inn, floor 2...
   static bool isPart(int name) { return name >= 96 || name == 39; }
 
+  // The words that are mantras (mantra_words.h).
+  void mantras(std::set<std::string> words) { words_ = std::move(words); }
+
   void clear() {
     const int version = version_;
+    std::set<std::string> words = std::move(words_);
     *this = Journal();
+    words_ = std::move(words);
     version_ = version + 1;
   }
 
@@ -77,10 +84,19 @@ class Journal {
       } else if (long long when; std::sscanf(line.c_str(), "n\t%lld\t%d\t%d", &when, &a, &b) == 3) {
         last_ = when, beasts_ = {a, b};
       } else if (line.rfind("h\t", 0) == 0) {
-        heard_.insert(line.substr(2));
+        const size_t tab = std::min(line.find('\t', 2), line.size());
+        const std::string word = line.substr(2, tab - 2);
+        // Until 1.8.1, any word in capitals, and not what was said of it.
+        if (!words_.count(word) && !(isAffix(word) && !words_.empty())) { line.clear(); continue; }
+        auto& told = heard_[word];
+        for (size_t i = tab + 1, end; i < line.size(); i = end + 1) {
+          end = std::min(line.find('\x1e', i), line.size());
+          told.push_back(unfold(line.substr(i, end - i)));
+        }
       }
       line.clear();
     }
+    for (const auto& s : said_) hear(s.text);
     // Those of before the places were kept: where things were said.
     if (steps_.empty()) for (const auto& s : said_) step(s.place.name, s.story, s.day);
   }
@@ -191,12 +207,18 @@ class Journal {
     }
     said_.push_back({place_, text, story_, day_});
     if (said_.size() > kMost) said_.pop_front();
-    listen(text);
+    hear(text);
     changed();
   }
 
-  // Words in capitals of what has been said: how the game writes mantras.
-  const std::set<std::string>& heard() const { return heard_; }
+  // Mantras and what is added to them, as named in what has been said, with the first things said of each.
+  using Heard = std::map<std::string, std::vector<std::string>>;
+  const Heard& heard() const { return heard_; }
+  std::string told(const std::string& word) const {
+    std::string out;
+    for (const auto& text : heard_.at(word)) out += (out.empty() ? "" : "\x1e") + fold(text);
+    return out;
+  }
 
   const Place& place() const { return place_; }
   // Goes up each time the game writes a name.
@@ -220,7 +242,7 @@ class Journal {
     for (const auto& s : steps_) std::fprintf(f, "r\t%d\t%d\t%d\n", s.name, s.story, s.day);
     for (const auto& [who, l] : levels_) std::fprintf(f, "l\t%d\t%d\t%d\n", who, l.before, l.now);
     if (last_ > 0) std::fprintf(f, "n\t%lld\t%d\t%d\n", last_, beasts_.before, beasts_.now);
-    for (const auto& word : heard_) std::fprintf(f, "h\t%s\n", word.c_str());
+    for (const auto& [word, _] : heard_) std::fprintf(f, "h\t%s\t%s\n", word.c_str(), told(word).c_str());
   }
 
   // Lines inside a line of the file (and of what the panel gets).
@@ -235,21 +257,17 @@ class Journal {
     return s;
   }
 
-  void listen(const std::string& text) {
-    auto in = [&text](size_t i, char a, char z) { return i < text.size() && text[i] >= a && text[i] <= z; };
-    for (size_t i = 0, end; i < text.size(); i = end) {
-      for (end = i; in(end, 'A', 'Z'); ++end) {}
-      const size_t size = end - i;
-      // Whole words, neither accented nor followed by small letters, of the length mantras have.
-      const bool whole = (!i || !((text[i - 1] & 0x80) || in(i - 1, 'a', 'z') || in(i - 1, '0', '9'))) &&
-                         (end >= text.size() || !((text[end] & 0x80) || in(end, 'a', 'z') || in(end, '0', '9')));
-      const std::string word = text.substr(i, size);
-      if (size >= 2 && size <= 6 && whole && word != "PV" && word != "PM" && word != "OK") heard_.insert(word);
-      if (!size) ++end;
+  void changed() { ++version_; }
+  void hear(const std::string& text) {
+    if (words_.empty()) return;
+    std::set<std::string> found;
+    mantrasIn(text, words_, found);
+    affixesIn(text, found);
+    for (const auto& word : found) {
+      auto& told = heard_[word];
+      if (told.size() < kTold && std::find(told.begin(), told.end(), text) == told.end()) told.push_back(text);
     }
   }
-
-  void changed() { ++version_; }
   void move(const Place& p) {
     if (p == place_) return;
     place_ = p;
@@ -285,7 +303,8 @@ class Journal {
   long long last_ = 0, rest_ = -1;
   int story_ = -1, day_ = 0;
   bool loaded_ = true, fresh_ = false;
-  std::set<std::string> heard_;
+  Heard heard_;
+  std::set<std::string> words_;
   Place place_;
   int named_ = 0;
   int scene_ = 0, shown_ = -1, stale_ = -1;

@@ -318,9 +318,9 @@ void main() {
     const channel = MethodChannel('test/erase');
     final asked = <Object?>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'eraseMantra' || call.method == 'autoBattle') asked.add(call.arguments);
+      if (call.method == 'moveMantra' || call.method == 'autoBattle') asked.add(call.arguments);
       return switch (call.method) {
-        'eraseMantra' => true,
+        'moveMantra' => true,
         'battle' => 'c\t0\tSion\tCazador\t0\nm\t1\tIG\t1\t35\t2\t0\tDaño: Fuego.\t1\t0\t1\t3\nm\t3\tKI\t0\t10\t8\t0\t\t1024\t0\t0\t0\n',
         _ => null,
       };
@@ -363,7 +363,73 @@ void main() {
     await pass();
     await tester.tap(find.text('Borrar'));
     await pass();
-    expect(asked, [{'n': 2}]);
+    expect(asked, [{'n': 2, 'how': 0}]);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('mantras: the reserve, and what is said of those heard and of what is added to them', (tester) async {
+    const channel = MethodChannel('test/reserve');
+    tester.view.physicalSize = const Size(2400, 6000);  // all the list at once
+    addTearDown(tester.view.reset);
+    final asked = <Object?>[];
+    var on = 'l\n';
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'moveMantra') asked.add(call.arguments);
+      return switch (call.method) {
+        'moveMantra' => true,
+        'journal' => '2\nw\t0\t\t\nh\tIG\tYa escrito.\nh\tIGNA\tLo dice un libro.\nh\tLUS\nh\tNATES\t¡NATES!\n',
+        'battle' => 'c\t0\tSion\tCazador\t0\n${on}z\t1\tKURI\t0\t0\t4\t1\t\t256\t0\t0\t0\nm\t2\tIG\t1\t35\t2\t0\t\t1\t0\t1\t3\n',
+        _ => null,
+      };
+    });
+    await tester.pumpWidget(GetMaterialApp(
+      translations: AppTranslations(),
+      locale: const Locale('es', 'ES'),
+      home: Scaffold(body: RudraPanel(values: const {'slot_flags.0': 128}, channel: channel)),
+    ));
+    Future<void> pass() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+
+    Future<void> tap(String what) async {
+      final it = what == 'IG' ? find.text(what).first : find.text(what).last;  // IG is in the guide of elements too
+      await tester.ensureVisible(it);
+      await tester.tap(it);
+      await pass();
+    }
+
+    await pass();
+    await tester.tap(find.byType(Tab).at(2));
+    await pass();
+    await tap('IG');
+    await tap('A la reserva');
+    await tap('KURI');
+    await tap('Pasar a la lista');
+    await tap('KURI');
+    await tap('Borrar');
+    await tap('Borrar');
+    expect(asked, [{'n': 1, 'how': 1}, {'n': 0, 'how': 2}, {'n': 0, 'how': 3}]);
+    expect(find.text('Prefijos y sufijos'), findsOneWidget);
+    expect(find.text('IG'), findsNWidgets(2));  // written, and in the guide: not among the heard
+    await tap('IGNA');
+    expect(find.text('Lo dice un libro.'), findsOneWidget);
+    await tap('Cerrar');
+    await tap('NATES');
+    expect(find.textContaining('Al final de un mantra de ataque'), findsOneWidget);
+    expect(find.text('¡NATES!'), findsOneWidget);
+    await tap('Cerrar');
+    // Without the trick, those there can still come back, but no more go.
+    on = '';
+    await pass();
+    await tap('IG');
+    expect(find.text('A la reserva'), findsNothing);
+    await tap('Cerrar');
+    await tap('KURI');
+    expect(find.text('Pasar a la lista'), findsOneWidget);
+    await tap('Cerrar');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -431,14 +497,14 @@ void main() {
   test('journal: places, dialogues and what is heard; the same version is the same one', () {
     const before = RudraJournal();
     const text = '3\nw\t1\tRuinas de Rulne\tPlanta 2\np\t41\t28\t1\tRuinas de Rulne\nd\t4\t5\t1\t\nd\t9\t9\t0\tBar\t0\n'
-        't\tRuinas de Rulne\t\tHuey: ¡Sion!\x1fVen.\nt\t\t\tHora: las 3. Sí: ya\nh\tIGNA\nzz\n';
+        't\tRuinas de Rulne\t\tHuey: ¡Sion!\x1fVen.\nt\t\t\tHora: las 3. Sí: ya\nh\tIGNA\nh\tLUS\tUna.\x1fFrase.\x1eOtra.\nzz\n';
     final j = RudraJournal.parse(text, before);
     expect((j.version, j.inside, j.place, j.entrances.single.name), (3, true, 'Ruinas de Rulne · Planta 2', 'Ruinas de Rulne'));
     expect([for (final d in j.doors) (d.outside, d.name)], [(true, ''), (false, 'Bar')]);
     expect(j.said.first.turns, [('Huey', '¡Sion!\nVen.')]);
     expect(const RudraSaid('', 'Se oye algo.\nRostam: ¿Qué...?\nHuey: ¡Sion! Mira: ahí.\nVen.\n¡Eh, oye: ven!').turns,
         [(null, 'Se oye algo.'), ('Rostam', '¿Qué...?'), ('Huey', '¡Sion! Mira: ahí.\nVen.\n¡Eh, oye: ven!')]);
-    expect(j.heard.single, 'IGNA');
+    expect(j.heard, {'IGNA': isEmpty, 'LUS': ['Una.\nFrase.', 'Otra.']});
     expect(RudraJournal.parse('3\n', j), same(j));
     expect(RudraJournal.parse('', j), same(j));
     expect(RudraJournal.parse(null, j), same(j));

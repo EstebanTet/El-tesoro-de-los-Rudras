@@ -62,7 +62,7 @@ class RudraPerson {
 
 /// What the game's menu tells, from the emulator (rudra_battle.cpp).
 class RudraBag {
-  const RudraBag({this.items = const [], this.worn = const [], this.gear = const [], this.sums = const {}, this.mantras = const [], this.people = const {}, this.days, this.readable = true, this.order = const {}, this.auto = false, this.numbers = true, this.life = true, this.weakness = true});
+  const RudraBag({this.items = const [], this.worn = const [], this.gear = const [], this.sums = const {}, this.mantras = const [], this.reserve = const [], this.moreMantras = false, this.people = const {}, this.days, this.readable = true, this.order = const {}, this.auto = false, this.numbers = true, this.life = true, this.weakness = true});
 
   final List<RudraItem> items;
   final List<RudraWorn> worn;
@@ -71,6 +71,10 @@ class RudraBag {
   /// The same numbers now, by character.
   final Map<int, List<int>> sums;
   final List<RudraMantra> mantras;
+
+  /// Those that do not fit in the list, and whether they can be put aside.
+  final List<RudraMantra> reserve;
+  final bool moreMantras;
 
   /// By the character's place, from 0.
   final Map<int, RudraPerson> people;
@@ -108,7 +112,7 @@ class RudraBag {
     final extra = <int, int>{};
     final order = <int, int>{};
     int? days;
-    var readable = true, auto = false, numbers = true, life = true, weakness = true;
+    var readable = true, auto = false, numbers = true, life = true, weakness = true, more = false;
     for (final line in (text ?? '').split('\n')) {
       final f = line.split('\t');
       int n(int i) => int.tryParse(f[i]) ?? 0;
@@ -116,6 +120,7 @@ class RudraBag {
       if (f[0] == 'a') auto = true;
       if (f[0] == 'n') numbers = false;
       if (f[0] == 'v') life = false;
+      if (f[0] == 'l') more = true;
       if (f[0] == 'w') weakness = false;
       if (f[0] == 'r' && f.length == 3) extra[n(1)] = n(2);
       if (f[0] == 'b' && f.length == 3) order[n(1)] = n(2);
@@ -128,7 +133,7 @@ class RudraBag {
     }
     return RudraBag(
         items: [for (final i in items) RudraItem(i.id, i.count, i.name, i.about, extra[i.id] ?? 0, i.tone)],
-        order: order, auto: auto, numbers: numbers, life: life, weakness: weakness, worn: worn, gear: gear, sums: sums, mantras: RudraMantra.parse(text), people: people, days: days, readable: readable);
+        order: order, auto: auto, numbers: numbers, life: life, weakness: weakness, worn: worn, gear: gear, sums: sums, mantras: RudraMantra.parse(text), reserve: RudraMantra.parse(text, 'z'), moreMantras: more, people: people, days: days, readable: readable);
   }
 }
 

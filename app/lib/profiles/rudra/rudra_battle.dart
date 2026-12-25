@@ -50,9 +50,10 @@ class RudraMantra {
 
   String get label => name.isEmpty ? 'rudra_mantra_n'.trParams({'n': '$number'}) : name;
 
-  static List<RudraMantra> parse(String? text) => [
+  /// Those of the list, or the ones put aside ('z').
+  static List<RudraMantra> parse(String? text, [String what = 'm']) => [
         for (final f in (text ?? '').split('\n').map((l) => l.split('\t')))
-          if (f[0] == 'm' && f.length >= 8)
+          if (f[0] == what && f.length >= 8)
             RudraMantra(int.tryParse(f[1]) ?? 0, f[2], int.tryParse(f[3]) ?? 0, int.tryParse(f[4]) ?? 0,
                 int.tryParse(f[5]) ?? 0, f[6] == '1', f[7],
                 f.length > 8 ? int.tryParse(f[8]) ?? 0 : int.tryParse(f[3]) ?? 0, f.length > 9 && f[9] == '1',

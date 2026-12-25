@@ -151,7 +151,7 @@ class EmulatorActivity : Activity() {
         @JvmStatic private external fun nativeSetWideMaps(on: Boolean)
         @JvmStatic private external fun nativeSetWindowColors(inside: Int, letters: Int)
         @JvmStatic private external fun nativeSetAutosavePrefix(prefix: String)
-        @JvmStatic private external fun nativeSetComforts(battle: Boolean, items: Boolean, saves: Boolean, run: Boolean, rudra: Boolean, text: Int, towns: Boolean)
+        @JvmStatic private external fun nativeSetComforts(battle: Boolean, items: Boolean, saves: Boolean, run: Boolean, rudra: Boolean, text: Int, towns: Boolean, mantras: Boolean)
 
         /** Width of the picture with the maps in 16:9 (cpp/dsnes_emu.cpp). */
         private const val WIDE_WIDTH = 344
@@ -506,6 +506,7 @@ class EmulatorActivity : Activity() {
             isRudra,
             if (isRudra) comforts.textSpeed.ordinal else 0,
             comforts[Comforts.Kind.TOWN_MAP],
+            isRudra && comforts[Comforts.Kind.MORE_MANTRAS],
         )
         pushCheats()
     }
