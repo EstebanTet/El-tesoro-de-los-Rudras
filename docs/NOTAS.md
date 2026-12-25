@@ -353,6 +353,9 @@ Una partida del juego lleva dentro las historias de los cuatro, así que cada fr
   marco de los teclados el 184, y las flechas de página el 186 y el 202. La mano se lleva paso a paso hacia el dedo; si un
   paso no acerca, se deshace. En combate parpadea: se recuerda 14 fotogramas. Si hay dos manos, manda la última de la lista
   de sprites: la otra es de la ventana de debajo.
+- Preguntas dentro de un diálogo (códigos 9 y 10 del texto, con dos y tres respuestas): la flecha no es la mano de los menús. El juego espera en
+  `$C0:2F37` y `$C0:2F5C` con `$0B26` en el código; `$0B2B` es la respuesta marcada y `$0B3A`, dónde va la primera flecha en la pantalla de
+  letras (`$6C00`). Tocar fuera de las respuestas no hace nada. Hasta 1.8.2 cualquier toque era una A y aceptaba la marcada. Igual en todas las ROM.
 - Teclado (nombres y mantras, igual en los dos idiomas): `$0BBD` es la tecla y `$0BBE` vale 1 en las opciones de la derecha.
   El cursor se deja junto a la tecla y se empuja una vez, para que el juego lo dibuje, y luego A. Los toques hacen cola.
 - «Escribir»: `$0BC8` vale 2 en esa lista. A coge una palabra (`$0BDA` = 1) y otra A la abre; Y la coge para copiarla

@@ -55,7 +55,37 @@ struct Room {
   }
 };
 
+// A question in a text: the answer touched is the one accepted, wherever the arrow was.
+static int answered(int answers, int start, int x, int y, int swipe = 0) {
+  static uint8_t wram[0x20000];
+  TouchView v;
+  v.answers = answers, v.answer = start, v.answersY = 189;
+  TouchPlay play;
+  play.down(x, y);
+  uint32_t before = 0;
+  for (int i = 0; i < 90; ++i) {
+    if (i == 3) play.move(x, y + swipe);
+    if (i == 5) play.up();
+    const uint32_t b = play.step(v, wram, false), now = b & ~before;
+    before = b;
+    if (now & TouchPlay::kA) return v.answer;
+    if ((now & TouchPlay::kDown) && v.answer < answers - 1) ++v.answer;
+    if ((now & TouchPlay::kUp) && v.answer) --v.answer;
+  }
+  return -1 - v.answer;  // none accepted
+}
+static void questions() {
+  for (int n : {2, 3}) for (int from = 0; from < n; ++from) {
+    for (int to = 0; to < n; ++to) for (int dy : {-7, 0, 7}) assert(answered(n, from, 100, 189 + 16 * to + dy) == to);
+    assert(answered(n, from, 100, 173) == -1 - from);  // the question itself
+    assert(answered(n, from, 100, 60) == -1 - from);
+    assert(answered(n, from, -20, 189) == -1 - from);
+  }
+  assert(answered(3, 1, 100, 189, -40) == -3 && answered(3, 1, 100, 189, 40) == -1);  // a swipe only moves the arrow
+}
+
 int main() {
+  questions();
   // Any size of map, anywhere the player is and wherever the camera is: every block that is
   // seen is the one that is touched, also when the place of the camera has gone round.
   for (int w : {16, 24, 32, 64, 96}) for (int h : {14, 16, 48, 64}) {

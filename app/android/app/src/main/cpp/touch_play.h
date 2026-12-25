@@ -14,6 +14,8 @@
 //   List of mantras to write ($7E0BC8 at 2): there A only picks a word up, to swap it with
 //                  another, and a second A opens it. A touch gives both. Y picks it up to copy it
 //                  ($7E0BDA at 2; 1 with A) and a touch on another line leaves it there.
+//   A question     in the text, with two or three answers and a small arrow, that is not the
+//                  cursor above: takes the arrow to the answer touched and presses A.
 //   Anything else  A: goes on with what is being said.
 //
 // Blocks, 16 bits each: $7F8400 + tiles of the layer + block * 2.
@@ -54,6 +56,9 @@ struct TouchView {
   uint8_t ink[256] = {};  // columns with something written, in the line of the cursor
   const uint32_t* pixels = nullptr;  // the picture, 1024 a line; `wide` points for each pixel
   int wide = 1;
+  int answers = 0;     // of the question being asked, or 0
+  int answer = 0;      // where the arrow is, from 0
+  int answersY = 0;    // middle of the first one; there are 16 from each to the next
 };
 
 class TouchPlay {
@@ -133,13 +138,14 @@ class TouchPlay {
     if (fresh_) {
       fresh_ = false;
       if (mode_ != Mode::kType) stop();
-      touched_ = v.cursor ? What::kCursor : v.map ? What::kMap : What::kRest;
+      touched_ = now.answers ? What::kAnswer : v.cursor ? What::kCursor : v.map ? What::kMap : What::kRest;
       if (touched_ == What::kMap) plan(v, wram, now_);
       if (touched_ == What::kRest) press(kA);
     }
     if (lifted_) {
       lifted_ = false;
       if (touched_ == What::kCursor && v.cursor && !type(v)) point(v, wram);
+      if (touched_ == What::kAnswer && now.answers) pick(now);
       touched_ = What::kNothing;
     } else if (finger_ && touched_ == What::kCursor && longTouch() && v.cursor && !keys_ && !moved()) {
       point(v, wram);  // a long touch is seen to work without lifting the finger
@@ -158,14 +164,15 @@ class TouchPlay {
       case Mode::kWalk: return walk(v, wram);
       case Mode::kPoint: return follow(v, wram, fighting);
       case Mode::kType: return strike(v, wram);
+      case Mode::kAnswer: return reply(now);
       default: return 0;
     }
   }
 
  private:
   using Cell = std::pair<int, int>;
-  enum class Mode { kNothing, kWalk, kPoint, kType };
-  enum class What { kNothing, kMap, kCursor, kRest };
+  enum class Mode { kNothing, kWalk, kPoint, kType, kAnswer };
+  enum class What { kNothing, kMap, kCursor, kAnswer, kRest };
   static constexpr int kRun = 3;  // blocks from which it is worth running
   static constexpr int kSwipe = 24, kBlink = 14, kLong = 30, kLongMs = 500, kWorldScenes = 10;
   static constexpr int kFeet = 0x19;
@@ -549,6 +556,26 @@ class TouchPlay {
   static constexpr int kPicked = 0xbda;
   static bool writing(const uint8_t* wram) { return wram[0xbc8] == 2; }
   bool moved() const { return std::max(std::abs(now_.first - from_.first), std::abs(now_.second - from_.second)) >= kSwipe; }
+
+  // ---- a question ----
+
+  void pick(const TouchView& v) {
+    const int y = now_.second - from_.second;
+    if (std::abs(y) >= kSwipe) return void(press(y < 0 ? kDown : kUp));
+    if (moved() || now_.first < 0 || now_.first > 255) return;
+    // The last one has the edge of the box below, and the first one, the question above.
+    const int at = now_.second - v.answersY + 8;
+    if (at < -3 || at >= v.answers * 16 + 10) return;
+    goal_ = {0, std::min(std::max(at, 0) / 16, v.answers - 1)};
+    pushes_ = 8;
+    mode_ = Mode::kAnswer;
+  }
+  uint32_t reply(const TouchView& v) {
+    const int to = goal_.second - v.answer;
+    if (v.answers && --pushes_ > 0 && to) return press(to > 0 ? kDown : kUp, 4, 6);
+    mode_ = Mode::kNothing;
+    return v.answers && !to ? press(kA) : 0;
+  }
 
   void point(const TouchView& v, const uint8_t* wram) {
     const int x = now_.first - from_.first, y = now_.second - from_.second;

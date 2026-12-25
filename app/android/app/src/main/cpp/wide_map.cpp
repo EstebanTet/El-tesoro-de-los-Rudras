@@ -357,6 +357,28 @@ extern "C" bool dsnes_map_where(int where[8], const uint8_t** grid) {
   return true;
 }
 
+// A question in the text (codes 9 and 10 of the text at $7E:C000, with two and three answers): the game waits at
+// $C0:2F37 and $C0:2F5C, with $0B26 at the code. $0B2B is the answer the arrow is at, and $0B3A where
+// the first arrow goes in the screen of letters, at $6C00 of the video memory. The same in both ROMs.
+void findQuestion(rudra::TouchView* v) {
+  const uint8* w = cpu.wram;
+  const int at = u16(w + 0xb26), code = at && at < 0x1000 ? w[0xc000 + at] : 0, arrow = u16(w + 0xb3a) - 0x6c00;
+  const int answers = code == 9 ? 2 : code == 10 ? 3 : 0;
+  if (!answers || w[0xb38] != answers * 8 || w[0xb2b] >= answers || arrow < 0 || arrow >= 0x400) return;
+  const int row = arrow >> 5;
+  for (int y = 1; y < kLines; ++y) {
+    const auto& line = ppufast.lines[y];
+    if (line.y != (uint)y || line.io.displayDisable || line.io.bgMode == 1) continue;
+    for (const auto* bg : {&line.io.bg1, &line.io.bg2, &line.io.bg3}) {
+      if (bg->screenAddress != 0x6c00 || ((y + bg->voffset) & 255) != row * 8 + 8) continue;
+      v->answers = answers;
+      v->answer = w[0xb2b];
+      v->answersY = y;
+      return;
+    }
+  }
+}
+
 // What a finger can touch in the last frame (touch_play.h).
 extern "C" void dsnes_touch_view(rudra::TouchView* v) {
   *v = {};
@@ -404,7 +426,8 @@ extern "C" void dsnes_touch_view(rudra::TouchView* v) {
       for (int x = 0; x < 256; ++x) if ((row[x * wide] >> 8 & 255) > 130) v->ink[x] = 1;
     }
   }
-  if (v->cursor || ppufast.latch.hd || ppufast.latch.ss || ppufast.latch.interlace) return;
+  if (!v->cursor) findQuestion(v);
+  if (v->cursor || v->answers || ppufast.latch.hd || ppufast.latch.ss || ppufast.latch.interlace) return;
   // A box of text is in another mode.
   for (int y = 4; y < kLines; y += 4) {
     const auto& line = ppufast.lines[y];
