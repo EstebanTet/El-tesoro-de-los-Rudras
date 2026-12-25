@@ -435,3 +435,8 @@ sueltas mucho más oscuras que sus dos vecinas y las vuelve a dibujar con los aj
   - `_View` pasa a tener centro y escala libres, en lugar de solo «todo» o «cerca»; el toque para viajar usa esa vista.
   - Tras moverlo no vuelve solo a donde está el grupo: un botón lo centra otra vez y desde ahí lo sigue.
   - Arrastrar en el mapa no debe pasar de pestaña (`TabBarView`) ni hacer viajar al soltar.
+- **El mapa de la zona se borra al volver a entrar** (fallo): al cruzar una puerta, `$7E0A27` ya trae el escenario nuevo unos
+  30 fotogramas antes de que se apague la imagen del anterior. `followRoom` llama a `RoomStore::look` con el número nuevo y el
+  tamaño viejo; si no coinciden, `look` vacía la sala, con sus puertas, y luego otra vez con el tamaño bueno. Si coinciden, se
+  apuntan como vistas casillas de la otra. Hay que esperar a que la imagen sea la del escenario (como `cameraStops`).
+- **Mapa de pueblo con sus sitios** (por decidir): entero al entrar y con las puertas rotuladas.
