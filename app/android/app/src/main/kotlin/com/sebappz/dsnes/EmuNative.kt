@@ -51,6 +51,7 @@ object EmuNative {
 
     /** Takes about a second. What the answer means: Written, in cpp/write_mantra.h. */
     @JvmStatic external fun nativeWriteMantra(word: String): Int
+    @JvmStatic external fun nativeEraseMantra(n: Int): Boolean
 
     /** Width and height, 2 bytes each, and RGBA: see cpp/fighter_art.h. */
     @JvmStatic external fun nativeFighterArt(number: Int): ByteArray?
@@ -130,6 +131,13 @@ object EmuNative {
                 Thread {
                     val answer = nativeWriteMantra(word)
                     main.post { result.success(answer) }
+                }.start()
+            }
+            "eraseMantra" -> {
+                val n = call.argument<Int>("n") ?: -1
+                Thread {
+                    val ok = nativeEraseMantra(n)
+                    main.post { result.success(ok) }
                 }.start()
             }
             "fighterArt" -> result.success(nativeFighterArt(call.argument<Int>("number") ?: 0))

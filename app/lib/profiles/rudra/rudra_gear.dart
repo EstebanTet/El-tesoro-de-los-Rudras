@@ -5,11 +5,15 @@ import '../../ui/app_theme.dart';
 import 'rudra_bag.dart';
 import 'rudra_battle.dart';
 import 'rudra_face.dart';
+import 'rudra_mantra_card.dart';
 
 /// The page of a character: half of it with what they wear, place by place, and what is in the bag for each;
 /// the other half with the mantras. The game's own menu does the rest (menu_hands.h).
 class RudraGearView extends StatefulWidget {
-  const RudraGearView({super.key, required this.bag, required this.slot, required this.onSlot, required this.values, this.onWear, this.onCast});
+  const RudraGearView({super.key, required this.bag, required this.slot, required this.onSlot, required this.values, this.onWear, this.onCast, this.onErase});
+
+  /// To delete a mantra. Null while it cannot be done.
+  final ValueChanged<RudraMantra>? onErase;
 
   final Map<String, int?> values;
   final void Function(RudraMantra, int on)? onCast;
@@ -171,7 +175,7 @@ class _RudraGearViewState extends State<RudraGearView> {
           half('rudra_equipment'.tr, gearHalf),
           const SizedBox(width: 14),
           half('${'rudra_mantras'.tr} · ${widget.values['mp.$slot'] ?? '?'} ${'rudra_mp'.tr}',
-              RudraSpells(bag: bag, slot: slot, values: widget.values, onCast: widget.onCast)),
+              RudraSpells(bag: bag, slot: slot, values: widget.values, onCast: widget.onCast, onErase: widget.onErase)),
         ]),
       ),
     ]);
@@ -180,7 +184,10 @@ class _RudraGearViewState extends State<RudraGearView> {
 
 /// The mantras as said by one character: those that work out of a battle, to touch, and the rest.
 class RudraSpells extends StatelessWidget {
-  const RudraSpells({super.key, required this.bag, required this.slot, required this.values, this.onCast});
+  const RudraSpells({super.key, required this.bag, required this.slot, required this.values, this.onCast, this.onErase});
+
+  /// Null while it cannot be done.
+  final ValueChanged<RudraMantra>? onErase;
 
   final RudraBag bag;
   final int slot;
@@ -220,18 +227,28 @@ class RudraSpells extends StatelessWidget {
       final can = m.castable && stands && points >= m.cost;
       return InkWell(
         onTap: can && onCast != null ? () => _ask(context, m) : null,
-        child: Opacity(
-          opacity: can ? 1 : 0.5,
-          child: RudraLine(
-            tone: m.tone,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                Expanded(child: Text(m.label, style: t.titleMedium)),
-                Text('${m.cost} ${'rudra_mp'.tr}', style: t.titleMedium?.copyWith(color: Snes.yellow)),
-              ]),
-              Text([if (m.about.isNotEmpty) m.about, m.target].join(' · '), style: t.bodyMedium?.copyWith(color: Snes.muted)),
-            ]),
-          ),
+        child: RudraLine(
+          tone: m.tone,
+          child: Row(children: [
+            Expanded(
+              child: Opacity(
+                opacity: can ? 1 : 0.5,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    Expanded(child: Text(m.label, style: t.titleMedium)),
+                    Text('${m.cost} ${'rudra_mp'.tr}', style: t.titleMedium?.copyWith(color: Snes.yellow)),
+                  ]),
+                  Text([if (m.about.isNotEmpty) m.about, m.target].join(' · '), style: t.bodyMedium?.copyWith(color: Snes.muted)),
+                  if (m.halves > 0) RudraStars(m.halves),
+                ]),
+              ),
+            ),
+            IconButton(
+              onPressed: () => RudraMantraCard.open(context, m, onErase: onErase),
+              icon: Icon(Icons.info_outline_rounded, color: Snes.lavender),
+              tooltip: 'rudra_mantra_more'.tr,
+            ),
+          ]),
         ),
       );
     }

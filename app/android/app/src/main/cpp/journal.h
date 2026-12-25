@@ -159,6 +159,7 @@ class Journal {
     if (shown < 0) stale_ = -1;
     if (scene < kWorld || shown < 0 || shown == stale_) return;
     stale_ = shown;
+    ++named_;
     if (isPart(shown) && place_.name >= 0 && !isPart(place_.name)) move({place_.name, shown});
     else move({shown, -1});
     note(scenes_[scene], place_);
@@ -192,11 +193,14 @@ class Journal {
     const std::string name = line.substr(0, line.find('\t'));
     if (!name.empty()) note(wrote_[name], line);
   }
+  void forget(const std::string& name) { if (wrote_.erase(name)) changed(); }
   const std::map<std::string, std::string>& mantras() const { return wrote_; }
   // Words in capitals of what has been said: how the game writes mantras.
   const std::set<std::string>& heard() const { return heard_; }
 
   const Place& place() const { return place_; }
+  // Goes up each time the game writes a name.
+  int named() const { return named_; }
   Place placeOf(int scene) const {
     const auto it = scenes_.find(scene);
     return it == scenes_.end() ? Place{} : it->second;
@@ -294,6 +298,7 @@ class Journal {
   std::map<std::string, std::string> wrote_;
   std::set<std::string> heard_;
   Place place_;
+  int named_ = 0;
   int scene_ = 0, shown_ = -1, stale_ = -1;
   int version_ = 1;
   bool dirty_ = false;

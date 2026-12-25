@@ -418,29 +418,29 @@ El juego oscurece una línea entera donde empieza y acaba cada cuadro (8 y 65 ar
 para cambiar de modo gráfico sin que se vea. `dsnes_mend_lines()` (`wide_map.cpp`) busca, antes de leer cada imagen, las líneas
 sueltas mucho más oscuras que sus dos vecinas y las vuelve a dibujar con los ajustes de la vecina que sea del mapa.
 
-## Pendiente para la próxima versión
+### Aviso de versión nueva
+`Updates.kt` guarda lo encontrado en las preferencias, lo intenta cuatro veces y vuelve a mirar pasadas seis horas. Lo que se ve en la esquina de
+la primera pantalla sale de ahí, aunque la respuesta de GitHub llegara cuando ya se estaba jugando.
 
-- **Avisos de versión nueva que no se pierden:** empezado en la rama de trabajo, sin compilar ni probar.
-- **Poder desactivar el cambio de pantallas al deslizar**, para dispositivos de doble pantalla:
-  - Solo se ofrece y solo actúa con dos pantallas: con una, deslizar es la forma de llegar al panel.
-  - Es de cada dispositivo. No va en los `.rudras` ni en la nube (`DsnesBackup.buildZip`), y su fichero de
-    preferencias, aparte del resto, se excluye también de la copia de Android (`backup_rules.xml` y
-    `data_extraction_rules.xml`), que si no lo pasaría a un dispositivo nuevo.
-  - Desactivado, tampoco sale el tutorial de deslizar.
-- **Combate automático desde la pestaña Combate, también fuera de los combates:** hoy el botón solo sale durante
-  uno; fuera hay que ir a *Opciones → Comodidades*. Es el mismo ajuste en los dos sitios (`Comforts.AUTO_BATTLE`),
-  y el panel tiene que saber su estado aunque no haya combate (la línea `a` solo llega dentro de uno).
-- **Ampliar y mover el mapa del panel** (`rudra_map.dart`), el del mundo y el de la zona:
-  - Botones «+» y «−», y arrastrar con el dedo; también pellizcar. Con mando, los botones se alcanzan con el foco.
-  - `_View` pasa a tener centro y escala libres, en lugar de solo «todo» o «cerca»; el toque para viajar usa esa vista.
-  - Tras moverlo no vuelve solo a donde está el grupo: un botón lo centra otra vez y desde ahí lo sigue.
-  - Arrastrar en el mapa no debe pasar de pestaña (`TabBarView`) ni hacer viajar al soltar.
-- **El mapa de la zona se borra al volver a entrar** (fallo): al cruzar una puerta, `$7E0A27` ya trae el escenario nuevo unos
-  30 fotogramas antes de que se apague la imagen del anterior. `followRoom` llama a `RoomStore::look` con el número nuevo y el
-  tamaño viejo; si no coinciden, `look` vacía la sala, con sus puertas, y luego otra vez con el tamaño bueno. Si coinciden, se
-  apuntan como vistas casillas de la otra. Hay que esperar a que la imagen sea la del escenario (como `cameraStops`).
-- **Mapa de pueblo con sus sitios** (decidido):
-  - En los pueblos, entero al entrar; en cuevas y mazmorras se sigue descubriendo al andar.
-  - Cada puerta se rotula al visitarla: «Tienda», «Posada», «Casa»… Falta saber si el juego las distingue; si no, por lo que
-    pasa dentro (menú de compra, dormir). En los cinco idiomas.
-- Sin decidir: pasar al mapa del mundo los sitios del mapa que enseña el juego en el segundo pueblo, al consultarlo.
+### Mapa de la zona
+- Al cruzar una puerta, `$7E0A27` trae el escenario nuevo unos 30 fotogramas antes de que se apague la imagen del anterior. `sceneShown()`
+  espera a la oscuridad; antes se apuntaban casillas de una sala en otra, o se vaciaba si los tamaños no coincidían. Por eso los mapas de
+  zona anteriores (`RRM1`) no se leen.
+- Los escenarios sin combates al azar (`$7E0A41 & 15` = 0) se marcan enteros al entrar: todo lo que se vería andando desde el grupo
+  (`TouchPlay::walkable` y `RoomStore::walk`). Incluye alguna sala de mazmorra sin enemigos.
+- Una puerta toma el nombre que el juego escribe al cruzarla (Tienda, Hotel, Bar…). Si no escribe ninguno, desde un pueblo y a un sitio de
+  menos de 300 casillas, es una «Casa».
+
+### Mantras
+- Borrar uno es dejar a cero su ficha (`$7E:E200`, 32 bytes) y su nombre (`$7E:E600`), lo mismo que hace el juego al borrar la palabra en su menú.
+- Estrellas (`strengthOf`, en `rudra_battle.cpp`): el poder (+$10) según la cuenta que usa el juego (+$14 & 15: 6 daño, 5 cura, 3 cambia
+  atributos). El daño tiene seis escalones, 10, 20, 35, 55, 80 y 110; lo demás llega a unos 60. Medido con más de 400 palabras escritas en el juego.
+  Los que solo surten efecto o no (estados, invencible…) no llevan estrellas.
+
+### Preferencias del dispositivo
+`DeviceOptions` (`device.xml`): lo que no debe pasar de un dispositivo a otro. Fuera de los `.rudras`, de la nube y de la copia de Android.
+
+## Sin decidir
+
+- Pasar al mapa del mundo los sitios del mapa que enseña el juego en el segundo pueblo, al consultarlo.
+- Una sección «¿Qué hago ahora?» a partir de una guía en PDF.

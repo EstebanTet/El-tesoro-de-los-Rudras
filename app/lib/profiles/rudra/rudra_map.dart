@@ -15,7 +15,7 @@ import 'rudra_journal.dart';
 /// The world the emulator has seen (nativeMap): 8x8 RGBA pixels a block,
 /// transparent where the player has not been.
 class RudraMapData {
-  const RudraMapData(this.version, this.width, this.height, this.at, this.inside, this.places, this.pixels, [this.trip = 0, this.goal = Offset.zero]);
+  RudraMapData(this.version, this.width, this.height, this.at, this.inside, this.places, this.pixels, [this.trip = 0, this.goal = Offset.zero]);
 
   static const block = 8;
   static const _head = 40;
@@ -62,6 +62,24 @@ class RudraMapData {
 
   Rect get whole => Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble());
 
+  /// The part of the picture with something drawn, with a little around; the whole when nothing is known.
+  /// The one before gives its own to those that come without picture.
+  late Rect seen = _seen();
+  Rect _seen() {
+    final p = pixels;
+    var box = Rect.zero;
+    if (p == null) return whole;
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        // The middle of the block.
+        if (p[((y * block + block ~/ 2) * width * block + x * block + block ~/ 2) * 4 + 3] == 0) continue;
+        final b = Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1);
+        box = box.isEmpty ? b : box.expandToInclude(b);
+      }
+    }
+    return box.isEmpty ? whole : box.inflate(1).intersect(whole);
+  }
+
   Future<ui.Image> image() {
     final done = Completer<ui.Image>();
     ui.decodeImageFromPixels(
@@ -90,7 +108,11 @@ class _RudraMapState extends State<RudraMap> {
   RudraMapData? _map;
   ui.Image? _image;
   bool _busy = false;
-  bool _all = true;
+
+  /// Logical pixels a block, and what is in the middle, once the player changes them. Until then, all that has
+  /// been seen, and whoever leads in the middle.
+  double? _scale;
+  Offset? _center;
   ui.Image? _face;
   int _look = -1;
 
@@ -102,7 +124,8 @@ class _RudraMapState extends State<RudraMap> {
     if (area == _area) return;
     setState(() {
       _area = area;
-      _all = !area;
+      _scale = null;
+      _center = null;
       _map = null;
       _image?.dispose();
       _image = null;
@@ -140,6 +163,27 @@ class _RudraMapState extends State<RudraMap> {
     old?.dispose();
   }
 
+  _View _viewOf(RudraMapData map, Size size) => _View(map, size, _scale, _center, _area);
+
+  void _zoom(double by) {
+    final map = _map, size = _size;
+    if (map == null || size == null) return;
+    setState(() => _scale = _viewOf(map, size).scale * by);
+  }
+
+  /// Of the picture on the screen.
+  Size? _size;
+
+  /// What the fingers took hold of: the block under them, and the scale then.
+  Offset _held = Offset.zero;
+  double _from = 1;
+
+  void _move(ScaleUpdateDetails d, RudraMapData map, Size size) => setState(() {
+        if (d.scale != 1) _scale = _View(map, size, _from * d.scale, null, _area).scale;
+        final view = _viewOf(map, size);
+        _center = _View(map, size, _scale, _held - (d.localFocalPoint - view.middle) / view.scale, _area).center;
+      });
+
   /// To the block touched, or to the place whose mark is under the finger.
   void _travel(Offset touch, Size size) {
     final map = _map;
@@ -148,7 +192,7 @@ class _RudraMapState extends State<RudraMap> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('rudra_map_leave'.tr)));
       return;
     }
-    final view = _View(map, size, _all, _area);
+    final view = _viewOf(map, size);
     var to = view.block(touch);
     if (!map.whole.contains(to)) return;
     var nearest = 28.0;
@@ -190,7 +234,11 @@ class _RudraMapState extends State<RudraMap> {
       final image = map.pixels == null ? null : await map.image();
       if (!mounted || area != _area) return image?.dispose();
       final old = image == null ? null : _image;
+      final before = _map;
+      if (map.pixels == null && before != null) map.seen = before.seen;
       setState(() {
+        // Through a door: what was in the middle is of the other place.
+        if (before != null && (before.width != map.width || (before.at != null && map.at != null && (before.at! - map.at!).distance > 12))) _center = null;
         _map = map;
         _image = image ?? _image;
       });
@@ -225,6 +273,8 @@ class _RudraMapState extends State<RudraMap> {
           decoration: BoxDecoration(
               shape: BoxShape.circle, color: full ? color : Snes.bg, border: Border.all(width: full ? 1 : 2, color: full ? Colors.black : color)),
         );
+    Widget button(IconData icon, String key, VoidCallback? act) => IconButton(
+          onPressed: act, icon: Icon(icon, size: 28), tooltip: key.tr, color: Snes.yellow, disabledColor: Snes.muted.withValues(alpha: 0.4));
     final face = _face;
     return Column(children: [
       Row(children: [
@@ -232,21 +282,34 @@ class _RudraMapState extends State<RudraMap> {
           child: Text(_area ? (place.isEmpty ? 'rudra_here'.tr : place) : 'rudra_world'.tr,
               overflow: TextOverflow.ellipsis, style: t.titleMedium?.copyWith(color: Snes.lavender)),
         ),
-        if (map.at != null)
-          TextButton(onPressed: () => setState(() => _all = !_all), child: Text((_all ? 'rudra_map_closer' : 'rudra_map_whole').tr)),
         if (_inside ?? false)
           TextButton(onPressed: () => _show(!_area), child: Text((_area ? 'rudra_world' : 'rudra_here').tr)),
       ]),
       Expanded(
-        child: LayoutBuilder(
-          builder: (context, box) => GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (touch) => _travel(touch.localPosition, box.biggest),
-            child: ClipRect(
-              child: CustomPaint(size: box.biggest, painter: _MapPainter(map, image, face, _all, _area, widget.journal)),
-            ),
+        child: Row(children: [
+          Expanded(
+            child: LayoutBuilder(builder: (context, box) {
+              final size = _size = box.biggest;
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (touch) => _travel(touch.localPosition, size),
+                onScaleStart: (d) {
+                  final view = _viewOf(map, size);
+                  _held = view.block(d.localFocalPoint);
+                  _from = view.scale;
+                },
+                onScaleUpdate: (d) => _move(d, map, size),
+                child: ClipRect(child: CustomPaint(size: size, painter: _MapPainter(map, image, face, _viewOf(map, size), _area, widget.journal))),
+              );
+            }),
           ),
-        ),
+          // Beside the map: over it they would hide places, and at that side a finger may be changing the screens.
+          Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            button(Icons.add_rounded, 'rudra_map_in', () => _zoom(1.5)),
+            button(Icons.remove_rounded, 'rudra_map_out', () => _zoom(1 / 1.5)),
+            button(Icons.my_location_rounded, 'rudra_map_center', map.at == null || _center == null ? null : () => setState(() => _center = null)),
+          ]),
+        ]),
       ),
       const SizedBox(height: 6),
       Text(_says(map), textAlign: TextAlign.center, style: t.bodyMedium),
@@ -266,20 +329,22 @@ class _RudraMapState extends State<RudraMap> {
   }
 }
 
-/// Where the map goes in a box: all of it, or the surroundings of the player.
+/// Where the map goes in a box. Without a scale, all that is known of it; without a centre, the player's place.
 class _View {
-  factory _View(RudraMapData map, Size size, bool all, bool area) {
-    final here = map.at;
-    final close = !all && here != null;
-    return _View._(
-        size.center(Offset.zero),
-        close ? here : map.whole.center,
-        close ? size.shortestSide / (area ? 24 : near) : math.min(size.width / map.width, size.height / map.height));
+  factory _View(RudraMapData map, Size size, double? scale, Offset? center, bool area) {
+    final known = area ? map.seen : map.whole;
+    double fit(Rect r) => math.min(size.width / r.width, size.height / r.height);
+    // A big cave would be too small.
+    final usual = area ? fit(known).clamp(size.shortestSide / 48, size.shortestSide / 16) : fit(known);
+    final least = math.min(usual, fit(known));
+    final s = (scale ?? usual).clamp(least, math.max(least, size.shortestSide / 6)).toDouble();
+    // Never past the edges; what fits, in the middle.
+    double at(double c, double from, double to, double box) =>
+        (to - from) * s <= box ? (from + to) / 2 : c.clamp(from + box / 2 / s, to - box / 2 / s).toDouble();
+    final c = center ?? map.at ?? known.center;
+    return _View._(size.center(Offset.zero), Offset(at(c.dx, known.left, known.right, size.width), at(c.dy, known.top, known.bottom, size.height)), s);
   }
   _View._(this.middle, this.center, this.scale);
-
-  /// Blocks across the shorter side when showing the surroundings.
-  static const near = 40.0;
 
   final Offset middle, center;
 
@@ -291,12 +356,13 @@ class _View {
 }
 
 class _MapPainter extends CustomPainter {
-  _MapPainter(this.map, this.image, this.face, this.all, this.area, this.journal);
+  _MapPainter(this.map, this.image, this.face, this.view, this.area, this.journal);
 
   final RudraMapData map;
   final ui.Image image;
   final ui.Image? face;
-  final bool all, area;
+  final _View view;
+  final bool area;
   final RudraJournal journal;
 
   static const red = Color(0xFFD8232A);
@@ -305,12 +371,11 @@ class _MapPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     _parchment(canvas, size);
-    final view = _View(map, size, all, area);
     canvas.drawImageRect(
       image,
       Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
       Rect.fromPoints(view.point(Offset.zero), view.point(map.whole.bottomRight)),
-      Paint()..filterQuality = FilterQuality.medium,
+      Paint()..filterQuality = view.scale >= RudraMapData.block ? FilterQuality.none : FilterQuality.medium,
     );
     void dot(Offset at, Color color, {bool full = true}) {
       canvas.drawCircle(at, 6, Paint()..color = Colors.black);
@@ -338,7 +403,7 @@ class _MapPainter extends CustomPainter {
       if (here != null) Rect.fromCircle(center: here, radius: _face),
     ];
     for (final (at, _, _, name) in signs) {
-      if (name.isEmpty) continue;
+      if (name.isEmpty || !(Offset.zero & size).contains(at)) continue;
       final text = TextPainter(
         text: TextSpan(text: name, style: const TextStyle(fontFamily: 'PixelifySans', fontSize: 13, color: Color(0xFF2B1B08), fontWeight: FontWeight.w700)),
         textDirection: TextDirection.ltr,
@@ -416,5 +481,5 @@ class _MapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MapPainter old) => old.image != image || old.face != face || old.map != map || old.all != all || old.area != area || old.journal != journal;
+  bool shouldRepaint(_MapPainter old) => old.image != image || old.face != face || old.map != map || old.view.scale != view.scale || old.view.center != view.center || old.area != area || old.journal != journal;
 }

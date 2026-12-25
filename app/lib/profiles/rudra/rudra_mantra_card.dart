@@ -1,0 +1,105 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../ui/app_theme.dart';
+import 'rudra_battle.dart';
+import 'rudra_mantras.dart';
+
+/// Five stars, filled by halves.
+class RudraStars extends StatelessWidget {
+  const RudraStars(this.halves, {super.key, this.size = 18});
+
+  /// From 0 to 10.
+  final int halves;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: '${halves / 2} / 5',
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          for (var i = 1; i <= 5; i++)
+            Icon(
+              halves >= i * 2 ? Icons.star_rounded : halves == i * 2 - 1 ? Icons.star_half_rounded : Icons.star_outline_rounded,
+              size: size,
+              color: halves >= i * 2 - 1 ? Snes.yellow : Snes.muted,
+            ),
+        ]),
+      );
+}
+
+/// All that is known of a mantra, with what to delete it.
+class RudraMantraCard extends StatelessWidget {
+  const RudraMantraCard(this.mantra, {super.key, this.canErase = false});
+
+  final RudraMantra mantra;
+  final bool canErase;
+
+  /// `onErase` once the player is sure; null for those that are not in the list now.
+  static Future<void> open(BuildContext context, RudraMantra mantra, {ValueChanged<RudraMantra>? onErase}) async {
+    final erase = await showDialog<bool>(
+        context: context, builder: (_) => RudraMantraCard(mantra, canErase: onErase != null));
+    if (erase != true || !context.mounted) return;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('rudra_erase_ask'.trParams({'n': mantra.label})),
+        content: Text('rudra_erase_note'.tr),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text('cancel'.tr)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text('rudra_erase'.tr)),
+        ],
+      ),
+    );
+    if (sure == true) onErase?.call(mantra);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final m = mantra;
+    final tone = rudraTone(m.tone);
+    Widget line(String name, Widget what) => Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(children: [
+            SizedBox(width: 130, child: Text(name, style: t.bodyLarge?.copyWith(color: Snes.lavender))),
+            Expanded(child: Align(alignment: Alignment.centerLeft, child: what)),
+          ]),
+        );
+    return AlertDialog(
+      title: Row(children: [
+        Expanded(child: Text(m.label)),
+        Text('${m.cost} ${'rudra_mp'.tr}', style: t.titleMedium?.copyWith(color: Snes.yellow)),
+      ]),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (m.about.isNotEmpty) Text(m.about, style: t.bodyLarge),
+            if (m.halves > 0)
+              line('rudra_effect_${m.effect}'.tr, RudraStars(m.halves, size: 28))
+            else
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text('rudra_effect_none'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
+              ),
+            if (tone case (final name, final color)?)
+              line(
+                'rudra_mantra_kind'.tr,
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.circle, size: 14, color: Color(color)),
+                  const SizedBox(width: 6),
+                  Flexible(child: Text(name.tr, style: t.bodyLarge)),
+                ]),
+              ),
+            line('rudra_mantra_whom'.tr, Text(m.target, style: t.bodyLarge)),
+            line('rudra_mantra_when'.tr, Text((m.castable ? 'rudra_mantra_always' : 'rudra_spells_fight').tr, style: t.bodyLarge)),
+          ]),
+        ),
+      ),
+      actions: [
+        if (canErase) TextButton(onPressed: () => Navigator.pop(context, true), child: Text('rudra_erase'.tr)),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text('rudra_recap_close'.tr)),
+      ],
+    );
+  }
+}

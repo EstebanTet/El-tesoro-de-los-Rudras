@@ -15,6 +15,23 @@ enum class SwipeZone(val key: String, val fallback: String, val dp: Float) {
     WIDE("emu_swipe_wide", "Wide", 170f),
 }
 
+/**
+ * What belongs to this device and not to who plays: it goes neither in the copies nor in the cloud, and Android's
+ * own copy leaves it out too (res/xml/backup_rules.xml and data_extraction_rules.xml).
+ */
+class DeviceOptions(context: Context) {
+    private val prefs = context.getSharedPreferences("device", Context.MODE_PRIVATE)
+
+    /** With two screens, the swipe makes them change places. */
+    var swipeSwaps: Boolean
+        get() = prefs.getBoolean(SWIPE_SWAPS, true)
+        set(on) = prefs.edit().putBoolean(SWIPE_SWAPS, on).apply()
+
+    private companion object {
+        const val SWIPE_SWAPS = "swipeSwaps"
+    }
+}
+
 /** Whether a finger makes the swipe. Distances in dp, times in ms. */
 class SwipeTrack {
     private var x = 0f
@@ -92,10 +109,13 @@ class EdgeSwipe(private val view: View, private val onPanel: (y: Float) -> Boole
         /** The one chosen in the options. */
         var zone = SwipeZone.NORMAL
 
+        /** Off, no finger may be going to swipe. */
+        var on = true
+
         /** Whether a finger at [x] on the game may be going to swipe. */
         fun starts(view: View, x: Float): Boolean {
             val dp = view.resources.displayMetrics.density
-            return (view.width - x) / dp < SwipeTrack.reach(view.width / dp, zone, false)
+            return on && (view.width - x) / dp < SwipeTrack.reach(view.width / dp, zone, false)
         }
 
         /** The phone's own gesture of going back stays away from the right side of [view]. The left one keeps it. */

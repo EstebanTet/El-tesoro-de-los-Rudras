@@ -83,6 +83,24 @@ class TouchPlay {
     trip_ = true;
     set(v, wram, beside(v, {x, y}, 2));
   }
+  // The blocks of a room where one can walk from (x, y), without going through a door.
+  static std::vector<uint8_t> walkable(const TouchView& v, int x, int y) {
+    std::vector<uint8_t> out((size_t)v.w * v.h, 0);
+    if (!v.map || !inside(v, {x, y})) return out;
+    std::vector<Cell> next{{x, y}};
+    out[(size_t)y * v.w + x] = 1;
+    while (!next.empty()) {
+      const Cell c = next.back();
+      next.pop_back();
+      for (int d = 0; d < 4; ++d) {
+        const Cell n{c.first + dx(d), c.second + dy(d)};
+        if (!inside(v, n) || out[(size_t)n.second * v.w + n.first] || !enters(v, c, n, d)) continue;
+        out[(size_t)n.second * v.w + n.first] = 1;
+        if (!leads(v, n)) next.push_back(n);
+      }
+    }
+    return out;
+  }
   // 0 not travelling, 1 there, 2 as near as one gets.
   int trip() const { return !trip_ || !(walking() || wait_ || over_ > 0) ? 0 : near_ ? 2 : 1; }
   std::pair<int, int> goal() const { return goal_; }

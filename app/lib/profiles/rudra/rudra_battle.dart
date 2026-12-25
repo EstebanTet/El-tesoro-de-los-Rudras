@@ -22,7 +22,7 @@ class RudraEnemy {
 }
 
 class RudraMantra {
-  const RudraMantra(this.number, this.name, this.element, this.power, this.cost, this.all, [this.about = '', this.tone = 0, this.castable = false]);
+  const RudraMantra(this.number, this.name, this.element, this.power, this.cost, this.all, [this.about = '', this.tone = 0, this.castable = false, this.effect = 0, this.halves = 0]);
 
   /// Place in the player's list, from 1.
   final int number;
@@ -40,6 +40,12 @@ class RudraMantra {
   /// Out of battles too, as the game's menu tells it.
   final bool castable;
 
+  /// At what it is strong: 1 harm, 2 cure, 3 help, 4 hinder; 0 when it just works or does not.
+  final int effect;
+
+  /// How strong, from the numbers of the game: half stars, from 1 to 10 (strengthOf in rudra_battle.cpp).
+  final int halves;
+
   String get target => (all ? 'rudra_all' : 'rudra_one').tr;
 
   String get label => name.isEmpty ? 'rudra_mantra_n'.trParams({'n': '$number'}) : name;
@@ -49,7 +55,8 @@ class RudraMantra {
           if (f[0] == 'm' && f.length >= 8)
             RudraMantra(int.tryParse(f[1]) ?? 0, f[2], int.tryParse(f[3]) ?? 0, int.tryParse(f[4]) ?? 0,
                 int.tryParse(f[5]) ?? 0, f[6] == '1', f[7],
-                f.length > 8 ? int.tryParse(f[8]) ?? 0 : int.tryParse(f[3]) ?? 0, f.length > 9 && f[9] == '1')
+                f.length > 8 ? int.tryParse(f[8]) ?? 0 : int.tryParse(f[3]) ?? 0, f.length > 9 && f[9] == '1',
+                f.length > 11 ? int.tryParse(f[10]) ?? 0 : 0, f.length > 11 ? int.tryParse(f[11]) ?? 0 : 0)
       ];
 }
 
@@ -145,7 +152,11 @@ class RudraBattleView extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('rudra_battle_none'.tr,
                 textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: Snes.muted)),
-            if (reveal != null) ...[const SizedBox(height: 28), reveal],
+            if (onAuto != null) ...[
+              const SizedBox(height: 28),
+              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 380), child: RudraAuto(on: auto, onChanged: onAuto!)),
+            ],
+            if (reveal != null) ...[const SizedBox(height: 12), reveal],
           ]),
         ),
       );
@@ -192,11 +203,14 @@ class RudraAuto extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) => SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text('rudra_auto'.tr, style: Theme.of(context).textTheme.bodyLarge),
-        value: on,
-        onChanged: onChanged,
+  Widget build(BuildContext context) => Material(
+        type: MaterialType.transparency,
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('rudra_auto'.tr, style: Theme.of(context).textTheme.bodyLarge),
+          value: on,
+          onChanged: onChanged,
+        ),
       );
 }
 

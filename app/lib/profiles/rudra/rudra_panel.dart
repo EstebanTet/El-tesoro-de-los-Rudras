@@ -14,6 +14,7 @@ import 'rudra_journal.dart';
 import 'rudra_mantras.dart';
 import 'rudra_face.dart';
 import 'rudra_gear.dart';
+import 'rudra_mantra_card.dart';
 import 'rudra_map.dart';
 import 'rudra_music.dart';
 import 'rudra_orders.dart';
@@ -52,7 +53,7 @@ class RudraPanel extends StatefulWidget {
 }
 
 class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateMixin {
-  static const _battleTab = 3;
+  static const _battleTab = 3, _mapTab = 5;
 
   late final _tabs = TabController(length: 7, vsync: this);
   Timer? _timer;
@@ -76,6 +77,14 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(milliseconds: 400), (_) => _refresh());
+    _tabs.addListener(_tabChanged);
+  }
+
+  /// On the map a finger moves the map, not the tabs.
+  bool _onMap = false;
+  void _tabChanged() {
+    final on = _tabs.index == _mapTab;
+    if (on != _onMap) setState(() => _onMap = on);
   }
 
   @override
@@ -117,6 +126,8 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(no.tr)));
     }
   }
+
+  Future<void> _erase(RudraMantra m) => _menu('eraseMantra', {'n': m.number - 1}, 'rudra_erase_no');
 
   void _setAuto(bool on) => widget.channel.invokeMethod<void>('autoBattle', {'on': on}).catchError((_) {});
 
@@ -187,11 +198,12 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
         // The game takes a moment, out of sight.
         SizedBox(height: 10, child: _using ? const Center(child: LinearProgressIndicator(minHeight: 3)) : null),
         Expanded(
-          child: TabBarView(controller: _tabs, children: [
+          child: TabBarView(controller: _tabs, physics: _onMap ? const NeverScrollableScrollPhysics() : null, children: [
             if (_bag.people.containsKey(_gear))
               RudraGearView(
                 key: ValueKey(_gear), bag: _bag, slot: _gear!, values: widget.values,
                 onCast: idle ? (m, on) => _menu('cast', {'a': m.number - 1, 'b': _gear!, 'c': on}, 'rudra_use_no') : null,
+                onErase: idle ? _erase : null,
                 onSlot: (s) => setState(() => _gear = s),
                 onWear: idle ? (place, id) => _menu('wear', {'a': _gear!, 'b': place, 'c': id}, 'rudra_wear_no') : null,
               )
@@ -206,6 +218,7 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
               mantras: _Mantras(
               mantras: _bag.mantras,
               journal: _journal,
+              onErase: idle ? _erase : null,
               writer: _battle != null || _bag.people.isEmpty || !_bag.readable
                   ? null
                   : RudraWriter(channel: widget.channel, latin: _bag.latin),
@@ -214,7 +227,8 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
             RudraBattleView(
               battle: _battle,
               auto: _bag.auto,
-              onAuto: _setAuto,
+              // Before a game is loaded there is no one to fight.
+              onAuto: _battle != null || _bag.people.isNotEmpty ? _setAuto : null,
               orders: _order == null || _battle == null || _bag.auto
                   ? null
                   : RudraOrders(
@@ -386,7 +400,10 @@ class _Book extends StatelessWidget {
 }
 
 class _Mantras extends StatelessWidget {
-  const _Mantras({required this.mantras, required this.journal, this.writer});
+  const _Mantras({required this.mantras, required this.journal, this.writer, this.onErase});
+
+  /// Null while it cannot be done.
+  final ValueChanged<RudraMantra>? onErase;
 
   /// To write another; null in a battle.
   final Widget? writer;
@@ -404,7 +421,12 @@ class _Mantras extends StatelessWidget {
         );
     return ListView(children: [
       ?writer,
-      for (final m in mantras) _Mantra(m),
+      if (mantras.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text('rudra_mantras_touch'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
+        ),
+      for (final m in mantras) _Mantra(m, onErase: onErase),
       if (others.isNotEmpty) heading('rudra_mantras_others'),
       for (final m in others) _Mantra(m),
       if (journal.heard.isNotEmpty) ...[
@@ -448,14 +470,17 @@ class _Mantras extends StatelessWidget {
 }
 
 class _Mantra extends StatelessWidget {
-  const _Mantra(this.mantra);
+  const _Mantra(this.mantra, {this.onErase});
+  final ValueChanged<RudraMantra>? onErase;
   final RudraMantra mantra;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final tone = rudraTone(mantra.tone);
-    return RudraLine(
+    return InkWell(
+      onTap: () => RudraMantraCard.open(context, mantra, onErase: onErase),
+      child: RudraLine(
       tone: mantra.tone,
       child: Row(children: [
         Expanded(
@@ -474,8 +499,12 @@ class _Mantra extends StatelessWidget {
           ]),
         ),
         const SizedBox(width: 12),
-        Text('${mantra.cost} ${'rudra_mp'.tr}', style: t.titleMedium?.copyWith(color: Snes.yellow)),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('${mantra.cost} ${'rudra_mp'.tr}', style: t.titleMedium?.copyWith(color: Snes.yellow)),
+          if (mantra.halves > 0) RudraStars(mantra.halves),
+        ]),
       ]),
+      ),
     );
   }
 }

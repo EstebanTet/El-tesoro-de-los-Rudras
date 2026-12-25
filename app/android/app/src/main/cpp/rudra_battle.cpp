@@ -167,6 +167,17 @@ int toneOfMantra(int element, int sentence) {
   }
 }
 
+// How strong a mantra is, in half stars from 1 to 10, and at what: 1 harm, 2 cure, 3 help, 4 hinder; 0 for those
+// that just work or do not. +$14 tells which of the game's sums it goes through. Harm has six grades in the game:
+// 10, 20, 35, 55, 80 and 110; what cures or changes someone goes up to about 60.
+void strengthOf(const uint8* m, int sentence, int& at, int& halves) {
+  const int power = m[0x10], sum = m[0x14] & 15;
+  at = sum == 6 && sentence >= 1 && sentence <= 8 ? 1 : sum == 5 ? 2 : sum != 3 ? 0 : toneOfMantra(m[6], sentence) == kHarm ? 4 : 3;
+  if (!power) at = 0;
+  const int most = at == 1 ? 110 : 60;
+  halves = !at ? 0 : std::max(1, std::min(10, (power * 10 + most / 2) / most));
+}
+
 // A thing: weapons have their element at $DC:6B9C, one every 18 bytes; those that are used are few.
 int toneOfThing(int id) {
   if (id <= 104) return rom(0xdc6b9c + id * 18) & 63;
@@ -277,7 +288,7 @@ extern "C" bool dsnes_fighter_art(int who, rudra::FighterArt& art) {
 //   "q", character, place, name, description, number  a thing worn (place 0 to 4, as above)
 //   "d", days                                 those the menu says have passed
 //   "c", character, name, class               one of the party
-//   "m", number, name, element, power, cost, on everyone (0 or 1), what it does, tone, out of battles too (0 or 1)   a mantra written
+//   "m", number, name, element, power, cost, on everyone (0 or 1), what it does, tone, out of battles too (0 or 1), at what and how strong (strengthOf)   a mantra written
 //   "s", character, attack, strength, agility, speed, spirit, defence, magic defence   with what is worn
 //   "g", character, place, number, 1 if not with the other hand's, and those seven   a thing carried that can be worn, or 0: without what is there
 //   "b", place, number                        a thing where the battle lists it, from 0
@@ -363,6 +374,10 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
     if (things == Letters::kLatin && does) out += sentence(0xc072f4, does);
     field(toneOfMantra(m[6], does));
     field(rudra::castable(m));
+    int at, halves;
+    strengthOf(m, does, at, halves);
+    field(at);
+    field(halves);
     out += '\n';
   }
   for (int i = 0; i < kEnemies; ++i) {

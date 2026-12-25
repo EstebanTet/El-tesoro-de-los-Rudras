@@ -124,4 +124,14 @@ inline Written writeMantra(const UseHost& host, const std::string& text, bool la
   return Written::kDone;
 }
 
+// Out of the player's list, as the game leaves it when its word is wiped off: the place stays empty.
+inline bool eraseMantra(uint8_t* w, int n, bool latin) {
+  constexpr int kMantras = 0xe200, kWhole = 0xe600, kEach = 32, kCount = 32;
+  const int room = latin ? 12 : 6;
+  if (n < 0 || n >= kCount || !w[kMantras + n * kEach + (latin ? 0 : 0x1a)]) return false;
+  std::fill_n(w + kMantras + n * kEach, kEach, 0);
+  std::fill_n(w + kWhole + n * room, room, 0);
+  return true;
+}
+
 }  // namespace rudra

@@ -108,7 +108,9 @@ dentro del APK, gracias a [sus autores](#créditos-y-licencia).
 - **¿Por dónde iba?**: si llevas más de un día sin jugar, al cargar te recuerda dónde estás, por dónde pasaste y lo último importante que se dijo.
   Solo con lo que ya has leído, sin internet. También está en *Diálogos*, y el aviso se quita en *Comodidades*.
 - **Mapas** en el panel, que el juego no trae: el del mundo, con los nombres de los sitios visitados, y el de la zona en la
-  que estás, con las puertas que has cruzado. Se descubren a medida que avanzas.
+  que estás, con las puertas que has cruzado y lo que hay detrás (Tienda, Hotel, Casa…). Se amplían y se mueven con el dedo. Los pueblos
+  salen enteros al entrar; lo demás se descubre a medida que avanzas.
+- **Mantras con estrellas**: lo fuerte que es cada uno, con los números del propio juego. Desde su ficha también se borran.
 - **Escribir mantras con el teclado de Android** desde el panel, con una pantalla o con dos.
 - **Cuaderno de mantras**: los tuyos, los escritos en las otras historias y los nombrados en los diálogos.
 - **Colores de las ventanas** del juego (diálogos, menús y combates): ocho fondos y siete colores de letra, o los originales.
@@ -170,7 +172,8 @@ Se guarda al salir y se mira al abrir. Si has jugado en los dos, te enseña amba
 | Disquete, arriba a la izquierda | Guardar o cargar, en cualquier momento |
 | Botón flotante ≡, en los mapas | Menú del juego. Mantenido: menú de pausa |
 | Casilla con la flecha, en los menús | Atrás. Mantenida: menú de pausa |
-| Deslizar por el lado derecho | Arriba: el panel viene a la pantalla del juego. Abajo: vuelve (también desde las pestañas del panel). El ancho de la zona se elige en *Opciones → Comodidades* |
+| Deslizar por el lado derecho | Arriba: el panel viene a la pantalla del juego. Abajo: vuelve (también desde las pestañas del panel). El ancho de la zona se elige en *Opciones → Comodidades*, donde también se desactiva si tienes dos pantallas |
+| En el mapa del panel: arrastrar, pellizcar, o los botones + y − | Moverlo y ampliarlo |
 
 ## Una o dos pantallas
 
@@ -292,7 +295,9 @@ music are made on your device from it.
 - **Gear and mantras by character**: touch a face to change what they wear, seeing first what gets better or worse, or to cast their healing mantras.
 - **Bestiary**: enemies are noted down as you face them, by type, with their sprite, weakness and what they resist.
 - **Any lower screen**: the panel fits 4:3, square, wide or upright ones, and its size can be changed.
-- **Maps the game never had**: the world and the place you are in, revealed as you go.
+- **Maps the game never had**: the world and the place you are in, revealed as you go, with zoom and dragging. Towns show whole on entering
+  them, and doors are named once visited (shop, hotel, house...).
+- **Mantras with stars**: how strong each one is, from the game's own numbers. They can be deleted from their card too.
 - **Dialogue log** with the last 200 lines (English and Spanish) and a **mantra notebook**.
 - **Where was I?** After a day without playing, loading a game reminds you where you are, where you came through and what was said that matters.
   Only from what you have already read, offline. It can be turned off.

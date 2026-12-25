@@ -213,6 +213,7 @@ void showPicture(const rudra::Picture& picture);
 
 extern "C" bool dsnes_map_where(int where[8], const uint8_t** grid);
 extern "C" int dsnes_map_number();
+extern "C" bool dsnes_map_calm();
 extern "C" int dsnes_screen_light();
 extern "C" bool dsnes_rudra_party();
 extern "C" void dsnes_map_draw(const uint8_t* seen, uint32_t* out, uint32_t sea);
@@ -257,7 +258,7 @@ rudra::Bestiary g_bestiary;   // written with g_mapMutex: the bottom screen look
 rudra::BattleHands g_hands;
 uint32_t g_handButtons = 0;
 bool g_fought = false;        // a battle whose last messages are still on screen
-std::atomic<bool> g_autoBattle{false}, g_moreItems{false}, g_autosave{false};
+std::atomic<bool> g_autoBattle{false}, g_moreItems{false}, g_autosave{false}, g_wholeTowns{true};
 std::string g_autosavePrefix;             // files "<prefix>0" to "<prefix>2"; set before starting
 std::atomic<bool> g_areaAsked{false};     // the bottom screen is looking at the map of the area
 std::mutex g_handMutex;
@@ -472,14 +473,20 @@ std::string recap() {
   return out;
 }
 
+// Outside in a town: Heg, Brasnir, Vad, Danelf... by their numbers in the list of names.
+bool isTown(const rudra::Journal::Place& p) {
+  static constexpr int kTowns[] = {1, 2, 8, 9, 10, 11, 13, 14, 15, 16, 17, 57, 62, 68, 78, 79, 81, 86};
+  return p.part < 0 && std::find(std::begin(kTowns), std::end(kTowns), p.name) != std::end(kTowns);
+}
+
 // For the panel, when something is new: see nativeJournal.
 void publishJournal(int scene) {
   static int shownScene = -1;
   int& version = g_journalShown;
-  static size_t doors = 0;
+  static int doors = 0;
   static int beasts = 0;
   const rudra::Room* room = scene < rudra::Journal::kWorld ? nullptr : g_rooms.find(scene);
-  const size_t now = room ? room->doors.size() : 0;
+  const int now = g_rooms.version();
   if (version == g_journal.version() && shownScene == scene && doors == now && beasts == g_bestiary.version()) return;
   beasts = g_bestiary.version();
   version = g_journal.version();
@@ -490,12 +497,14 @@ void publishJournal(int scene) {
   for (const auto& s : g_signs) {
     out += "p\t" + std::to_string(s.x) + '\t' + std::to_string(s.y) + '\t' + (s.entered ? "1" : "0") + '\t' + placeName(s.name) + '\n';
   }
-  for (size_t i = 0; i < now; ++i) {
+  for (size_t i = 0; room && i < room->doors.size(); ++i) {
     const rudra::Door& d = room->doors[i];
     const auto to = g_journal.placeOf(d.to);
     const bool world = d.to < rudra::Journal::kWorld;
-    const std::string name = world || d.to == scene ? "" : placeName(to.part >= 0 || to.name == here.name ? to.part : to.name);
-    out += "d\t" + std::to_string(d.x) + '\t' + std::to_string(d.y) + '\t' + (world ? "1" : "0") + '\t' + name + '\n';
+    // What the game called what is behind it; back from a shop, the town.
+    const std::string name = d.part >= 0 ? placeName(d.part) : world || d.to == scene ? "" :
+        placeName(to.part >= 0 || (to.name == here.name && here.part < 0) ? to.part : to.name);
+    out += "d\t" + std::to_string(d.x) + '\t' + std::to_string(d.y) + '\t' + (world ? "1" : "0") + '\t' + name + '\t' + (name.empty() && d.part == rudra::Door::kHouse && isTown(here) ? "1" : "0") + '\n';
   }
   for (const auto& s : g_journal.said()) {
     out += "t\t" + placeName(s.place.name) + '\t' + placeName(s.place.part) + '\t' + rudra::Journal::fold(s.text) + '\n';
@@ -515,9 +524,24 @@ void publishJournal(int scene) {
   ++g_journalVersion;
 }
 
+constexpr int kHouseBlocks = 300;
+
+// The scene on the picture, or -1 while it goes from one to another: through a door the number changes half a
+// second before the picture goes dark, and until then what is seen is the one before.
+int sceneShown(bool lost) {
+  static int shown = -1, wait = 0;
+  const int now = dsnes_map_number();
+  if (now == shown || shown < 0 || lost || !dsnes_screen_light() || ++wait > 180) shown = now, wait = 0;
+  return now == shown ? now : -1;
+}
+
 // The scene that is not the world: what has been seen of it and its doors.
 void followRoom(int scene, const int at[8]) {
   static int before = -1, x = -1, y = -1;
+  // The last door gone through, to give it the name the game writes behind it.
+  static struct { int scene = -1, x = 0, y = 0, named = 0; } from;
+  static int named = 0;
+  static bool look = false;  // for all that can be walked
   if (g_roomLost) before = -1, x = at[2], y = at[3], g_roomLost = false;
   static std::vector<uint8_t> drawn;
   static std::vector<uint32_t> picture;
@@ -525,15 +549,39 @@ void followRoom(int scene, const int at[8]) {
   if (scene < rudra::Journal::kWorld) {
     if (fresh && before >= rudra::Journal::kWorld) g_rooms.door(before, x, y, scene);
     before = scene;
+    from.scene = -1;
+    named = g_journal.named();
     return;
   }
   const rudra::Room& room = g_rooms.look(scene, at[0], at[1], at[4], at[5], at[6], at[7]);
   if (fresh) {
     if (before >= rudra::Journal::kWorld) g_rooms.door(before, x, y, scene);
     if (before >= 0) g_rooms.door(scene, at[2], at[3], before);
+    from = {before, x, y, named};
+    look = true;
   } else if (std::abs(at[2] - x) + std::abs(at[3] - y) > 6) {  // stairs to another part of the same scene
     g_rooms.door(scene, x, y, scene);
     g_rooms.door(scene, at[2], at[3], scene);
+    from = {scene, x, y, named};
+    look = true;
+  }
+  named = g_journal.named();
+  if (from.scene >= rudra::Journal::kWorld && named != from.named) {
+    g_rooms.label(from.scene, from.x, from.y, scene, g_journal.place().part);
+    from.scene = -1;
+  }
+  if (look && dsnes_map_calm()) {
+    // Where nobody attacks, all of it from the start, as if it had been walked: a cave is to be discovered.
+    static rudra::TouchView view;
+    dsnes_touch_view(&view);
+    if (view.map && view.scene == scene) {
+      const auto blocks = rudra::TouchPlay::walkable(view, at[2], at[3]);
+      if (g_wholeTowns) g_rooms.walk(scene, blocks);
+      if (std::count(blocks.begin(), blocks.end(), 1) < kHouseBlocks && from.scene >= rudra::Journal::kWorld) {
+        g_rooms.label(from.scene, from.x, from.y, scene, rudra::Door::kHouse);
+      }
+      look = false;
+    }
   }
   before = scene;
   x = at[2];
@@ -627,7 +675,9 @@ void meetEnemies() {
 
 // After a frame of the game: notes what it shows of the world, a few times a second.
 void followGame() {
-  if (g_mapPath.empty() || --g_mapWait > 0) return;
+  if (g_mapPath.empty()) return;
+  const int number = sceneShown(g_worldLost);
+  if (--g_mapWait > 0) return;
   g_mapWait = 10;
   {
     std::lock_guard<std::mutex> lock(g_mapMutex);
@@ -658,8 +708,8 @@ void followGame() {
   if (!dsnes_rudra_party()) return;
   meetEnemies();
   followStory();
-  if (!dsnes_map_where(at, &grid)) return publishJournal(dsnes_map_number());  // a battle, a menu
-  const int number = dsnes_map_number();
+  if (number < 0) return;
+  if (!dsnes_map_where(at, &grid)) return publishJournal(number);  // a battle, a menu
   g_fought = false;
   static bool inside = false;
   if (number >= kWorldMaps || at[0] != kWorldSize || at[1] != kWorldSize) {
@@ -835,7 +885,7 @@ void saveBattery() {
   lastPath = g_batteryPath;
 }
 
-enum class StateOp { None, Save, Load, Reset, Use, Wear, Cast, Write };
+enum class StateOp { None, Save, Load, Reset, Use, Wear, Cast, Write, Erase };
 int g_useWhat[3] = {0, 0, 0};  // thing and character; character, place and thing; mantra, who says it and for whom
 rudra::Written g_written = rudra::Written::kNotNow;
 std::mutex g_stateMutex;
@@ -955,6 +1005,23 @@ bool writeWord(const std::string& word) {
   return g_written == rudra::Written::kDone;
 }
 
+// A mantra out of the list. Only while walking: a battle or the menu may be using it.
+bool eraseWord(int n) {
+  static rudra::TouchView view;
+  dsnes_touch_view(&view);
+  if (!view.map || !view.free) return false;
+  std::string all;
+  dsnes_rudra_battle(all);
+  const std::string line = "\nm\t" + std::to_string(n + 1) + '\t';
+  const size_t at = all.find(line);
+  const uint8_t* rom = dsnes_rom_mut();
+  const bool latin = dsnes_rom_size() > 0x3400e && rom[0x3400d] == 0xe6;
+  if (at == std::string::npos || !rudra::eraseMantra(dsnes_wram_mut(), n, latin)) return false;
+  const size_t name = at + line.size();
+  g_journal.forget(all.substr(name, all.find('\t', name) - name));
+  return true;
+}
+
 // The game's own saves at that moment, in "<state>.sram": loading a state puts them back, so
 // the app only offers to go on from it while they are still the same (EmulatorActivity.kt).
 void saveSram(const std::string& statePath) {
@@ -1007,7 +1074,8 @@ void serviceStateRequest() {
   if (g_stateOp == StateOp::None) return;
   if (g_stateOp >= StateOp::Use) {
     g_stateOk = g_stateOp == StateOp::Use ? useThing(g_useWhat[0], g_useWhat[1]) :
-                g_stateOp == StateOp::Write ? writeWord(g_statePath) : menuThing(g_stateOp);
+                g_stateOp == StateOp::Write ? writeWord(g_statePath) :
+                g_stateOp == StateOp::Erase ? eraseWord(g_useWhat[0]) : menuThing(g_stateOp);
     g_stateOp = StateOp::None;
     g_stateCv.notify_all();
     return;
@@ -1798,13 +1866,14 @@ Java_com_sebappz_dsnes_EmulatorActivity_nativeSetAutosavePrefix(JNIEnv* env, jcl
 // The party fights by itself, more than nine of each thing, states saved by themselves. Any time.
 JNIEXPORT void JNICALL
 Java_com_sebappz_dsnes_EmulatorActivity_nativeSetComforts(JNIEnv*, jclass, jboolean battle, jboolean items,
-                                                          jboolean saves, jboolean run, jboolean rudra, jint text) {
+                                                          jboolean saves, jboolean run, jboolean rudra, jint text, jboolean towns) {
   g_autoBattle = battle == JNI_TRUE;
   g_moreItems = items == JNI_TRUE;
   g_autosave = saves == JNI_TRUE;
   g_alwaysRun = run == JNI_TRUE;
   g_rudra = rudra == JNI_TRUE;
   g_textSpeed = text;
+  g_wholeTowns = towns == JNI_TRUE;
 }
 
 // Maps in 16:9 (Rudra no Hihou). Any time.
@@ -2097,6 +2166,18 @@ Java_com_sebappz_dsnes_EmuNative_nativeMenu(JNIEnv*, jclass, jboolean wear, jint
     g_useWhat[0] = a, g_useWhat[1] = b, g_useWhat[2] = c;
   }
   return requestState(wear ? StateOp::Wear : StateOp::Cast, std::string()) ? JNI_TRUE : JNI_FALSE;
+}
+
+// Takes a mantra out of the list, by its place in it from 0. Not from the main thread either.
+JNIEXPORT jboolean JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeEraseMantra(JNIEnv*, jclass, jint n) {
+  static std::mutex one;
+  std::lock_guard<std::mutex> lock(one);
+  {
+    std::lock_guard<std::mutex> state(g_stateMutex);
+    g_useWhat[0] = n;
+  }
+  return requestState(StateOp::Erase, std::string()) ? JNI_TRUE : JNI_FALSE;
 }
 
 // Writes a mantra (write_mantra.h, with what the answer means). About a second too: not from the main thread.

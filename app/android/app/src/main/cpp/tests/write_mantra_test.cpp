@@ -33,5 +33,14 @@ int main() {
   assert(saved == 1 && loaded == 1 && w == before);
   for (int i = 0; i < 32; ++i) w[0xe200 + i * 32] = 1;
   assert(rudra::writeMantra(host, "LEFNA", true) == Written::kFull);
+  // Out of the list: its place and its whole name, and nothing beside them.
+  std::fill(w.begin(), w.end(), 7);
+  assert(rudra::eraseMantra(w.data(), 2, true));
+  for (int i = 0; i < 0x20000; ++i) {
+    const bool gone = (i >= 0xe240 && i < 0xe260) || (i >= 0xe618 && i < 0xe624);
+    assert(w[i] == (gone ? 0 : 7));
+  }
+  assert(!rudra::eraseMantra(w.data(), 2, true) && !rudra::eraseMantra(w.data(), 32, true) && !rudra::eraseMantra(w.data(), -1, false));
+  assert(rudra::eraseMantra(w.data(), 0, false) && w[0xe605] == 0 && w[0xe606] == 7);
   std::puts("ok");
 }

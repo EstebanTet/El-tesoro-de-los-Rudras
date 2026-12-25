@@ -112,13 +112,15 @@ class RudraJournal {
           inside = into == '1';
           place = _place(name, part);
         case ['p', _, _, final entered, final name]: entrances.add(RudraSign(at(), entered == '1', name));
-        case ['d', _, _, final outside, final name]: doors.add(RudraDoor(at(), outside == '1', name));
+        case ['d', _, _, final outside, final name, ...final more]:
+          doors.add(RudraDoor(at(), outside == '1', name.isEmpty && more.firstOrNull == '1' ? 'rudra_house'.tr : name));
         case ['t', final name, final part, final words]:
           said.add(RudraSaid(_place(name, part), words.replaceAll('\x1f', '\n')));
         case ['m', final name, final element, final power, final cost, final all, final about, ...final more]:
           mantras.add(RudraMantra(mantras.length + 1, name, int.tryParse(element) ?? 0, int.tryParse(power) ?? 0,
               int.tryParse(cost) ?? 0, all == '1', about,
-              int.tryParse(more.isEmpty ? element : more.first) ?? 0));
+              int.tryParse(more.isEmpty ? element : more.first) ?? 0,
+              more.length > 1 && more[1] == '1', more.length > 3 ? int.tryParse(more[2]) ?? 0 : 0, more.length > 3 ? int.tryParse(more[3]) ?? 0 : 0));
         case ['a', _, _, _, _]: about = f;
         case ['v', final name] when name.isNotEmpty: passed.add(name);
         case ['q', final who, final words]: kept.add((who, words));

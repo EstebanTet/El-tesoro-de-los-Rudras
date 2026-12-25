@@ -151,7 +151,7 @@ class EmulatorActivity : Activity() {
         @JvmStatic private external fun nativeSetWideMaps(on: Boolean)
         @JvmStatic private external fun nativeSetWindowColors(inside: Int, letters: Int)
         @JvmStatic private external fun nativeSetAutosavePrefix(prefix: String)
-        @JvmStatic private external fun nativeSetComforts(battle: Boolean, items: Boolean, saves: Boolean, run: Boolean, rudra: Boolean, text: Int)
+        @JvmStatic private external fun nativeSetComforts(battle: Boolean, items: Boolean, saves: Boolean, run: Boolean, rudra: Boolean, text: Int, towns: Boolean)
 
         /** Width of the picture with the maps in 16:9 (cpp/dsnes_emu.cpp). */
         private const val WIDE_WIDTH = 344
@@ -231,6 +231,11 @@ class EmulatorActivity : Activity() {
      * The panel comes to the game's screen, dealt like a card, or goes back. With two screens
      * the game goes to the other one, and is still played there.
      */
+    private fun swiped(up: Boolean) = (swipes || !up) && changeScreens(up)
+
+    /** With one screen it is the way to the panel: always. */
+    private val swipes get() = inlinePanel || DeviceOptions(this).swipeSwaps
+
     private fun changeScreens(up: Boolean): Boolean {
         val table = BottomScreenController.table
         if (dealing || up == raised || start != null || stopped || (!inlinePanel && table == null)) return false
@@ -412,7 +417,7 @@ class EmulatorActivity : Activity() {
         tutorial.open(buildList {
             if (inlinePanel) {
                 add(Tutorial.Page(text("emu_tutorial_swipe", "Swipe up along the right edge to see the game's panel: party, items, dialogue… Swipe down to come back to the game."), gravity = inner))
-            } else if (BottomScreenController.table != null) {
+            } else if (BottomScreenController.table != null && swipes) {
                 add(Tutorial.Page(text("emu_tutorial_swap", "Swipe up along the right edge to swap the two screens. Swipe down to put them back."), gravity = inner))
             }
             if (PictureMode(this@EmulatorActivity).diskOpacity > 0) {
@@ -500,34 +505,37 @@ class EmulatorActivity : Activity() {
             isRudra && comforts[Comforts.Kind.RUN],
             isRudra,
             if (isRudra) comforts.textSpeed.ordinal else 0,
+            comforts[Comforts.Kind.TOWN_MAP],
         )
         pushCheats()
     }
 
-    private fun openComforts() = listPage().open(
-        text("emu_menu_comforts", "Comforts"),
-        text("emu_comforts_hint", "The original has none of these."),
-        {
-            listOf(MenuListPage.Item("${text("emu_text_speed", "Speed of the dialogue")}: ${comforts.textSpeed.let { text(it.key, it.fallback) }}")) +
-                Comforts.Kind.entries.map { MenuListPage.Item(text(it.key, it.fallback), comforts[it]) } +
-                MenuListPage.Item(text("emu_plain_swap", "Turn off the animation when the screens change"), PictureMode(this).plainSwap) +
-                MenuListPage.Item("${text("emu_swipe_zone", "Area to swipe between screens")}: ${PictureMode(this).swipeZone.let { text(it.key, it.fallback) }}") +
-                MenuListPage.Item("${text("emu_button_opacity", "Opacity of the ≡ button")}: ${PictureMode(this).buttonOpacity} %") +
-                MenuListPage.Item("${text("emu_disk_opacity", "Opacity of the disk button")}: ${PictureMode(this).diskOpacity} %") +
-                MenuListPage.Item(text("emu_float", "Small window when going to another app"), PictureMode(this).floats)
-        },
-    ) { row ->
-        val i = row - 1
-        if (i < 0) openTextSpeed() else when (val kind = Comforts.Kind.entries.getOrNull(i)) {
-            null -> when (i - Comforts.Kind.entries.size) {
-                0 -> PictureMode(this).run { plainSwap = !plainSwap }
-                1 -> nextSwipeZone()
-                2 -> nextButtonOpacity()
-                3 -> nextDiskOpacity()
-                else -> PictureMode(this).run { floats = !floats }
+    private fun openComforts() {
+        val mode = PictureMode(this)
+        val device = DeviceOptions(this)
+        fun name(key: String, fallback: String, value: String? = null) = text(key, fallback) + value?.let { ": $it" }.orEmpty()
+        fun rows(): List<Pair<MenuListPage.Item, () -> Unit>> = buildList {
+            fun row(label: String, on: Boolean? = null, act: () -> Unit) =
+                add((if (on == null) MenuListPage.Item(label) else MenuListPage.Item(label, on)) to act)
+            row(name("emu_text_speed", "Speed of the dialogue", comforts.textSpeed.let { text(it.key, it.fallback) }), act = ::openTextSpeed)
+            for (kind in Comforts.Kind.entries) row(text(kind.key, kind.fallback), comforts[kind]) { setComfort(kind, !comforts[kind]) }
+            if (!inlinePanel && BottomScreenController.table != null) {
+                row(name("emu_swipe_swaps", "Swipe to swap the two screens (only on this device)"), device.swipeSwaps) {
+                    device.swipeSwaps = !device.swipeSwaps
+                    EdgeSwipe.on = swipes
+                }
             }
-            else -> setComfort(kind, !comforts[kind])
+            row(name("emu_plain_swap", "Turn off the animation when the screens change"), mode.plainSwap) { mode.plainSwap = !mode.plainSwap }
+            row(name("emu_swipe_zone", "Area to swipe between screens", mode.swipeZone.let { text(it.key, it.fallback) }), act = ::nextSwipeZone)
+            row(name("emu_button_opacity", "Opacity of the ≡ button", "${mode.buttonOpacity} %"), act = ::nextButtonOpacity)
+            row(name("emu_disk_opacity", "Opacity of the disk button", "${mode.diskOpacity} %"), act = ::nextDiskOpacity)
+            row(name("emu_float", "Small window when going to another app"), mode.floats) { mode.floats = !mode.floats }
         }
+        listPage().open(
+            text("emu_menu_comforts", "Comforts"),
+            text("emu_comforts_hint", "The original has none of these."),
+            { rows().map { it.first } },
+        ) { i -> rows()[i].second() }
     }
 
     private fun openTextSpeed() = listPage().open(
@@ -1273,6 +1281,7 @@ class EmulatorActivity : Activity() {
             }
         }
         EdgeSwipe.zone = PictureMode(this).swipeZone
+        EdgeSwipe.on = swipes
 
         pictureId = intent.getStringExtra(EXTRA_SHADER_ID)
         ShaderNative.setPreset(intent.getStringExtra(EXTRA_SHADER))  // before the surface exists
@@ -1287,7 +1296,7 @@ class EmulatorActivity : Activity() {
         }
         panelBox = FrameLayout(this)
         val root = object : FrameLayout(this) {
-            private val swipe = EdgeSwipe(this, { y -> raised || (panelBox.visibility == View.VISIBLE && y >= panelBox.top) }, ::changeScreens)
+            private val swipe = EdgeSwipe(this, { y -> raised || (panelBox.visibility == View.VISIBLE && y >= panelBox.top) }, ::swiped)
 
             override fun onInterceptTouchEvent(ev: MotionEvent) = swipe.follow(ev)
 
@@ -1333,7 +1342,7 @@ class EmulatorActivity : Activity() {
                 notice.unlessGone()?.layout((w - notice.measuredWidth) / 2, areas.gameTop + notice.measuredHeight / 2, (w + notice.measuredWidth) / 2, areas.gameTop + notice.measuredHeight * 3 / 2)
                 tutorial.unlessGone()?.layout(0, 0, w, fullH)
                 deal?.layout(0, 0, w, fullH)
-                EdgeSwipe.reserve(this, on = !portrait && (inlinePanel || BottomScreenController.table != null))
+                EdgeSwipe.reserve(this, on = !portrait && swipes && (inlinePanel || BottomScreenController.table != null))
             }
         }
         // Upright, what the picture leaves free is part of the look; on its side it frames the game.
@@ -1429,7 +1438,7 @@ class EmulatorActivity : Activity() {
             intent.getStringExtra(EXTRA_CONFIG)?.let { BottomScreenController.lastConfig = it }
             BottomScreenController.showFor(this)
             BottomScreenController.sendConfig(BottomScreenController.lastConfig)  // it may be there since another language
-            BottomScreenController.table?.onSwipe = ::changeScreens
+            BottomScreenController.table?.onSwipe = ::swiped
         }
 
         stateName = File(rom).nameWithoutExtension

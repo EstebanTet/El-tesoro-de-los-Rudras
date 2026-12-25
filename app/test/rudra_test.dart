@@ -271,7 +271,7 @@ void main() {
     await tester.pumpWidget(GetMaterialApp(
       translations: AppTranslations(),
       locale: const Locale('es', 'ES'),
-      home: Scaffold(body: Center(child: SizedBox(width: 500, height: 560, child: RudraMap(channel: channel, journal: journal)))),
+      home: Scaffold(body: Center(child: SizedBox(width: 548, height: 560, child: RudraMap(channel: channel, journal: journal)))),
     ));
     for (var i = 0; i < 4 && find.byType(CustomPaint).evaluate().length < 2; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
@@ -286,6 +286,85 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
     expect(find.text('De camino a Danelf…'), findsOneWidget);
+
+    // Bigger, and moved by a finger: that is not a touch, and the touches go where they are seen.
+    final at = tester.getCenter(picture);
+    asked.clear();
+    await tester.tap(find.byTooltip('Acercar'));
+    await tester.tap(find.byTooltip('Acercar'));
+    await tester.pump();
+    await tester.dragFrom(at, const Offset(-400, -400));
+    await tester.pump();
+    expect(asked, isEmpty);
+    await tester.tapAt(at);
+    expect((asked.single as Map)['x'], greaterThan(5));
+    await tester.tap(find.byTooltip('Volver a donde está el grupo'));
+    await tester.pump();
+    asked.clear();
+    await tester.tapAt(at);
+    expect((asked.single as Map)['x'], lessThan(5));
+    // Never smaller than all of it.
+    for (var i = 0; i < 6; i++) {
+      await tester.tap(find.byTooltip('Alejar'));
+    }
+    await tester.pump();
+    asked.clear();
+    await tester.tapAt(at + const Offset(30, 24));
+    expect(asked.single, {'area': false, 'x': 5, 'y': 5});
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a mantra: its stars, its details, and out of the list only when sure', (tester) async {
+    const channel = MethodChannel('test/erase');
+    final asked = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'eraseMantra' || call.method == 'autoBattle') asked.add(call.arguments);
+      return switch (call.method) {
+        'eraseMantra' => true,
+        'battle' => 'c\t0\tSion\tCazador\t0\nm\t1\tIG\t1\t35\t2\t0\tDaño: Fuego.\t1\t0\t1\t3\nm\t3\tKI\t0\t10\t8\t0\t\t1024\t0\t0\t0\n',
+        _ => null,
+      };
+    });
+    await tester.pumpWidget(GetMaterialApp(
+      translations: AppTranslations(),
+      locale: const Locale('es', 'ES'),
+      home: Scaffold(body: RudraPanel(values: const {'slot_flags.0': 128}, channel: channel)),
+    ));
+    Future<void> pass() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+
+    await pass();
+    // The switch for the battles is there without one.
+    await tester.tap(find.byType(Tab).at(3));
+    await pass();
+    await tester.tap(find.text('Combate automático'));
+    expect(asked, [{'on': true}]);
+    asked.clear();
+    await tester.tap(find.byType(Tab).at(2));
+    await pass();
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.star_half_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.star_outline_rounded), findsNWidgets(3));
+    await tester.tap(find.text('KI'));
+    await pass();
+    expect(find.text('Este no va por fuerza: surte efecto o no.'), findsOneWidget);
+    await tester.tap(find.text('Borrar'));
+    await pass();
+    expect(find.text('¿Borrar KI?'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await pass();
+    expect(asked, isEmpty);
+    await tester.tap(find.text('KI'));
+    await pass();
+    await tester.tap(find.text('Borrar'));
+    await pass();
+    await tester.tap(find.text('Borrar'));
+    await pass();
+    expect(asked, [{'n': 2}]);
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -351,7 +430,7 @@ void main() {
 
   test('journal: places, dialogues and mantras; the same version is the same one', () {
     const before = RudraJournal();
-    const text = '3\nw\t1\tRuinas de Rulne\tPlanta 2\np\t41\t28\t1\tRuinas de Rulne\nd\t4\t5\t1\t\nd\t9\t9\t0\tBar\n'
+    const text = '3\nw\t1\tRuinas de Rulne\tPlanta 2\np\t41\t28\t1\tRuinas de Rulne\nd\t4\t5\t1\t\nd\t9\t9\t0\tBar\t0\n'
         't\tRuinas de Rulne\t\tHuey: ¡Sion!\x1fVen.\nt\t\t\tHora: las 3. Sí: ya\nm\tLEF\t0\t20\t2\t0\tCura.\nh\tIGNA\nzz\n';
     final j = RudraJournal.parse(text, before);
     expect((j.version, j.inside, j.place, j.entrances.single.name), (3, true, 'Ruinas de Rulne · Planta 2', 'Ruinas de Rulne'));
