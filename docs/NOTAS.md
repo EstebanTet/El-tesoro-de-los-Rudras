@@ -439,4 +439,8 @@ sueltas mucho más oscuras que sus dos vecinas y las vuelve a dibujar con los aj
   30 fotogramas antes de que se apague la imagen del anterior. `followRoom` llama a `RoomStore::look` con el número nuevo y el
   tamaño viejo; si no coinciden, `look` vacía la sala, con sus puertas, y luego otra vez con el tamaño bueno. Si coinciden, se
   apuntan como vistas casillas de la otra. Hay que esperar a que la imagen sea la del escenario (como `cameraStops`).
-- **Mapa de pueblo con sus sitios** (por decidir): entero al entrar y con las puertas rotuladas.
+- **Mapa de pueblo con sus sitios** (decidido):
+  - En los pueblos, entero al entrar; en cuevas y mazmorras se sigue descubriendo al andar.
+  - Cada puerta se rotula al visitarla: «Tienda», «Posada», «Casa»… Falta saber si el juego las distingue; si no, por lo que
+    pasa dentro (menú de compra, dormir). En los cinco idiomas.
+- Sin decidir: pasar al mapa del mundo los sitios del mapa que enseña el juego en el segundo pueblo, al consultarlo.
