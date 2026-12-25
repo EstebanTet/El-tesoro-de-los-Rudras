@@ -430,3 +430,8 @@ sueltas mucho más oscuras que sus dos vecinas y las vuelve a dibujar con los aj
 - **Combate automático desde la pestaña Combate, también fuera de los combates:** hoy el botón solo sale durante
   uno; fuera hay que ir a *Opciones → Comodidades*. Es el mismo ajuste en los dos sitios (`Comforts.AUTO_BATTLE`),
   y el panel tiene que saber su estado aunque no haya combate (la línea `a` solo llega dentro de uno).
+- **Ampliar y mover el mapa del panel** (`rudra_map.dart`), el del mundo y el de la zona:
+  - Botones «+» y «−», y arrastrar con el dedo; también pellizcar. Con mando, los botones se alcanzan con el foco.
+  - `_View` pasa a tener centro y escala libres, en lugar de solo «todo» o «cerca»; el toque para viajar usa esa vista.
+  - Tras moverlo no vuelve solo a donde está el grupo: un botón lo centra otra vez y desde ahí lo sigue.
+  - Arrastrar en el mapa no debe pasar de pestaña (`TabBarView`) ni hacer viajar al soltar.
