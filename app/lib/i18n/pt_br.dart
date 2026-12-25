@@ -394,7 +394,6 @@ const Map<String, String> ptBR = {
   'rudra_write_full': "Não há mais espaço. Toque em um mantra da lista para apagá-lo.",
   'rudra_write_bad': "O jogo não tem alguma dessas letras.",
   'rudra_write_not_now': "Agora não dá. Tente enquanto anda pelo mapa.",
-  'rudra_mantras_others': "Escritos nas outras histórias",
   'rudra_mantras_heard': "Citados nos diálogos",
   'emu_menu_auto': "Automático",
   'emu_menu_comforts': "Comodidades",

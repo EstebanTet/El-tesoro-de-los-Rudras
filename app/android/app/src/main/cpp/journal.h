@@ -1,4 +1,4 @@
-// What has been said lately and where: the notebook of the bottom screen, kept in a file.
+// What has been said lately and where: the notebook of the bottom screen.
 //
 // The game writes the name of a place on entering it, as one of a list of 128. The rooms inside
 // say nothing: they keep the name they were reached with, and the entrance in the world too.
@@ -25,7 +25,7 @@ class Journal {
   struct Said {
     Place place;
     std::string text;
-    int story = -1, day = 0;  // whose, and when: the four stories share the notebook
+    int story = -1, day = 0;  // whose, and when: a save has the four stories
   };
   // A place gone to.
   struct Step {
@@ -43,11 +43,22 @@ class Journal {
   // A name that says little by itself: shop, inn, floor 2...
   static bool isPart(int name) { return name >= 96 || name == 39; }
 
-  void open(const std::string& path) {
+  void clear() {
+    const int version = version_;
     *this = Journal();
-    path_ = path;
-    FILE* f = path.empty() ? nullptr : std::fopen(path.c_str(), "rb");
+    version_ = version + 1;
+  }
+
+  // Until 1.8.0 it was in a file of its own, the same for all the saves.
+  void open(const std::string& path) {
+    clear();
+    FILE* f = std::fopen(path.c_str(), "rb");
     if (!f) return;
+    read(f);
+    std::fclose(f);
+  }
+
+  void read(FILE* f) {
     std::string line;
     int story = -1, day = 0;
     for (int c; (c = std::fgetc(f)) != EOF;) {
@@ -67,12 +78,9 @@ class Journal {
         last_ = when, beasts_ = {a, b};
       } else if (line.rfind("h\t", 0) == 0) {
         heard_.insert(line.substr(2));
-      } else if (line.rfind("m\t", 0) == 0) {
-        wrote_.insert({line.substr(2, line.find('\t', 2) - 2), line.substr(2)});
       }
       line.clear();
     }
-    std::fclose(f);
     // Those of before the places were kept: where things were said.
     if (steps_.empty()) for (const auto& s : said_) step(s.place.name, s.story, s.day);
   }
@@ -112,7 +120,7 @@ class Journal {
       }
       changed();
     }
-    if (now >= last_ + 60 || now < last_) last_ = now, dirty_ = true;
+    if (now >= last_ + 60 || now < last_) last_ = now;
   }
 
   int story() const { return story_; }
@@ -187,14 +195,6 @@ class Journal {
     changed();
   }
 
-  // A mantra of someone in the party: fields split by tabs, the name first. Each story keeps its
-  // own in the game; here they are all together.
-  void wrote(const std::string& line) {
-    const std::string name = line.substr(0, line.find('\t'));
-    if (!name.empty()) note(wrote_[name], line);
-  }
-  void forget(const std::string& name) { if (wrote_.erase(name)) changed(); }
-  const std::map<std::string, std::string>& mantras() const { return wrote_; }
   // Words in capitals of what has been said: how the game writes mantras.
   const std::set<std::string>& heard() const { return heard_; }
 
@@ -209,11 +209,7 @@ class Journal {
   const std::deque<Said>& said() const { return said_; }
   int version() const { return version_; }
 
-  void save() {
-    if (!dirty_ || path_.empty()) return;
-    const std::string tmp = path_ + ".tmp";
-    FILE* f = std::fopen(tmp.c_str(), "wb");
-    if (!f) return;
+  void write(FILE* f) const {
     for (const auto& [scene, p] : scenes_) std::fprintf(f, "s\t%d\t%d\t%d\n", scene, p.name, p.part);
     for (const auto& [at, name] : entrances_) std::fprintf(f, "e\t%d\t%d\t%d\n", at.first, at.second, name);
     int story = -1, day = 0;
@@ -224,11 +220,7 @@ class Journal {
     for (const auto& s : steps_) std::fprintf(f, "r\t%d\t%d\t%d\n", s.name, s.story, s.day);
     for (const auto& [who, l] : levels_) std::fprintf(f, "l\t%d\t%d\t%d\n", who, l.before, l.now);
     if (last_ > 0) std::fprintf(f, "n\t%lld\t%d\t%d\n", last_, beasts_.before, beasts_.now);
-    for (const auto& [name, line] : wrote_) std::fprintf(f, "m\t%s\n", line.c_str());
     for (const auto& word : heard_) std::fprintf(f, "h\t%s\n", word.c_str());
-    const bool ok = !std::ferror(f);
-    if (std::fclose(f) == 0 && ok && std::rename(tmp.c_str(), path_.c_str()) == 0) dirty_ = false;
-    else std::remove(tmp.c_str());
   }
 
   // Lines inside a line of the file (and of what the panel gets).
@@ -257,18 +249,17 @@ class Journal {
     }
   }
 
-  void changed() { dirty_ = true; ++version_; }
+  void changed() { ++version_; }
   void move(const Place& p) {
     if (p == place_) return;
     place_ = p;
     ++version_;
-    if (step(p.name, story_, day_)) dirty_ = true;
+    step(p.name, story_, day_);
   }
-  bool step(int name, int story, int day) {
-    if (name < 0 || isPart(name) || (!steps_.empty() && steps_.back().name == name && steps_.back().story == story)) return false;
+  void step(int name, int story, int day) {
+    if (name < 0 || isPart(name) || (!steps_.empty() && steps_.back().name == name && steps_.back().story == story)) return;
     steps_.push_back({name, story, day});
     if (steps_.size() > kSteps) steps_.pop_front();
-    return true;
   }
   // Those kept before the stories were told apart only count while there is nothing better.
   template <typename T>
@@ -285,7 +276,6 @@ class Journal {
     changed();
   }
 
-  std::string path_;
   std::map<int, Place> scenes_;
   Entrances entrances_;
   std::deque<Said> said_;
@@ -295,13 +285,11 @@ class Journal {
   long long last_ = 0, rest_ = -1;
   int story_ = -1, day_ = 0;
   bool loaded_ = true, fresh_ = false;
-  std::map<std::string, std::string> wrote_;
   std::set<std::string> heard_;
   Place place_;
   int named_ = 0;
   int scene_ = 0, shown_ = -1, stale_ = -1;
   int version_ = 1;
-  bool dirty_ = false;
 };
 
 }  // namespace rudra

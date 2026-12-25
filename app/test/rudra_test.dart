@@ -428,17 +428,17 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  test('journal: places, dialogues and mantras; the same version is the same one', () {
+  test('journal: places, dialogues and what is heard; the same version is the same one', () {
     const before = RudraJournal();
     const text = '3\nw\t1\tRuinas de Rulne\tPlanta 2\np\t41\t28\t1\tRuinas de Rulne\nd\t4\t5\t1\t\nd\t9\t9\t0\tBar\t0\n'
-        't\tRuinas de Rulne\t\tHuey: ¡Sion!\x1fVen.\nt\t\t\tHora: las 3. Sí: ya\nm\tLEF\t0\t20\t2\t0\tCura.\nh\tIGNA\nzz\n';
+        't\tRuinas de Rulne\t\tHuey: ¡Sion!\x1fVen.\nt\t\t\tHora: las 3. Sí: ya\nh\tIGNA\nzz\n';
     final j = RudraJournal.parse(text, before);
     expect((j.version, j.inside, j.place, j.entrances.single.name), (3, true, 'Ruinas de Rulne · Planta 2', 'Ruinas de Rulne'));
     expect([for (final d in j.doors) (d.outside, d.name)], [(true, ''), (false, 'Bar')]);
     expect(j.said.first.turns, [('Huey', '¡Sion!\nVen.')]);
     expect(const RudraSaid('', 'Se oye algo.\nRostam: ¿Qué...?\nHuey: ¡Sion! Mira: ahí.\nVen.\n¡Eh, oye: ven!').turns,
         [(null, 'Se oye algo.'), ('Rostam', '¿Qué...?'), ('Huey', '¡Sion! Mira: ahí.\nVen.\n¡Eh, oye: ven!')]);
-    expect((j.mantras.single.name, j.heard.single), ('LEF', 'IGNA'));
+    expect(j.heard.single, 'IGNA');
     expect(RudraJournal.parse('3\n', j), same(j));
     expect(RudraJournal.parse('', j), same(j));
     expect(RudraJournal.parse(null, j), same(j));

@@ -252,13 +252,23 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   memoria no cambia, pero ya era la última.
 - Los mantras nombrados son palabras enteras en mayúsculas de 2 a 6 letras: puede colarse alguna que no lo sea.
 
+### Apuntes de cada partida (`notes.h`)
+Mapas, zonas, cuaderno y bestiario van juntos en un archivo por partida guardada, con una marca (FNV-1a) del guardado al que pertenecen:
+si no coincide, es como si no hubiera. Junto a cada estado, `<estado>.notes`; los de los dos huecos del cartucho, `maps/<juego>.map.notes-<marca>`
+(quedan los 24 últimos).
+- Cartucho: byte 0 y dos huecos de 4095 bytes en `$0001` y `$1001`. El que se juega está en `$7E:9001`: todo `$FF` si nunca se ha guardado y
+  ceros al arrancar la consola. Al cargar está ahí antes que el grupo, y así se sabe cuál es.
+- Hasta la 1.8.0 eran comunes (`.map`, `.diary`, `.rooms`). `shareOldNotes` da una copia a cada guardado que haya y los borra. Pasa otra vez al
+  restaurar una copia antigua, que los trae.
+- La reserva de objetos (`reserve.h`) ya iba por partida: su número viaja dentro del guardado.
+
 ### ¿Por dónde iba? (`recap.h`, `journal.h`, `Recap.kt`)
 Sin IA ni internet: frases literales del juego, elegidas por reglas entre las 40 últimas. Suman puntos las que dicen qué hacer (lista de
 expresiones en español e inglés), nombran un lugar o a alguien; restan las preguntas, las condicionales y las viejas. En japonés no hay frases.
 
-El cuaderno es común a todas las partidas, así que cada frase y cada lugar lleva su historia (`dsnes_rudra_story`: 0 Sion, 1 Dune, 2 Surlent,
-3 Riza, 4 varios juntos) y su día; solo cuentan los de la historia cargada y no posteriores a su día. Líneas nuevas de `.diary`, que las versiones
-anteriores ignoran: `p` historia y día de las `t` que siguen, `r` lugar, `l` niveles antes y ahora, `n` hora y enemigos antes y ahora.
+Una partida del juego lleva dentro las historias de los cuatro, así que cada frase y cada lugar lleva la suya (`dsnes_rudra_story`: 0 Sion,
+1 Dune, 2 Surlent, 3 Riza, 4 varios juntos) y su día; solo cuentan los de la historia que se juega y no posteriores a su día. Líneas del cuaderno:
+`p` historia y día de las `t` que siguen, `r` lugar, `l` niveles antes y ahora, `n` hora y enemigos antes y ahora.
 «La última vez» se cierra al pasar algo nuevo tras seis horas sin jugar. El aviso sale tras 24 h, solo al cargar desde la portada.
 
 ### Retratos (`faces.h`)
@@ -287,7 +297,7 @@ anteriores ignoran: `p` historia y día de las `t` que siguen, `r` lugar, `l` ni
 - Un mantra sirve fuera del combate si `$7E:E200` + n*32 + `$17` (y `$3F`) es `13`, `1B`, `1E`, `1F` o de `22` a `26`; `+$19` bit 0, para todos.
 
 ### Bestiario (`bestiary.h`)
-- Se apunta al tenerlos delante; el dibujo, cuando el combate pide órdenes. Va en `<partida>.beasts`, junto a los mapas, y viaja en las copias.
+- Se apunta al tenerlos delante; el dibujo, cuando el combate pide órdenes. Los dibujos van en `<juego>.beasts`, comunes a todas las partidas; a quién se ha visto va en los apuntes de cada una.
 - `$E3:0000` + n*50: `+0..+2` tipos. `000002` planta, `000008` volador, `000010` bestia, `000020` máquina o piedra, `000040` no muerto,
   `000100` humano, `000800` reptil, `001000` acuático, `400000` gigante, `800000` espíritu. Los nombres son nuestros: salen de las
   descripciones de las armas que los buscan y de ver los dibujos. Sin aclarar: `000001`, `000004` y `000080`, que no se enseñan.
@@ -435,7 +445,8 @@ la primera pantalla sale de ahí, aunque la respuesta de GitHub llegara cuando y
 - Borrar uno es dejar a cero su ficha (`$7E:E200`, 32 bytes) y su nombre (`$7E:E600`), lo mismo que hace el juego al borrar la palabra en su menú.
 - Estrellas (`strengthOf`, en `rudra_battle.cpp`): el poder (+$10) según la cuenta que usa el juego (+$14 & 15: 6 daño, 5 cura, 3 cambia
   atributos). El daño tiene seis escalones, 10, 20, 35, 55, 80 y 110; lo demás llega a unos 60. Medido con más de 400 palabras escritas en el juego.
-  Los que solo surten efecto o no (estados, invencible…) no llevan estrellas.
+  Los que solo surten efecto o no (estados, invencible…) no llevan estrellas. Hay palabras con poder 0 (BRASOA): hacen algo, por el espíritu de
+  quien las dice, y llevan media. Tres con poder 0 suman 3 de daño, con 10 suman 25; con 100 de espíritu, 59 y 77.
 
 ### Preferencias del dispositivo
 `DeviceOptions` (`device.xml`): lo que no debe pasar de un dispositivo a otro. Fuera de los `.rudras`, de la nube y de la copia de Android.

@@ -26,12 +26,21 @@ struct Room {
 
 class RoomStore {
  public:
-  void open(const std::string& path) {
-    path_ = path;
+  void clear() {
     rooms_.clear();
-    dirty_ = false;
-    FILE* f = path.empty() ? nullptr : std::fopen(path.c_str(), "rb");
+    ++version_;
+  }
+
+  // Until 1.8.0 it was in a file of its own, the same for all the saves.
+  void open(const std::string& path) {
+    clear();
+    FILE* f = std::fopen(path.c_str(), "rb");
     if (!f) return;
+    read(f);
+    std::fclose(f);
+  }
+
+  void read(FILE* f) {
     auto byte = [f] { return std::fgetc(f); };
     char head[4];
     if (std::fread(head, 1, 4, f) == 4 && std::equal(head, head + 4, kHead)) {
@@ -54,7 +63,6 @@ class RoomStore {
         rooms_[lo | hi << 8] = std::move(r);
       }
     }
-    std::fclose(f);
   }
 
   // The scene on screen now; blocks from (x0, y0) to (x1, y1) are being seen.
@@ -64,13 +72,10 @@ class RoomStore {
       r = Room();
       r.w = w, r.h = h;
       r.seen.assign((size_t)w * h, 0);
-      dirty_ = true;
     }
     for (int y = std::max(0, y0); y <= std::min(h - 1, y1); ++y) {
       for (int x = std::max(0, x0); x <= std::min(w - 1, x1); ++x) {
-        uint8_t& s = r.seen[(size_t)y * w + x];
-        dirty_ |= !s;
-        s = 1;
+        r.seen[(size_t)y * w + x] = 1;
       }
     }
     return r;
@@ -93,7 +98,6 @@ class RoomStore {
     for (Door& d : it->second.doors) {
       if (d.to != to || std::abs(d.x - x) > 2 || std::abs(d.y - y) > 2 || d.part == part || (part < 0 && d.part >= 0)) continue;
       d.part = (int8_t)part;
-      dirty_ = true;
       ++version_;
     }
   }
@@ -107,7 +111,6 @@ class RoomStore {
     }
     if (doors.size() >= 255) return;
     doors.push_back({(uint8_t)x, (uint8_t)y, (uint16_t)to, -1});
-    dirty_ = true;
     ++version_;
   }
 
@@ -119,11 +122,7 @@ class RoomStore {
     return it == rooms_.end() ? nullptr : &it->second;
   }
 
-  void save() {
-    if (!dirty_ || path_.empty()) return;
-    const std::string tmp = path_ + ".tmp";
-    FILE* f = std::fopen(tmp.c_str(), "wb");
-    if (!f) return;
+  void write(FILE* f) const {
     std::fwrite(kHead, 1, 4, f);
     for (const auto& [scene, r] : rooms_) {
       const uint8_t head[5] = {(uint8_t)scene, (uint8_t)(scene >> 8), (uint8_t)r.w, (uint8_t)r.h, (uint8_t)r.doors.size()};
@@ -136,18 +135,13 @@ class RoomStore {
         std::fwrite(b, 1, kDoor, f);
       }
     }
-    const bool ok = !std::ferror(f);
-    if (std::fclose(f) == 0 && ok && std::rename(tmp.c_str(), path_.c_str()) == 0) dirty_ = false;
-    else std::remove(tmp.c_str());
   }
 
  private:
   // Until 1.7.0, 'RRM1': some had blocks and doors of the room before, so they are not read.
   static constexpr char kHead[4] = {'R', 'R', 'M', '2'};
   static constexpr int kDoor = 5;
-  std::string path_;
   std::map<int, Room> rooms_;
-  bool dirty_ = false;
   int version_ = 0;
 };
 

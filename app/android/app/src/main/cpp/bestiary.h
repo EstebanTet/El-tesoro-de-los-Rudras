@@ -1,8 +1,9 @@
-// The enemies met so far, with their drawing, for the bottom screen: kept in a file.
+// The enemies met in this game, with their drawing, for the bottom screen.
 //
-// The file only grows: a record each time something more is known of a kind, and the last one counts.
+// The drawings are the same for all the saves, in a file that only grows: a record for each kind.
 //   kind, element, name of the place, part of it, width and height, 16 bits each, and a colour for each
 //   dot, 15 bits, with bit 15 where there is something.
+// Until 1.8.0 that file also told who had been met: that is what the element and the place were for.
 #pragma once
 
 #include <cstdint>
@@ -24,7 +25,7 @@ class Bestiary {
 
   void open(const std::string& path) {
     path_ = path;
-    all_.clear();
+    drawn_.clear();
     ++version_;
     FILE* f = path.empty() ? nullptr : std::fopen(path.c_str(), "rb");
     if (!f) return;
@@ -37,19 +38,45 @@ class Bestiary {
         for (int i = 0; i < 3; ++i) b.art.rgba.push_back((uint8_t)((c >> i * 5 & 31) * 255 / 31));
         b.art.rgba.push_back(c & 0x8000 ? 255 : 0);
       }
-      all_[head[0]] = std::move(b);
+      drawn_[head[0]] = std::move(b);
     }
     std::fclose(f);
   }
 
+  void clear() {
+    all_.clear();
+    ++version_;
+  }
+
+  // All those of the file, as it was until 1.8.0.
+  void meetAll() { all_ = drawn_, ++version_; }
+
+  void read(FILE* f) {
+    int kind, element, place, part;
+    while (std::fscanf(f, "%d %d %d %d", &kind, &element, &place, &part) == 4) {
+      const auto it = drawn_.find(kind);
+      all_[kind] = {element, place, part, it == drawn_.end() ? FighterArt() : it->second.art};
+    }
+  }
+
+  void write(FILE* f) const {
+    for (const auto& [kind, b] : all_) std::fprintf(f, "%d %d %d %d\n", kind, b.element, b.place, b.part);
+  }
+
   // One that is standing in the battle. Its drawing comes later, and is kept the first time.
   void meet(int kind, int element, int place, int part, const FighterArt* art) {
-    const auto known = all_.find(kind);
-    if (kind < 0 || (known != all_.end() && (!art || known->second.art.w))) return;
+    if (kind < 0) return;
+    const auto met = all_.find(kind);
+    const auto known = drawn_.find(kind);
+    const bool drawn = known != drawn_.end() && known->second.art.w;
+    if (met != all_.end() && (met->second.art.w || (!art && !drawn))) return;
     Beast& b = all_[kind];
-    if (known == all_.end()) b.element = element, b.place = place, b.part = part;
-    if (art) b.art = *art;
+    if (met == all_.end()) b.element = element, b.place = place, b.part = part;
     ++version_;
+    if (drawn) b.art = known->second.art;
+    if (drawn || !art) return;
+    b.art = *art;
+    drawn_[kind] = b;
     std::vector<uint16_t> out = {(uint16_t)kind, (uint16_t)b.element, (uint16_t)b.place, (uint16_t)b.part, (uint16_t)b.art.w, (uint16_t)b.art.h};
     for (size_t i = 0; i + 3 < b.art.rgba.size(); i += 4) {
       const uint8_t* c = &b.art.rgba[i];
@@ -77,7 +104,7 @@ class Bestiary {
   }
 
   std::string path_;
-  std::map<int, Beast> all_;
+  std::map<int, Beast> all_, drawn_;
   int version_ = 0;
 };
 

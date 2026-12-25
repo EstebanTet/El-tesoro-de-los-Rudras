@@ -1,4 +1,4 @@
-// What the player has seen of each map of the world, kept in a file between runs.
+// What the player has seen of each map of the world.
 //
 // Maps are told apart by their size and contents, not by a number: one with a few blocks
 // changed (a door, a chest) is still the same.
@@ -20,13 +20,21 @@ class MapStore {
     std::vector<uint8_t> seen;  // bit 0: seen; bit 1: a place entered
   };
 
-  void open(const std::string& path) {
-    path_ = path;
+  void clear() {
     maps_.clear();
     at_ = -1;
-    dirty_ = false;
-    FILE* f = path.empty() ? nullptr : std::fopen(path.c_str(), "rb");
+  }
+
+  // Until 1.8.0 it was in a file of its own, the same for all the saves.
+  void open(const std::string& path) {
+    clear();
+    FILE* f = std::fopen(path.c_str(), "rb");
     if (!f) return;
+    read(f);
+    std::fclose(f);
+  }
+
+  void read(FILE* f) {
     char head[4];
     if (std::fread(head, 1, 4, f) == 4 && std::equal(head, head + 4, kHead)) {
       uint8_t size[2];
@@ -41,12 +49,10 @@ class MapStore {
         maps_.push_back(std::move(m));
       }
     }
-    std::fclose(f);
   }
 
   // The map on screen now. Blocks from (x0, y0) to (x1, y1) are being seen.
   const Map& look(int w, int h, const uint8_t* grid, int x0, int y0, int x1, int y1) {
-    const int before = at_;
     if (at_ < 0 || !same(maps_[at_], w, h, grid)) {
       at_ = -1;
       for (size_t i = 0; i < maps_.size() && at_ < 0; ++i) {
@@ -61,14 +67,11 @@ class MapStore {
         at_ = (int)maps_.size() - 1;
       }
     }
-    if (before >= 0 && before != at_) save();
     Map& m = maps_[at_];
     m.grid.assign(grid, grid + (size_t)w * h);
     for (int y = std::max(0, y0); y <= std::min(h - 1, y1); ++y) {
       for (int x = std::max(0, x0); x <= std::min(w - 1, x1); ++x) {
-        uint8_t& s = m.seen[(size_t)y * w + x];
-        dirty_ |= !(s & 1);
-        s |= 1;
+        m.seen[(size_t)y * w + x] |= 1;
       }
     }
     return m;
@@ -103,7 +106,6 @@ class MapStore {
       }
     }
     m.seen[(size_t)y * m.w + x] |= 2;
-    dirty_ = true;
   }
 
   // Column and row of each place entered.
@@ -121,21 +123,14 @@ class MapStore {
   const Map* map() const { return at_ < 0 ? nullptr : &maps_[at_]; }
   size_t count() const { return maps_.size(); }
 
-  void save() {
-    if (!dirty_ || path_.empty()) return;
-    const std::string tmp = path_ + ".tmp";
-    FILE* f = std::fopen(tmp.c_str(), "wb");
-    if (!f) return;
-    bool ok = std::fwrite(kHead, 1, 4, f) == 4;
+  void write(FILE* f) const {
+    std::fwrite(kHead, 1, 4, f);
     for (const Map& m : maps_) {
       const uint8_t size[2] = {(uint8_t)m.w, (uint8_t)m.h};
-      ok = ok && std::fwrite(size, 1, 2, f) == 2 &&
-           std::fwrite(m.grid.data(), 1, m.grid.size(), f) == m.grid.size() &&
-           std::fwrite(m.seen.data(), 1, m.seen.size(), f) == m.seen.size();
+      std::fwrite(size, 1, 2, f);
+      std::fwrite(m.grid.data(), 1, m.grid.size(), f);
+      std::fwrite(m.seen.data(), 1, m.seen.size(), f);
     }
-    ok = std::fclose(f) == 0 && ok;
-    if (ok && std::rename(tmp.c_str(), path_.c_str()) == 0) dirty_ = false;
-    else std::remove(tmp.c_str());
   }
 
  private:
@@ -149,10 +144,8 @@ class MapStore {
     return other * 50 <= n;  // up to 2 %
   }
 
-  std::string path_;
   std::vector<Map> maps_;
   int at_ = -1;
-  bool dirty_ = false;
 };
 
 }  // namespace rudra

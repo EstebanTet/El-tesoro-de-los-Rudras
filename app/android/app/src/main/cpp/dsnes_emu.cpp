@@ -17,6 +17,7 @@
 #include <aaudio/AAudio.h>
 #include <android/log.h>
 #include <android/native_window_jni.h>
+#include <dirent.h>
 #include <jni.h>
 
 #include <algorithm>
@@ -37,6 +38,7 @@
 #include <string>
 #include <thread>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "achievements/ra_session.h"
@@ -44,14 +46,11 @@
 #include "sound_queue.h"
 #include "text_rush.h"
 #include "reserve.h"
-#include "room_store.h"
 #include "recap.h"
 #include "rudra_text.h"
 #include "battle_hands.h"
-#include "bestiary.h"
 #include "fighter_art.h"
-#include "journal.h"
-#include "map_store.h"
+#include "notes.h"
 #include "rudra_stage.h"
 #include "menu_hands.h"
 #include "use_item.h"
@@ -224,7 +223,8 @@ constexpr int kWorldMaps = 10, kWorldSize = 96;
 constexpr uint32_t kSea = 0xff9a8668;  // RGBA from the low byte: a greyish blue
 
 std::string g_mapPath;       // empty: another game, no map and no battle
-rudra::MapStore g_maps;      // emulation thread only
+rudra::Notes g_notes;        // of the game being played; emulation thread only
+auto& g_maps = g_notes.maps;
 int g_mapWait = 0;           // emulation thread only
 int g_worldAt[2] = {-1, -1};          // where the player is or left the world; emulation thread
 std::atomic<bool> g_worldLost{false};  // a state was loaded: nobody knows
@@ -251,10 +251,10 @@ extern "C" bool dsnes_rudra_spanish();
 extern "C" int dsnes_place_shown();
 extern "C" void dsnes_place_name(int k, std::string& out);
 
-rudra::Journal g_journal;     // emulation thread only, like the next ones
-rudra::RoomStore g_rooms;
-rudra::Reserve g_reserve;
-rudra::Bestiary g_bestiary;   // written with g_mapMutex: the bottom screen looks at the drawings
+auto& g_journal = g_notes.journal;
+auto& g_rooms = g_notes.rooms;
+auto& g_bestiary = g_notes.beasts;  // written with g_mapMutex: the bottom screen looks at the drawings
+rudra::Reserve g_reserve;           // emulation thread only, like the next ones
 rudra::BattleHands g_hands;
 uint32_t g_handButtons = 0;
 bool g_fought = false;        // a battle whose last messages are still on screen
@@ -265,6 +265,7 @@ std::mutex g_handMutex;
 int g_handAsk[4] = {0, 0, 0, 0};          // 1 choose or 2 go back, phase, row, page
 std::string g_journalText;                // by g_mapMutex, like the next ones
 int g_journalVersion = 0;
+std::vector<rudra::Sign> g_signs;         // of the world seen last; emulation thread only
 std::vector<uint32_t> g_areaPicture;
 int g_areaInfo[6] = {0, 0, 0, -1, -1, 1};
 
@@ -379,6 +380,151 @@ int g_journalShown = -1;                  // version published; emulation thread
 
 bool saveState(const std::string& path);
 
+// ---- which notes are open ----
+//
+// They go with each saved game: beside a state, in "<state>.notes"; those of the game's own saves, in
+// "<map>.notes-<mark>", by what the save holds. The cartridge has room for two, of 4095 bytes each. The game
+// keeps the one it is playing at $7E:9001: all $FF while it has never been saved, and zeros on starting the
+// console. On going on from one it is there before the party is.
+
+constexpr int kOwnSave = 0xfff, kPlayed = 0x9001;
+bool g_notesOpen = false;            // emulation thread, like the next ones
+int g_notesTurn = 0;                 // goes up when they are of another game
+std::vector<uint8_t> g_ownSaves;     // of the cartridge, whose notes are already kept
+
+std::vector<uint8_t> ownSaves() {
+  unsigned size = 0;
+  const unsigned char* data = dsnes_sram(&size);
+  return data && size >= 0x2000 ? std::vector<uint8_t>(data, data + 0x2000) : std::vector<uint8_t>(0x2000, 0xff);
+}
+const uint8_t* ownSave(const std::vector<uint8_t>& all, int n) { return all.data() + 1 + n * 0x1000; }
+bool allOf(const uint8_t* at, uint8_t value) { return std::all_of(at, at + kOwnSave, [value](uint8_t b) { return b == value; }); }
+
+std::string ownNotes(uint64_t mark) {
+  char end[32];
+  std::snprintf(end, sizeof end, ".notes-%016llx", (unsigned long long)mark);
+  return g_mapPath + end;
+}
+
+// Those of a save, or none when it has none.
+void openNotes(const std::string& path, uint64_t mark) {
+  {
+    std::lock_guard<std::mutex> lock(g_mapMutex);
+    g_notesOpen = g_notes.open(path, mark);
+    g_mapPlaces.clear();
+    g_journalText.clear();
+    ++g_journalVersion;
+  }
+  ++g_notesTurn;
+  g_signs.clear();
+  g_worldAt[0] = g_worldAt[1] = -1;
+  g_roomLost = true;
+  g_journalShown = -1;
+}
+
+// Those beside `start` whose path begins like it.
+std::vector<std::string> filesLike(const std::string& start) {
+  std::vector<std::string> out;
+  const size_t bar = start.rfind('/') + 1;
+  const std::string folder = start.substr(0, bar), name = start.substr(bar);
+  DIR* dir = name.empty() ? nullptr : opendir(folder.c_str());
+  if (!dir) return out;
+  while (const dirent* it = readdir(dir)) {
+    if (!std::strncmp(it->d_name, name.c_str(), name.size())) out.push_back(folder + it->d_name);
+  }
+  closedir(dir);
+  return out;
+}
+
+// The notes of the cartridge's saves that are no longer there are kept for a while: a state brings them back.
+void dropOldNotes() {
+  constexpr size_t kKept = 24;
+  std::vector<std::pair<time_t, std::string>> all;
+  for (const auto& path : filesLike(g_mapPath + ".notes-")) {
+    struct stat info;
+    if (!::stat(path.c_str(), &info)) all.push_back({info.st_mtime, path});
+  }
+  if (all.size() <= kKept) return;
+  std::sort(all.begin(), all.end());
+  const auto saves = ownSaves();
+  const std::string there[] = {ownNotes(rudra::markOf(ownSave(saves, 0), kOwnSave)), ownNotes(rudra::markOf(ownSave(saves, 1), kOwnSave))};
+  for (size_t i = 0; i < all.size() - kKept; ++i) {
+    if (all[i].second != there[0] && all[i].second != there[1]) std::remove(all[i].second.c_str());
+  }
+}
+
+// After each look at the game: whether it is another one now, or has been saved in its own menu.
+void followSaves() {
+  const uint8_t* played = dsnes_wram_mut() + kPlayed;
+  if (g_notesOpen && allOf(played, 0)) {  // the console has started again
+    openNotes("", 0);
+    return;
+  }
+  if (!dsnes_rudra_party()) return;
+  const uint64_t mark = rudra::markOf(played, kOwnSave);
+  if (!g_notesOpen) {
+    if (allOf(played, 0xff)) openNotes("", 0);
+    else openNotes(ownNotes(mark), mark);
+    g_notesOpen = true;
+  }
+  const auto now = ownSaves();
+  if (now == g_ownSaves) return;
+  for (int n = 0; n < 2; ++n) {
+    const uint8_t* save = ownSave(now, n);
+    if (std::equal(save, save + kOwnSave, ownSave(g_ownSaves, n)) || !std::equal(save, save + kOwnSave, played)) continue;
+    if (!g_notes.save(ownNotes(mark), mark)) continue;
+    std::copy(save, save + kOwnSave, g_ownSaves.begin() + 1 + n * 0x1000);
+    dropOldNotes();
+    saveBattery();  // now: Android may close the game at any time
+  }
+}
+
+// Until 1.8.0 there were only one, for all the saves: each one that is there takes a copy, and goes on by itself.
+void shareOldNotes() {
+  const std::string old[] = {g_mapPath, g_mapPath + ".diary", g_mapPath + ".rooms"};
+  if (std::none_of(std::begin(old), std::end(old), [](const auto& path) { return !::access(path.c_str(), F_OK); })) return;
+  g_maps.open(old[0]);
+  g_journal.open(old[1]);
+  g_rooms.open(old[2]);
+  g_bestiary.meetAll();
+  bool ok = true;
+  auto give = [&ok](const std::string& path, uint64_t mark) {
+    if (!rudra::Notes::of(path, mark)) ok = g_notes.save(path, mark) && ok;
+  };
+  const auto saves = ownSaves();
+  for (int n = 0; n < 2; ++n) {
+    const uint8_t* save = ownSave(saves, n);
+    const uint64_t mark = rudra::markOf(save, kOwnSave);
+    if (!allOf(save, 0xff)) give(ownNotes(mark), mark);
+  }
+  const std::string game = g_autosavePrefix.substr(0, g_autosavePrefix.size() - std::min<size_t>(g_autosavePrefix.size(), 4));  // "<game>.auto"
+  for (const auto& path : filesLike(game)) {
+    const std::string which = path.substr(game.size());
+    const bool numbered = which.rfind("state", 0) == 0 || which.rfind("auto", 0) == 0;
+    if (which != "exit" && (!numbered || which.find('.') != std::string::npos)) continue;  // its picture, and the like
+    struct stat info;
+    FILE* f = ::stat(path.c_str(), &info) ? nullptr : std::fopen(path.c_str(), "rb");
+    if (!f) continue;
+    std::vector<uint8_t> state((size_t)info.st_size);
+    if (std::fread(state.data(), 1, state.size(), f) == state.size()) give(path + ".notes", rudra::markOf(state.data(), state.size()));
+    std::fclose(f);
+  }
+  if (ok) for (const auto& path : old) std::remove(path.c_str());
+}
+
+// On starting the emulator, with the cartridge's saves already in it.
+void startNotes() {
+  const bool any = !g_mapPath.empty();
+  g_reserve.open(any ? g_mapPath + ".reserve" : "");
+  {
+    std::lock_guard<std::mutex> lock(g_mapMutex);
+    g_bestiary.open(any ? g_mapPath + ".beasts" : "");
+    if (any) shareOldNotes();
+  }
+  g_ownSaves = ownSaves();
+  openNotes("", 0);
+}
+
 // Before each frame: the counts of things and who plays the battle.
 void beforeGameFrame() {
   g_handButtons = g_touchButtons = 0;
@@ -437,7 +583,6 @@ std::string placeName(int k) {
   return out;
 }
 
-std::vector<rudra::Sign> g_signs;         // of the world seen last; emulation thread only
 
 void followStory() {
   int day = 0, who[4], level[4];
@@ -511,10 +656,7 @@ void publishJournal(int scene) {
   for (const auto& s : g_journal.said()) {
     out += "t\t" + placeName(s.place.name) + '\t' + placeName(s.place.part) + '\t' + rudra::Journal::fold(s.text) + '\n';
   }
-  for (const auto& [name, line] : g_journal.mantras()) out += "m\t" + line + '\n';
-  for (const auto& word : g_journal.heard()) {
-    if (!g_journal.mantras().count(word)) out += "h\t" + word + '\n';
-  }
+  for (const auto& word : g_journal.heard()) out += "h\t" + word + '\n';
   for (const auto& [kind, b] : g_bestiary.all()) {
     std::string name;
     dsnes_enemy_name(kind, name);
@@ -589,8 +731,8 @@ void followRoom(int scene, const int at[8]) {
   x = at[2];
   y = at[3];
   if (!g_areaAsked.exchange(false)) return;
-  static int drawnScene = -1;
-  if (drawnScene != scene || drawn.size() != room.seen.size()) {
+  static int drawnScene = -1, drawnGame = 0;
+  if (std::exchange(drawnGame, g_notesTurn) != g_notesTurn || drawnScene != scene || drawn.size() != room.seen.size()) {
     drawnScene = scene;
     drawn.assign(room.seen.size(), 0);
     picture.assign(room.seen.size() * 64, 0);
@@ -628,8 +770,6 @@ void autosave(int scene) {
   saved = scene;
   saveState(path);
   saveBattery();
-  g_journal.save();
-  g_rooms.save();
 }
 
 // Draws each one in the battle once, the first time the battle asks for orders with it standing: later it may be
@@ -691,10 +831,6 @@ void followGame() {
     std::string battle;
     dsnes_rudra_battle(battle);
     if (!battle.empty()) {  // "r", number, how many more there are in the reserve
-      for (size_t at = 0; (at = battle.find("\nm\t", at)) != std::string::npos; ++at) {
-        const size_t name = battle.find('\t', at + 3) + 1;  // without its place in the list
-        g_journal.wrote(battle.substr(name, battle.find('\n', name) - name));
-      }
       const auto extra = g_reserve.extra(dsnes_wram_mut() + 0x800);
       for (int i = 0; i < rudra::Reserve::kKinds; ++i) {
         if (extra[i]) battle += "r\t" + std::to_string(rudra::Reserve::kFirst + i) + '\t' + std::to_string(extra[i]) + '\n';
@@ -707,6 +843,7 @@ void followGame() {
   }
   int at[8];
   const uint8_t* grid = nullptr;
+  followSaves();
   if (!dsnes_rudra_party()) return;
   meetEnemies();
   followStory();
@@ -1012,16 +1149,9 @@ bool eraseWord(int n) {
   static rudra::TouchView view;
   dsnes_touch_view(&view);
   if (!view.map || !view.free) return false;
-  std::string all;
-  dsnes_rudra_battle(all);
-  const std::string line = "\nm\t" + std::to_string(n + 1) + '\t';
-  const size_t at = all.find(line);
   const uint8_t* rom = dsnes_rom_mut();
   const bool latin = dsnes_rom_size() > 0x3400e && rom[0x3400d] == 0xe6;
-  if (at == std::string::npos || !rudra::eraseMantra(dsnes_wram_mut(), n, latin)) return false;
-  const size_t name = at + line.size();
-  g_journal.forget(all.substr(name, all.find('\t', name) - name));
-  return true;
+  return rudra::eraseMantra(dsnes_wram_mut(), n, latin);
 }
 
 // The game's own saves at that moment, in "<state>.sram": loading a state puts them back, so
@@ -1052,6 +1182,8 @@ bool saveState(const std::string& path) {
   saveAchievementProgress(path);
   savePicture(path);
   saveSram(path);
+  if (g_notesOpen) g_notes.save(path + ".notes", rudra::markOf(buf.data(), size));
+  else std::remove((path + ".notes").c_str());
   return true;
 }
 
@@ -1066,6 +1198,11 @@ bool loadState(const std::string& path) {
   if (buf.empty() || !retro_unserialize(buf.data(), buf.size())) return false;
   g_worldLost = true;
   g_touch.drop();
+  if (!g_mapPath.empty()) {
+    openNotes(path + ".notes", rudra::markOf(buf.data(), buf.size()));
+    g_notesOpen = g_notesOpen || dsnes_rudra_party();
+    g_ownSaves = ownSaves();
+  }
   loadAchievementProgress(path);
   return true;
 }
@@ -1665,16 +1802,7 @@ void emuThread(std::string romPath) {
   rudra::keepPeople(dsnes_rom_mut(), dsnes_rom_size());
   if (!g_stagePrefix.empty()) makeStage();
   int titleWait = 0;
-  g_maps.open(g_mapPath);
-  auto beside = [](const char* end) { return g_mapPath.empty() ? std::string() : g_mapPath + end; };
-  g_journal.open(beside(".diary"));
-  g_rooms.open(beside(".rooms"));
-  g_reserve.open(beside(".reserve"));
-  {
-    std::lock_guard<std::mutex> lock(g_mapMutex);
-    g_bestiary.open(beside(".beasts"));
-  }
-  g_journalShown = -1;
+  startNotes();
   g_textRush.forget();
   g_hands.drop();
   g_touch.drop();
@@ -1697,9 +1825,6 @@ void emuThread(std::string romPath) {
       if (!wasPaused) closeAudio();  // some phones do not go on well with a stream left waiting
       if (!wasPaused) {  // the system may close the app from here on
         saveBattery();
-        g_maps.save();
-        g_journal.save();
-        g_rooms.save();
       }
       wasPaused = true;
       dsnes_ra::RaSession::idle();
@@ -1784,9 +1909,6 @@ void emuThread(std::string romPath) {
     }
   }
 
-  g_maps.save();
-  g_journal.save();
-  g_rooms.save();
   if (g_stage) leaveStage();  // battery saves are written from the game, not from the room
   g_stage.reset();
   g_stageInput = false;

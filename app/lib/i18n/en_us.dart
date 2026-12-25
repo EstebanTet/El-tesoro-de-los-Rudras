@@ -393,7 +393,6 @@ const Map<String, String> enUS = {
   'rudra_write_full': "There is no room left. Touch a mantra in the list to delete it.",
   'rudra_write_bad': "The game does not have some of those letters.",
   'rudra_write_not_now': "Not now. Try while you are walking on the map.",
-  'rudra_mantras_others': "Written in the other stories",
   'rudra_mantras_heard': "Named in the dialogues",
   'emu_menu_auto': "Automatic",
   'emu_menu_comforts': "Comforts",

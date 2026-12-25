@@ -368,7 +368,6 @@ const Map<String, String> jaJP = {
   'rudra_write_full': "空きがありません。リストのマントラに触れて消してください。",
   'rudra_write_bad': "使えない文字があります。",
   'rudra_write_not_now': "今は書けません。マップを歩いているときに試してください。",
-  'rudra_mantras_others': "ほかの物語で書いた言霊",
   'rudra_mantras_heard': "会話に出てきた言霊",
   'emu_menu_auto': "自動",
   'emu_menu_comforts': "快適機能",

@@ -394,7 +394,6 @@ const Map<String, String> esES = {
   'rudra_write_full': "No te quedan huecos. Toca un mantra de la lista para borrarlo.",
   'rudra_write_bad': "El juego no tiene alguna de esas letras.",
   'rudra_write_not_now': "Ahora no se puede. Prueba cuando estés andando por el mapa.",
-  'rudra_mantras_others': "Escritos en las otras historias",
   'rudra_mantras_heard': "Nombrados en los diálogos",
   'emu_menu_auto': "Automática",
   'emu_menu_comforts': "Comodidades",

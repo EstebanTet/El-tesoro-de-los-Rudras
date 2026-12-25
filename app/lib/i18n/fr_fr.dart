@@ -394,7 +394,6 @@ const Map<String, String> frFR = {
   'rudra_write_full': "Il n’y a plus de place. Touchez un mantra de la liste pour l’effacer.",
   'rudra_write_bad': "Le jeu n'a pas certaines de ces lettres.",
   'rudra_write_not_now': "Pas maintenant. Essayez en marchant sur la carte.",
-  'rudra_mantras_others': "Écrits dans les autres histoires",
   'rudra_mantras_heard': "Cités dans les dialogues",
   'emu_menu_auto': "Automatique",
   'emu_menu_comforts': "Confort",

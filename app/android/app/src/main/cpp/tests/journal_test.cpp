@@ -11,6 +11,13 @@
 
 using namespace rudra;
 
+template <typename Store>
+static void save(const Store& store, const char* path) {
+  FILE* f = std::fopen(path, "wb");
+  store.write(f);
+  std::fclose(f);
+}
+
 static void text() {
   auto say = [](std::string s, bool* asks) {
     std::vector<uint8_t> b;
@@ -56,18 +63,17 @@ static void journal() {
     again.say("uno");
     assert(again.version() == version);
   }
-  j.wrote("LEF\t0\t1\t2\t0\tCura");
   assert(j.said().size() == 1 && j.heard().size() == 1 && j.heard().count("IGNA"));
   j.at(1, 9, 9, 105);
   assert(j.place().name == -1);
   j.at(200, 9, 9, 105);  // still what was written on the way in
   assert(j.place().name == -1);
-  j.save();
+  save(j, path);
   Journal k;
   k.open(path);
   k.at(130, -1, -1, -1);
   assert(k.place().name == 33 && k.said().size() == 1 && k.said()[0].place.name == 33);
-  assert(k.entrances().at({5, 6}) == 33 && k.mantras().at("LEF") == "LEF\t0\t1\t2\t0\tCura" && k.heard().count("IGNA"));
+  assert(k.entrances().at({5, 6}) == 33 && k.heard().count("IGNA"));
   std::remove(path);
 }
 
@@ -80,7 +86,7 @@ static void rooms() {
   s.door(300, 4, 5, 1);
   s.door(300, 5, 5, 1);
   s.door(999, 1, 1, 1);
-  s.save();
+  save(s, path);
   RoomStore t;
   t.open(path);
   const Room* r = t.find(300);

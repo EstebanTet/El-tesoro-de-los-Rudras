@@ -116,7 +116,7 @@ dentro del APK, gracias a [sus autores](#créditos-y-licencia).
   salen enteros al entrar; lo demás se descubre a medida que avanzas.
 - **Mantras con estrellas**: lo fuerte que es cada uno, con los números del propio juego. Desde su ficha también se borran.
 - **Escribir mantras con el teclado de Android** desde el panel, con una pantalla o con dos.
-- **Cuaderno de mantras**: los tuyos, los escritos en las otras historias y los nombrados en los diálogos.
+- **Cuaderno de mantras**: los de tu partida y los nombrados en los diálogos.
 - **Colores de las ventanas** del juego (diálogos, menús y combates): ocho fondos y siete colores de letra, o los originales.
 - **Comodidades**, cada una con su interruptor: velocidad de los diálogos (hasta instantánea), más de nueve de cada objeto, combate automático y
   guardado automático (tres copias).

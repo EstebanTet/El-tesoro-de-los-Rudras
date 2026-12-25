@@ -414,7 +414,7 @@ class _Mantras extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final own = {for (final m in mantras) m.name};
-    final others = [for (final m in journal.mantras) if (!own.contains(m.name)) m];
+    final heard = [for (final word in journal.heard) if (!own.contains(word)) word];
     Widget heading(String key) => Padding(
           padding: const EdgeInsets.only(top: 10, bottom: 6),
           child: Text(key.tr, style: t.titleMedium?.copyWith(color: Snes.lavender)),
@@ -427,12 +427,10 @@ class _Mantras extends StatelessWidget {
           child: Text('rudra_mantras_touch'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
         ),
       for (final m in mantras) _Mantra(m, onErase: onErase),
-      if (others.isNotEmpty) heading('rudra_mantras_others'),
-      for (final m in others) _Mantra(m),
-      if (journal.heard.isNotEmpty) ...[
+      if (heard.isNotEmpty) ...[
         heading('rudra_mantras_heard'),
         Wrap(spacing: 8, runSpacing: 6, children: [
-          for (final word in journal.heard)
+          for (final word in heard)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: Snes.panel(color: Snes.surface),

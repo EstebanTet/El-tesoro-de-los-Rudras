@@ -169,11 +169,11 @@ int toneOfMantra(int element, int sentence) {
 
 // How strong a mantra is, in half stars from 1 to 10, and at what: 1 harm, 2 cure, 3 help, 4 hinder; 0 for those
 // that just work or do not. +$14 tells which of the game's sums it goes through. Harm has six grades in the game:
-// 10, 20, 35, 55, 80 and 110; what cures or changes someone goes up to about 60.
+// 10, 20, 35, 55, 80 and 110; what cures or changes someone goes up to about 60. Some have none of their own,
+// and still do a little: half a star.
 void strengthOf(const uint8* m, int sentence, int& at, int& halves) {
   const int power = m[0x10], sum = m[0x14] & 15;
   at = sum == 6 && sentence >= 1 && sentence <= 8 ? 1 : sum == 5 ? 2 : sum != 3 ? 0 : toneOfMantra(m[6], sentence) == kHarm ? 4 : 3;
-  if (!power) at = 0;
   const int most = at == 1 ? 110 : 60;
   halves = !at ? 0 : std::max(1, std::min(10, (power * 10 + most / 2) / most));
 }
@@ -364,7 +364,10 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
     out += 'm';
     field(i + 1);
     out += '\t';
-    out += name(names, [called](int n) { return called[n]; }, 6);
+    // The list has room for six letters. The translations write up to twelve, and keep them whole apart.
+    const uint8_t* whole = w + 0xe600 + i * 12;
+    const bool long_ = names == Letters::kLatin && std::equal(called, called + 6, whole);
+    out += name(names, [&](int n) { return (long_ ? whole : called)[n]; }, long_ ? 12 : 6);
     field(m[6]);
     field(m[0x10]);
     field(m[0x16]);

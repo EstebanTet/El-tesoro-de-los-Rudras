@@ -24,6 +24,8 @@ int main() {
   std::fclose(f);
   rudra::Bestiary b;
   b.open(path);
+  assert(b.all().empty());
+  b.meetAll();
   assert(b.all().size() == 2);
   const auto& x = b.all().at(214);
   assert(x.element == 32 && x.place == 14 && x.part == -1 && x.art.w == 2 && x.art.h == 1 && x.art.rgba == art.rgba);

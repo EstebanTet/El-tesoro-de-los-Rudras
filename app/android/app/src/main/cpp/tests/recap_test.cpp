@@ -7,6 +7,13 @@
 
 using namespace rudra;
 
+template <typename Store>
+static void save(const Store& store, const char* path) {
+  FILE* f = std::fopen(path, "wb");
+  store.write(f);
+  std::fclose(f);
+}
+
 static void cut() {
   const auto s = sentences("Se oye algo.\nHuey: ¿Qué...?\nMira: ahí.\nEl... jade es mío.\nSion: ¡Vamos a la Torre!");
   assert(s.size() == 5);
@@ -51,7 +58,7 @@ static void stories() {
     j.live(0, 1, {{0, 6}, {4, 6}}, 5, t + 300);
     assert(j.saidHere() == std::vector<std::string>{"De Sion, el primer dia."});  // nothing of later days
     j.live(0, 2, {{0, 6}, {4, 6}}, 5, t + 400);
-    j.save();
+    save(j, path);
   }
   Journal k;
   k.open(path);
@@ -63,7 +70,7 @@ static void stories() {
   k.resume();
   k.live(0, 2, {{0, 3}, {4, 9}}, 5, t + 600 + 2 * day);  // an older state: nothing has been earned
   assert(k.level(0).before == 3 && k.level(4).before == 9);
-  k.save();
+  save(k, path);
   std::remove(path);
 }
 

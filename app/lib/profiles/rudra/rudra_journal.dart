@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../ui/app_theme.dart';
-import 'rudra_battle.dart';
 import 'rudra_bestiary.dart';
 
 /// Something said in the game, and where.
@@ -57,7 +56,7 @@ class RudraRecap {
 /// The notebook, from the emulator (nativeJournal in dsnes_emu.cpp).
 class RudraJournal {
   const RudraJournal({this.version = 0, this.inside = false, this.place = '', this.entrances = const [], this.doors = const [],
-      this.said = const [], this.mantras = const [], this.heard = const [], this.beasts = const [], this.recap});
+      this.said = const [], this.heard = const [], this.beasts = const [], this.recap});
 
   final int version;
 
@@ -73,9 +72,6 @@ class RudraJournal {
 
   /// From old to new.
   final List<RudraSaid> said;
-
-  /// Written by anyone in any of the stories.
-  final List<RudraMantra> mantras;
 
   /// Mantras named in the dialogues and not written yet.
   final List<String> heard;
@@ -97,7 +93,6 @@ class RudraJournal {
     final entrances = <RudraSign>[];
     final doors = <RudraDoor>[];
     final said = <RudraSaid>[];
-    final mantras = <RudraMantra>[];
     final heard = <String>[];
     final beasts = <RudraBeast>[];
     List<String>? about;
@@ -116,11 +111,6 @@ class RudraJournal {
           doors.add(RudraDoor(at(), outside == '1', name.isEmpty && more.firstOrNull == '1' ? 'rudra_house'.tr : name));
         case ['t', final name, final part, final words]:
           said.add(RudraSaid(_place(name, part), words.replaceAll('\x1f', '\n')));
-        case ['m', final name, final element, final power, final cost, final all, final about, ...final more]:
-          mantras.add(RudraMantra(mantras.length + 1, name, int.tryParse(element) ?? 0, int.tryParse(power) ?? 0,
-              int.tryParse(cost) ?? 0, all == '1', about,
-              int.tryParse(more.isEmpty ? element : more.first) ?? 0,
-              more.length > 1 && more[1] == '1', more.length > 3 ? int.tryParse(more[2]) ?? 0 : 0, more.length > 3 ? int.tryParse(more[3]) ?? 0 : 0));
         case ['a', _, _, _, _]: about = f;
         case ['v', final name] when name.isNotEmpty: passed.add(name);
         case ['q', final who, final words]: kept.add((who, words));
@@ -132,7 +122,7 @@ class RudraJournal {
       }
     }
     return RudraJournal(version: version, inside: inside, place: place, entrances: entrances, doors: doors, said: said,
-        mantras: mantras, heard: heard, beasts: beasts,
+        heard: heard, beasts: beasts,
         recap: about == null ? null : RudraRecap(about[1], int.tryParse(about[2]) ?? 0, int.tryParse(about[4]) ?? 0, passed, kept, levels));
   }
 }

@@ -4,6 +4,13 @@
 #include <cassert>
 #include <cstdio>
 
+template <typename Store>
+static void save(const Store& store, const char* path) {
+  FILE* f = std::fopen(path, "wb");
+  store.write(f);
+  std::fclose(f);
+}
+
 int main() {
   const char* path = "room_store_test.bin";
   std::remove(path);
@@ -29,7 +36,7 @@ int main() {
   s.label(20, 10, 10, 21, rudra::Door::kHouse);
   s.label(99, 10, 10, 21, 39);
   assert(s.find(20)->doors[0].part == 39 && s.find(20)->doors[1].part == -1);
-  s.save();
+  save(s, path);
   rudra::RoomStore again;
   again.open(path);
   const rudra::Room* r = again.find(20);
