@@ -25,6 +25,7 @@ class MenuHands {
     if (slot < 0 || slot > 3 || !(w[kParty + slot * 0x80] & 0x80)) return false;
     std::vector<uint8_t> before;
     if (!host_.save(before)) return false;
+    for (int i = 0; i < 24; ++i) host_.run(0);  // a step being taken ends first: until then there is no menu
     tap(kX, 56);
     bool ok = go(kRow, line, kUp, kDown);
     if (ok) {

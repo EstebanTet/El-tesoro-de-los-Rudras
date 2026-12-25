@@ -14,6 +14,7 @@
 - **Toca uno para leer lo que se dijo de él.** Se guardan las tres primeras frases en las que sale, así no hay que recordar para qué servía.
 - **Prefijos y sufijos.** Cuando el juego enseña uno, queda apuntado aparte con lo que hace: más fuerza, a todos los objetivos... Solo salen los que ya has visto en esa partida.
 - **Más de 32 mantras.** Se activa en *Comodidades*. Cuando la lista se llena, uno pasa a una reserva de esa partida y siempre queda un hueco para escribir. También puedes mover los que quieras: toca el mantra en la *Enciclopedia* y elige «A la reserva» o «Pasar a la lista». Para usar uno de la reserva hay que pasarlo antes a la lista.
+- **«Ahora no se puede» sin motivo.** Escribir o lanzar un mantra, usar un objeto o equipar desde la pantalla inferior fallaba si el personaje estaba dando un paso. Ahora espera a que lo termine.
 
 ## English
 
@@ -23,3 +24,4 @@
 - **Touch one to read what was said of it.** The first three texts that name it are kept, so there is no need to remember what it was for.
 - **Prefixes and suffixes.** When the game shows one, it is noted apart with what it does: stronger, on all targets... Only those already seen in that saved game appear.
 - **More than 32 mantras.** Turn it on in *Comforts*. When the list fills up, one goes to a reserve of that saved game, so there is always room to write. You can also move any of them: touch the mantra in the *Encyclopedia* and choose "To the reserve" or "Move to the list". One in the reserve has to go back to the list before it can be used.
+- **"It cannot be done now" for no reason.** Writing or casting a mantra, using an item or changing gear from the bottom screen failed if the character was taking a step. Now it waits for the step to end.

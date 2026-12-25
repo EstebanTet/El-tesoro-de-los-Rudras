@@ -96,6 +96,7 @@ inline Written writeMantra(const UseHost& host, const std::string& text, bool la
     tap(kA, wait);
   };
 
+  frames(0, 24);  // a step being taken ends first: until then there is no menu
   tap(kX, 56);  // the menu
   bool ok = go(kRow, 2, kUp, kDown);
   if (ok) {

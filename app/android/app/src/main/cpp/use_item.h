@@ -46,6 +46,7 @@ inline bool useItem(const UseHost& host, int id, int slot) {
   };
   auto spent = [&] { return host.wram()[0x800 + id] != count; };
 
+  frames(0, 24);  // a step being taken ends first: until then there is no menu
   tap(kX, 56);                      // the menu
   if (!go(0xbbd, 0, kUp, kDown)) { host.load(before); return false; }
   tap(kA, 40);                      // things
