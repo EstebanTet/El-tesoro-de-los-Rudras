@@ -227,15 +227,15 @@ class EmulatorActivity : Activity() {
         })
     }
 
-    /**
-     * The panel comes to the game's screen, dealt like a card, or goes back. With two screens
-     * the game goes to the other one, and is still played there.
-     */
     private fun swiped(up: Boolean) = (swipes || !up) && changeScreens(up)
 
     /** With one screen it is the way to the panel: always. */
     private val swipes get() = inlinePanel || DeviceOptions(this).swipeSwaps
 
+    /**
+     * The panel comes to the game's screen, dealt like a card, or goes back. With two screens
+     * the game goes to the other one, and is still played there.
+     */
     private fun changeScreens(up: Boolean): Boolean {
         val table = BottomScreenController.table
         if (dealing || up == raised || start != null || stopped || (!inlinePanel && table == null)) return false

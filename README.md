@@ -36,6 +36,10 @@ Basado en / based on <a href="https://github.com/zhelon/DSnes">DSnes</a>, de / b
 | **Eliges a quién por su figura del juego** | **Escribes mantras con el teclado de Android** |
 | <img src="docs/capturas/combate-objetivos.webp" width="400" alt="Botones con la figura, la vida y la debilidad de cada enemigo, y los aliados debajo"> | <img src="docs/capturas/mantras.webp" width="400" alt="Mantras de la Enciclopedia, con un cuadro para escribir y la lista de los que ya tienes"> |
 
+**Lo fuerte que es cada mantra, en estrellas.** Tócalo para ver su ficha o borrarlo:
+
+<p align="center"><img src="docs/capturas/ficha-mantra.webp" width="400" alt="Ficha de un mantra: lo que hace, su daño en estrellas, su elemento, a cuántos alcanza y cuándo se usa, con un botón para borrarlo"></p>
+
 ¿Sin pistas? Las barras de vida y las debilidades de los enemigos se ocultan por separado:
 
 <p align="center"><img src="docs/capturas/combate-revelar.webp" width="400" alt="Revelar: dos casillas, Barras de vida y Debilidades"></p>

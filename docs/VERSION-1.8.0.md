@@ -16,6 +16,7 @@
 
 ### Mantras
 - **Cinco estrellas, por mitades,** dicen lo fuerte que es cada uno al dañar, curar, mejorar o debilitar. Salen de los números del propio juego.
+- También se ven al elegir mantra en combate.
 - Tócalo en la *Enciclopedia* para ver su ficha: qué hace, a cuántos y cuándo se usa.
 - **Se pueden borrar** desde esa ficha.
 
@@ -34,6 +35,7 @@
 
 ### Mantras
 - **Five stars, by halves,** tell how strong each one is at harming, healing, boosting or weakening. They come from the game's own numbers.
+- You see them when choosing a mantra in battle too.
 - Touch it in the *Encyclopedia* to see its card: what it does, to how many and when it is used.
 - **They can be deleted** from that card.
 

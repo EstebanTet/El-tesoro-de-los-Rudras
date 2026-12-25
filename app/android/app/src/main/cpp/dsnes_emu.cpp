@@ -502,9 +502,11 @@ void publishJournal(int scene) {
     const auto to = g_journal.placeOf(d.to);
     const bool world = d.to < rudra::Journal::kWorld;
     // What the game called what is behind it; back from a shop, the town.
-    const std::string name = d.part >= 0 ? placeName(d.part) : world || d.to == scene ? "" :
+    // Several houses and a shop may be in the same scene: a house does not take its name.
+    const bool house = d.part == rudra::Door::kHouse && !world && isTown(here);
+    const std::string name = d.part >= 0 ? placeName(d.part) : world || house || d.to == scene ? "" :
         placeName(to.part >= 0 || (to.name == here.name && here.part < 0) ? to.part : to.name);
-    out += "d\t" + std::to_string(d.x) + '\t' + std::to_string(d.y) + '\t' + (world ? "1" : "0") + '\t' + name + '\t' + (name.empty() && d.part == rudra::Door::kHouse && isTown(here) ? "1" : "0") + '\n';
+    out += "d\t" + std::to_string(d.x) + '\t' + std::to_string(d.y) + '\t' + (world ? "1" : "0") + '\t' + name + '\t' + (house ? "1" : "0") + '\n';
   }
   for (const auto& s : g_journal.said()) {
     out += "t\t" + placeName(s.place.name) + '\t' + placeName(s.place.part) + '\t' + rudra::Journal::fold(s.text) + '\n';

@@ -7,6 +7,7 @@ import 'rudra_bag.dart';
 import 'rudra_battle.dart';
 import 'rudra_face.dart';
 import 'rudra_figure.dart';
+import 'rudra_mantra_card.dart';
 import 'rudra_mantras.dart';
 
 /// What the battle is asking for (battle_hands.h). The cursor is the game's: buttons and
@@ -118,7 +119,7 @@ class RudraOrders extends StatelessWidget {
       RudraOrder.mantras => [
           for (final m in bag.mantras)
             _Choice(m.label, detail: '${m.cost} ${'rudra_mp'.tr}', color: _dye(m.tone),
-                about: _does(m), extra: _strong(m), weak: mp != null && mp < m.cost,
+                about: _does(m), extra: _strong(m), stars: m.halves, weak: mp != null && mp < m.cost,
                 on: place == m.number - 1, onTap: () => _nth(order.phase, m.number - 1)),
         ],
       RudraOrder.things => [
@@ -272,6 +273,7 @@ class _Choice extends StatelessWidget {
     this.detail,
     this.about = '',
     this.extra = '',
+    this.stars = 0,
     this.bar,
     this.weak = false,
     required this.on,
@@ -290,6 +292,9 @@ class _Choice extends StatelessWidget {
 
   /// What it does, small, under its name.
   final String about;
+
+  /// How strong it is, in halves; 0 when that is not known.
+  final int stars;
 
   /// Something to notice.
   final String extra;
@@ -346,7 +351,10 @@ class _Choice extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(color: const Color(0x66000000), borderRadius: BorderRadius.circular(20)),
-                            child: Text(d, style: t.titleSmall),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              if (stars > 0) ...[RudraStars(stars, size: 16), const SizedBox(width: 8)],
+                              Text(d, style: t.titleSmall),
+                            ]),
                           ),
                       ]),
                       if (bar case final b?) ...[const SizedBox(height: 6), DefaultTextStyle.merge(style: const TextStyle(color: Colors.white), child: b)],

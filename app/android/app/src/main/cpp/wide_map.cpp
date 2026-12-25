@@ -440,10 +440,10 @@ extern "C" int dsnes_screen_light() {
 
 // Number of the map the game is in ($7E0A27, 10 bits). The first ten are the world: below,
 // above and under the sea, some of them for certain days.
-// Whether enemies may attack by chance in the map the game is in: the kinds of battle are in $7E0A41.
-extern "C" bool dsnes_map_calm() { return !(cpu.wram[0xa41] & 15); }
-
 extern "C" int dsnes_map_number() { return cpu.wram[0xa27] | (cpu.wram[0xa28] & 3) << 8; }
+
+// Whether no enemies attack by chance in the map the game is in: the kinds of battle are in $7E0A41.
+extern "C" bool dsnes_map_calm() { return !(cpu.wram[0xa41] & 15); }
 
 // Draws the blocks of the map marked in `seen` (one byte each), 8x8 pixels a block, as RGBA.
 // The rest is left as it is in `out`, and so are blocks with nothing on them unless `sea`.
