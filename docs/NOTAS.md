@@ -427,3 +427,6 @@ sueltas mucho más oscuras que sus dos vecinas y las vuelve a dibujar con los aj
     preferencias, aparte del resto, se excluye también de la copia de Android (`backup_rules.xml` y
     `data_extraction_rules.xml`), que si no lo pasaría a un dispositivo nuevo.
   - Desactivado, tampoco sale el tutorial de deslizar.
+- **Combate automático desde la pestaña Combate, también fuera de los combates:** hoy el botón solo sale durante
+  uno; fuera hay que ir a *Opciones → Comodidades*. Es el mismo ajuste en los dos sitios (`Comforts.AUTO_BATTLE`),
+  y el panel tiene que saber su estado aunque no haya combate (la línea `a` solo llega dentro de uno).
