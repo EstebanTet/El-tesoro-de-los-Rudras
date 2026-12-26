@@ -11,6 +11,7 @@ import 'package:get/get.dart';
 import '../../ui/app_theme.dart';
 import 'rudra_face.dart';
 import 'rudra_journal.dart';
+import 'rudra_pad.dart';
 
 /// The world the emulator has seen (nativeMap): 8x8 RGBA pixels a block,
 /// transparent where the player has not been.
@@ -91,7 +92,9 @@ class RudraMapData {
 /// The world on parchment, revealed zone by zone as the player travels, with the names of its
 /// places, or the place the player is in, as far as it has been seen. A touch walks there.
 class RudraMap extends StatefulWidget {
-  const RudraMap({super.key, this.journal = const RudraJournal(), this.look = -1, this.channel = const MethodChannel('com.sebappz.dsnes/emu')});
+  const RudraMap({super.key, this.journal = const RudraJournal(), this.look = -1, this.channel = const MethodChannel('com.sebappz.dsnes/emu'), this.pad});
+
+  final RudraPad? pad;
 
   final MethodChannel channel;
   final RudraJournal journal;
@@ -124,6 +127,7 @@ class _RudraMapState extends State<RudraMap> {
     if (area == _area) return;
     setState(() {
       _area = area;
+      _pointer = null;
       _scale = null;
       _center = null;
       _map = null;
@@ -132,15 +136,59 @@ class _RudraMapState extends State<RudraMap> {
     });
   }
 
+  /// The pointer of a gamepad, in blocks. It is always in the middle, unless the edge of the map is on sight.
+  Offset? _pointer;
+  final _node = FocusNode();
+
+  /// Pressed with a gamepad: first it takes the pointer, then it goes where it is.
+  void _press() {
+    final map = _map, size = _size;
+    if (map == null || size == null) return;
+    if (_pointer case final at?) {
+      _travel(_viewOf(map, size).point(at), size);
+      return;
+    }
+    setState(() => _pointer = map.at ?? _viewOf(map, size).center);
+    widget.pad?.steer = _steer;
+  }
+
+  void _drop() {
+    widget.pad?.steer = null;
+    if (mounted) setState(() => _pointer = null);
+  }
+
+  void _steer(Offset by) {
+    final map = _map, size = _size, at = _pointer;
+    if (map == null || size == null || at == null) return;
+    final to = at + by / _viewOf(map, size).scale;
+    setState(() => _center = _pointer = Offset(to.dx.clamp(0.5, map.width - 0.5), to.dy.clamp(0.5, map.height - 0.5)));
+  }
+
+  bool _leave() {
+    if (_pointer == null) return false;
+    _drop();
+    return true;
+  }
+
   @override
   void initState() {
     super.initState();
+    widget.pad?.zoom = (by) => _zoom(by > 0 ? 1.5 : 1 / 1.5);
+    _outer = widget.pad?.back;
+    widget.pad?.back = () => _leave() || (_outer?.call() ?? false);
     _refresh();
     _timer = Timer.periodic(const Duration(milliseconds: 500), (_) => _refresh());
   }
 
+  bool Function()? _outer;
+
   @override
   void dispose() {
+    widget.pad
+      ?..zoom = null
+      ..steer = null
+      ..back = _outer;
+    _node.dispose();
     _timer?.cancel();
     _image?.dispose();
     _face?.dispose();
@@ -258,8 +306,12 @@ class _RudraMapState extends State<RudraMap> {
     final map = _map, image = _image;
     if (map == null || image == null) {
       return Center(
-        child: Text('rudra_map_none'.tr,
-            textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: Snes.muted)),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('rudra_map_none'.tr,
+              textAlign: TextAlign.center, style: t.bodyLarge?.copyWith(color: Snes.muted)),
+          // The world has not been seen yet, and the place has.
+          if (_inside ?? false) TextButton(onPressed: () => _show(!_area), child: Text((_area ? 'rudra_world' : 'rudra_here').tr)),
+        ]),
       );
     }
     final place = widget.journal.place;
@@ -290,7 +342,7 @@ class _RudraMapState extends State<RudraMap> {
           Expanded(
             child: LayoutBuilder(builder: (context, box) {
               final size = _size = box.biggest;
-              return GestureDetector(
+              final picture = GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTapUp: (touch) => _travel(touch.localPosition, size),
                 onScaleStart: (d) {
@@ -299,7 +351,16 @@ class _RudraMapState extends State<RudraMap> {
                   _from = view.scale;
                 },
                 onScaleUpdate: (d) => _move(d, map, size),
-                child: ClipRect(child: CustomPaint(size: size, painter: _MapPainter(map, image, face, _viewOf(map, size), _area, widget.journal))),
+                child: ClipRect(child: CustomPaint(size: size, painter: _MapPainter(map, image, face, _viewOf(map, size), _area, widget.journal, _pointer))),
+              );
+              if (widget.pad == null) return picture;
+              return FocusableActionDetector(
+                focusNode: _node,
+                onFocusChange: (on) {
+                  if (!on && _pointer != null) _drop();
+                },
+                actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => _press())},
+                child: picture,
               );
             }),
           ),
@@ -356,7 +417,9 @@ class _View {
 }
 
 class _MapPainter extends CustomPainter {
-  _MapPainter(this.map, this.image, this.face, this.view, this.area, this.journal);
+  _MapPainter(this.map, this.image, this.face, this.view, this.area, this.journal, this.pointer);
+
+  final Offset? pointer;
 
   final RudraMapData map;
   final ui.Image image;
@@ -421,6 +484,7 @@ class _MapPainter extends CustomPainter {
     }
     if (map.trip != 0) _flag(canvas, view.point(map.goal));
     if (here != null) _player(canvas, here);
+    if (pointer case final at?) _aim(canvas, view.point(at));
   }
 
   static const _face = 13.0;
@@ -436,6 +500,19 @@ class _MapPainter extends CustomPainter {
     canvas.drawImageRect(face, Rect.fromLTWH((face.width - side) / 2, 0, side, side), Rect.fromCircle(center: at, radius: _face),
         Paint()..filterQuality = FilterQuality.medium);
     canvas.restore();
+  }
+
+  static void _aim(Canvas canvas, Offset at) {
+    for (final (width, color) in const [(5.0, Colors.black), (2.5, Snes.gold)]) {
+      final line = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..color = color;
+      canvas.drawCircle(at, 11, line);
+      for (final side in const [Offset(1, 0), Offset(-1, 0), Offset(0, 1), Offset(0, -1)]) {
+        canvas.drawLine(at + side * 11, at + side * 18, line);
+      }
+    }
   }
 
   static void _flag(Canvas canvas, Offset at) {
@@ -481,5 +558,5 @@ class _MapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MapPainter old) => old.image != image || old.face != face || old.map != map || old.view.scale != view.scale || old.view.center != view.center || old.area != area || old.journal != journal;
+  bool shouldRepaint(_MapPainter old) => old.image != image || old.face != face || old.map != map || old.view.scale != view.scale || old.view.center != view.center || old.area != area || old.journal != journal || old.pointer != pointer;
 }

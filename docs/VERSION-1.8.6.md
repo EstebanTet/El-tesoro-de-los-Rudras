@@ -9,7 +9,9 @@
 ## Español
 
 - Corrección de errores en el apartado *Personajes* de la Enciclopedia.
+- En el mapa del panel, «Mundo» ya deja volver a la zona aunque aún no hayas salido al mapa del mundo.
 
 ## English
 
 - Bug fixes in the *Characters* part of the Encyclopedia.
+- On the panel's map, "World" now lets you go back to the area even if you have not been out on the world map yet.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../ui/app_theme.dart';
+import '../../ui/touchable.dart';
 import 'rudra_mantras.dart';
 
 class RudraEnemy {
@@ -207,11 +208,10 @@ class _Check extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
+  Widget build(BuildContext context) => Touchable(
         onTap: () => onChanged(!on),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Checkbox(value: on, onChanged: (v) => onChanged(v ?? false)),
+          ExcludeFocus(child: Checkbox(value: on, onChanged: (v) => onChanged(v ?? false))),
           Text(name, style: Theme.of(context).textTheme.bodyLarge),
         ]),
       );

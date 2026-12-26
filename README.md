@@ -156,6 +156,25 @@ Vale también para la versión que se llamaba Hihou.
 
 Se guarda al salir y se mira al abrir. Si has jugado en los dos, te enseña ambas y eliges; la otra se queda en *Partidas anteriores*. No sirve para jugar en los dos a la vez.
 
+### SteamOS y otros Linux
+
+Para Steam Deck, máquinas con SteamOS y PC con Linux de 64 bits: una sola pantalla y mando. Es un único archivo, `.AppImage`.
+
+1. En el modo escritorio, descarga el `.AppImage` desde *Releases*. Clic derecho → *Propiedades* → *Permisos* → *Es ejecutable*.
+2. En Steam: *Juegos → Añadir un juego que no es de Steam* y elige ese archivo.
+3. Deja la ROM japonesa en *Descargas* o junto al `.AppImage` con «Rudra» en el nombre: la encuentra sola. Si no, te deja buscarla con el mando.
+4. Si el mando no responde, elige en Steam la plantilla *Mando* para el juego.
+
+| Botón | Acción |
+|---|---|
+| R3 | Panel del juego: grupo, objetos, mantras, combate, mapa… Se maneja con la cruceta, A y B; L1 y R1 cambian de pestaña |
+| L2 | Menú de pausa: guardar, velocidad, opciones |
+| R2 / L3 (mantener) | Acelerar / rebobinar |
+
+Todos los botones se cambian en *Opciones → Controles*, también por combinaciones. Al pulsar A sobre la casilla de escribir mantras sale el teclado de Steam (o con Steam + X).
+
+Las partidas pasan de Android a Linux y al revés con un archivo `.rudras`. Aún no tiene logros, nube ni copia automática. Para actualizar, cambia el archivo por el nuevo: las partidas están aparte, en `~/.local/share/rudras`.
+
 ## Controles
 
 | Botón | Acción |
@@ -199,6 +218,8 @@ Los botones ≡ y atrás se esconden al usar un mando. Su opacidad y la del disq
 Se ha probado en una AYN Thor, en un Samsung Galaxy S26 Ultra y en otros dispositivos Android, además de en
 un Android 13 virtual con una y con dos pantallas.
 
+La versión de SteamOS se ha probado en un PC con Linux sin tarjeta gráfica ni mando; falta en una Steam Deck.
+
 Los mapas en 16:9 se han probado en las primeras zonas de Sion: castillo, interiores, diálogos y menú.
 Faltan los combates y el resto del juego.
 
@@ -215,6 +236,8 @@ cd app
 tool/build_librashader.sh arm64-v8a
 flutter build apk --release --target-platform android-arm64 --android-project-arg onlyAbi=arm64-v8a
 ```
+
+Para SteamOS, `app/tool/build_steamos.sh` (dentro dice qué necesita).
 
 - `app/`: la aplicación ([más detalles](app/README.md))
 - `docs/NOTAS.md`: notas técnicas
@@ -328,6 +351,11 @@ From 1.5.5 on, the port tells you when there is a new version and installs it (*
 
 Touch where to go, whom to talk to and what to choose. Swiping up along the right side brings the panel to the game's
 screen. With a gamepad, L2 opens the menu, holding R2 speeds up and holding L3 rewinds.
+
+#### SteamOS and other Linux
+
+One `.AppImage` file for the Steam Deck, SteamOS machines and 64-bit Linux PCs, played with a gamepad on a single screen. Make it executable, add it to Steam as a non-Steam game and leave the Japanese ROM in *Downloads* or beside it, with "Rudra" in its name. If the pad does not respond, choose Steam's *Gamepad* template.
+R3 opens the game's panel (D-pad, A and B; L1 and R1 change tabs), L2 the pause menu, holding R2 speeds up and holding L3 rewinds; everything can be remapped in *Options → Controls*, combinations included. Saves go between Android and Linux in a `.rudras` file. No achievements, cloud or automatic copy there yet.
 
 It has been tested on an AYN Thor, a Samsung Galaxy S26 Ultra and other Android devices, as well as on a virtual Android 13 device and a PC, but not in a full playthrough. 16:9 beyond the first areas is untested.
 

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../ui/app_theme.dart';
+import '../../ui/touchable.dart';
 import 'rudra_bag.dart';
 import 'rudra_battle.dart';
 import 'rudra_face.dart';
@@ -39,7 +40,11 @@ class RudraOrders extends StatelessWidget {
     required this.channel,
     this.values = const {},
     this.onAuto,
+    this.cursor = true,
   });
+
+  /// Shows where the game has its own; not with a gamepad in the panel, which has another.
+  final bool cursor;
 
   final RudraOrder order;
   final RudraBag bag;
@@ -115,20 +120,20 @@ class RudraOrders extends StatelessWidget {
                 icon: icon == null
                     ? const CustomPaint(size: Size.square(38), painter: _Sword())
                     : Icon(icon, size: 38, color: Colors.white),
-                color: color, on: order.row == i, onTap: () => _hand(order.phase, i)),
+                color: color, on: cursor && order.row == i, onTap: () => _hand(order.phase, i)),
         ],
       RudraOrder.mantras => [
           for (final m in kinds.expand((kind) => kind.$2))
             _Choice(m.label, detail: '${m.cost} ${'rudra_mp'.tr}', color: _dye(m.tone),
                 about: _does(m), extra: _strong(m), stars: m.halves, weak: mp != null && mp < m.cost,
-                on: place == m.number - 1, onTap: () => _nth(order.phase, m.number - 1)),
+                on: cursor && place == m.number - 1, onTap: () => _nth(order.phase, m.number - 1)),
         ],
       RudraOrder.things => [
           for (final e in things)
             _Choice(names[e.value]!.name, detail: '×${names[e.value]!.count + names[e.value]!.extra}',
                 color: _dye(names[e.value]!.tone),
                 about: names[e.value]!.about,
-                on: place == e.key, onTap: () => _nth(order.phase, e.key)),
+                on: cursor && place == e.key, onTap: () => _nth(order.phase, e.key)),
         ],
       _ => [
           for (final e in battle.enemies)
@@ -138,7 +143,7 @@ class RudraOrders extends StatelessWidget {
                   bar: bag.life
                       ? RudraBar(label: '', value: e.hp, max: e.hpMax, color: const Color(0xFFFF5A5F), numbers: bag.numbers)
                       : null,
-                  on: order.page == 1 && order.row == e.place, onTap: () => _hand(order.phase, e.place, 1)),
+                  on: cursor && order.page == 1 && order.row == e.place, onTap: () => _hand(order.phase, e.place, 1)),
           for (final (i, s) in people.indexed)
             _Choice(bag.people[s]!.name, color: _friend,
                 face: bag.people[s]!.look < 0
@@ -147,7 +152,7 @@ class RudraOrders extends StatelessWidget {
                         ? RudraFace(look: bag.people[s]!.look, width: 48)
                         : RudraFigure(number: battle.party[s]!, channel: channel),
                 bar: values['hp_max.$s'] == null ? null : life(s),
-                on: order.page == 0 && order.row == i, onTap: () => _hand(order.phase, i)),
+                on: cursor && order.page == 0 && order.row == i, onTap: () => _hand(order.phase, i)),
         ],
     };
 
@@ -324,8 +329,7 @@ class _Choice extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme.apply(bodyColor: Colors.white, displayColor: Colors.white);
     final dye = weak ? Color.lerp(color, const Color(0xFF44424E), .75)! : color;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return Touchable(
       onTap: onTap,
       child: Container(
         clipBehavior: Clip.antiAlias,

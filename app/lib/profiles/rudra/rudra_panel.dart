@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../ui/app_theme.dart';
+import '../../ui/touchable.dart';
 import 'rudra_bag.dart';
 import 'rudra_battle.dart';
 import 'rudra_bestiary.dart';
@@ -19,6 +20,7 @@ import 'rudra_mantra_card.dart';
 import 'rudra_map.dart';
 import 'rudra_music.dart';
 import 'rudra_orders.dart';
+import 'rudra_pad.dart';
 import 'rudra_writer.dart';
 
 /// Bottom-screen panel for Rudra no Hihou: what the game's own menu tells (party
@@ -30,7 +32,10 @@ class RudraPanel extends StatefulWidget {
     super.key,
     required this.values,
     this.channel = const MethodChannel('com.sebappz.dsnes/emu'),
+    this.pad,
   });
+
+  final RudraPad? pad;
 
   final MethodChannel channel;
 
@@ -79,6 +84,15 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
     super.initState();
     _timer = Timer.periodic(const Duration(milliseconds: 400), (_) => _refresh());
     _tabs.addListener(_tabChanged);
+    widget.pad
+      ?..turn = ((by) => _tabs.animateTo((_tabs.index + by) % _tabs.length))
+      ..back = _back;
+  }
+
+  bool _back() {
+    if (_tabs.index != 0 || !_bag.people.containsKey(_gear)) return false;
+    setState(() => _gear = null);
+    return true;
   }
 
   /// On the map a finger moves the map, not the tabs.
@@ -90,6 +104,9 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    widget.pad
+      ?..turn = null
+      ..back = null;
     _timer?.cancel();
     _tabs.dispose();
     super.dispose();
@@ -242,6 +259,7 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
               orders: _order == null || _battle == null || _bag.auto
                   ? null
                   : RudraOrders(
+                      cursor: widget.pad == null,
                       order: _order!, bag: _bag, battle: _battle!, channel: widget.channel, values: widget.values,
                       onAuto: _setAuto),
               life: _bag.life,
@@ -252,7 +270,7 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
               onNumbers: (on) => widget.channel.invokeMethod<void>('enemyNumbers', {'on': on}).catchError((_) {}),
             ),
             RudraDialogues(journal: _journal, readable: _bag.latin),
-            RudraMap(channel: widget.channel, journal: _journal, look: _bag.people.values.firstOrNull?.look ?? -1),
+            RudraMap(channel: widget.channel, pad: widget.pad, journal: _journal, look: _bag.people.values.firstOrNull?.look ?? -1),
             const RudraMusic(),
           ]),
         ),
@@ -290,7 +308,7 @@ class _Party extends StatelessWidget {
         Text(journal.place, style: t.titleMedium?.copyWith(color: Snes.lavender)),
       if (journal.said.isNotEmpty) ...[
         Text('rudra_last_said'.tr, style: t.titleSmall?.copyWith(color: Snes.lavender)),
-        GestureDetector(onTap: onSaid, child: RudraWords(journal.said.last, lines: 3)),
+        Touchable(onTap: onSaid, child: RudraWords(journal.said.last, lines: 3)),
         const SizedBox(height: 8),
       ],
       Row(children: [

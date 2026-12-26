@@ -485,6 +485,22 @@ la primera pantalla sale de ahí, aunque la respuesta de GitHub llegara cuando y
 ### Preferencias del dispositivo
 `DeviceOptions` (`device.xml`): lo que no debe pasar de un dispositivo a otro. Fuera de los `.rudras`, de la nube y de la copia de Android.
 
+### SteamOS (Linux)
+- Nativa, sin Proton: Flutter para Linux con `lib/main_linux.dart`. El panel es el mismo de Android; lo que allí hace Kotlin está en
+  `lib/desktop/` y contesta a los mismos canales desde Dart (`channels.dart`).
+- `linux/native/` compila `dsnes_emu.cpp` sin cambios como `librudras.so`. `compat/` pone un JNI mínimo; `window.cpp` recoge la imagen (los filtros
+  se dibujan con EGL sin ventana y se leen de vuelta), `sound.cpp` y `pad.cpp` usan SDL2, que va dentro. Dart la llama por FFI (`native.dart`) y
+  `linux/runner/screen.cc` pasa la imagen a Flutter como textura.
+- `pad.dart`: botones físicos → acciones. Una combinación, al completarse, retiene sus botones hasta soltarlos: lo que hicieran antes de completarse sí llega al juego.
+- `steer.dart`: mueve el foco de Flutter por el panel; sin nada más en esa dirección, desplaza la lista. `RudraPad` es lo que el panel ofrece al mando
+  (pestañas, atrás, puntero del mapa y zoom); en Android es nulo.
+- Textos solo de Linux: claves `pc_`. Las `pc_rudra_X` sustituyen a `rudra_X` donde el texto de Android habla de tocar.
+- Nada de GetStorage: escribe en Documentos. Los ajustes están en `~/.local/share/rudras/settings.json`, junto a `rom`, `saves`, `states` y `maps`.
+- Los `.rudras` de Linux no llevan ajustes y dicen el idioma en `manifest.json`; Android, si no traen ajustes, conserva los suyos (desde la 1.8.6).
+- El AppImage usa la GTK del sistema y, solo si falta, la que lleva dentro (`AppRun`). Pide glibc 2.38 (SteamOS 3.6 o posterior).
+- `RUDRAS_WINDOW=1` la abre en ventana; F11 cambia. Teclado para probar: flechas, X/Z/S/A, Q/W, Intro, Mayús, Tab (panel), Esc (pausa).
+- Pendiente: logros, nube y copia automática; probarla en una Steam Deck, sobre todo mando, sonido y teclado de Steam.
+
 ## Sin decidir
 
 - Pasar al mapa del mundo los sitios del mapa que enseña el juego en el segundo pueblo, al consultarlo.
