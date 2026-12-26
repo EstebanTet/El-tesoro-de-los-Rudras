@@ -255,7 +255,8 @@ class RudraSpells extends StatelessWidget {
 
     Widget heading(String key) => Padding(
         padding: const EdgeInsets.only(top: 8), child: Text(key.tr, style: t.bodyMedium?.copyWith(color: Snes.lavender)));
-    final now = [for (final m in bag.mantras) if (m.castable) m], fight = [for (final m in bag.mantras) if (!m.castable) m];
+    final all = [for (final (_, some) in rudraByTone(bag.mantras)) ...some];
+    final now = [for (final m in all) if (m.castable) m], fight = [for (final m in all) if (!m.castable) m];
     return ListView(children: [
       if (bag.mantras.isEmpty) heading('rudra_spells_none'),
       if (now.isNotEmpty) heading('rudra_spells_now'),

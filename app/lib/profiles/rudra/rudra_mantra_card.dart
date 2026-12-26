@@ -27,6 +27,25 @@ class RudraStars extends StatelessWidget {
       );
 }
 
+/// Over those of the same kind in a list.
+class RudraToneHeading extends StatelessWidget {
+  const RudraToneHeading(this.tone, {super.key});
+  final int tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final (name, color) = rudraTone(tone) ?? ('rudra_other', 0xFF8C93A6);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 4),
+      child: Row(children: [
+        Icon(Icons.circle, size: 14, color: Color(color)),
+        const SizedBox(width: 8),
+        Text(name.tr, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Snes.lavender)),
+      ]),
+    );
+  }
+}
+
 /// All that is known of a mantra, with what to delete it.
 class RudraMantraCard extends StatelessWidget {
   const RudraMantraCard(this.mantra, {super.key, this.canErase = false, this.move});

@@ -102,6 +102,7 @@ class RudraOrders extends StatelessWidget {
     Widget life(int slot) => RudraBar(
         label: '', value: values['hp.$slot'], max: values['hp_max.$slot'], color: const Color(0xFF3DBA6A));
 
+    final kinds = order.phase == RudraOrder.mantras ? rudraByTone(bag.mantras) : const <(int, List<RudraMantra>)>[];
     final buttons = switch (order.phase) {
       RudraOrder.orders => [
           for (final (i, (k, icon, color)) in const [
@@ -117,7 +118,7 @@ class RudraOrders extends StatelessWidget {
                 color: color, on: order.row == i, onTap: () => _hand(order.phase, i)),
         ],
       RudraOrder.mantras => [
-          for (final m in bag.mantras)
+          for (final m in kinds.expand((kind) => kind.$2))
             _Choice(m.label, detail: '${m.cost} ${'rudra_mp'.tr}', color: _dye(m.tone),
                 about: _does(m), extra: _strong(m), stars: m.halves, weak: mp != null && mp < m.cost,
                 on: place == m.number - 1, onTap: () => _nth(order.phase, m.number - 1)),
@@ -181,11 +182,20 @@ class RudraOrders extends StatelessWidget {
     final grid = LayoutBuilder(builder: (context, box) {
           // On a narrow screen a life bar does not fit in half of it.
           final each = order.phase == RudraOrder.target && box.maxWidth < 480 ? 1 : 2;
-          final rows = (buttons.length + each - 1) ~/ each;
+          // The mantras go by kinds, each from a new row; the rest, all together.
+          final parts = <(int?, List<Widget>)>[];
+          var from = 0;
+          for (final (tone, some) in kinds) {
+            parts.add((tone, buttons.sublist(from, from += some.length)));
+          }
+          if (kinds.isEmpty) parts.add((null, buttons));
+          final rows = parts.fold(0, (n, part) => n + (part.$2.length + each - 1) ~/ each);
           // As tall as there is room for: few choices, big buttons.
           final tall = rows == 0 ? 0.0 : ((box.maxHeight - (rows - 1) * 8) / rows).clamp(76.0, 170.0);
           return SingleChildScrollView(
             child: Column(children: [
+              for (final (tone, buttons) in parts) ...[
+              if (tone != null) RudraToneHeading(tone),
               for (var i = 0; i < buttons.length; i += each)
                 Padding(
                   padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
@@ -202,6 +212,7 @@ class RudraOrders extends StatelessWidget {
                     ),
                   ),
                 ),
+              ],
             ]),
           );
         });

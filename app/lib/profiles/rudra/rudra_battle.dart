@@ -61,6 +61,26 @@ class RudraMantra {
       ];
 }
 
+/// The mantras by what they are about, in the order of [rudraToneOrder]; those of none at the end. In each, the
+/// strongest first and, of those alike, the cheapest. The game's own list stays as it is.
+List<(int, List<RudraMantra>)> rudraByTone(List<RudraMantra> mantras) {
+  final kinds = <int, List<RudraMantra>>{for (final tone in rudraToneOrder) tone: [], 0: []};
+  for (final m in mantras) {
+    (kinds[m.tone] ?? kinds[0]!).add(m);
+  }
+  int order(RudraMantra a, RudraMantra b) => a.halves != b.halves
+      ? b.halves - a.halves
+      : a.power != b.power
+          ? b.power - a.power
+          : a.cost != b.cost
+              ? a.cost - b.cost
+              : a.number - b.number;
+  return [
+    for (final MapEntry(key: tone, value: some) in kinds.entries)
+      if (some.isNotEmpty) (tone, some..sort(order)),
+  ];
+}
+
 /// The game keeps an element as a bit, in the order of [rudraOpposites].
 RudraElement? rudraElement(int bit) {
   for (var i = 0; i < 6; i++) {

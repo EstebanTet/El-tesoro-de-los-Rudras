@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
@@ -123,12 +124,31 @@ class ScreenPad(context: Context, private val onButtons: (Int) -> Unit) : View(c
 
     fun release() {
         steering.clear()
-        hold(0)
+        removeCallbacks(letGo)
+        wanted = 0
+        apply(0)
     }
 
+    private var wanted = 0
+    private var since = 0L
+    private val letGo = Runnable { apply(wanted) }
+
+    /** What is pressed stays long enough for the game to see it, however short the touch. */
     private fun hold(bits: Int) {
+        wanted = bits
+        removeCallbacks(letGo)
+        val left = since + SHORTEST_MS - SystemClock.uptimeMillis()
+        if (held and bits.inv() == 0 || left <= 0) return apply(bits)
+        apply(bits or held)
+        postDelayed(letGo, left)
+    }
+
+    private fun apply(bits: Int) {
         if (bits == held) return
-        if (bits and held.inv() != 0) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        if (bits and held.inv() != 0) {
+            since = SystemClock.uptimeMillis()
+            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        }
         held = bits
         onButtons(bits)
         invalidate()
@@ -187,5 +207,10 @@ class ScreenPad(context: Context, private val onButtons: (Int) -> Unit) : View(c
         if (bits != 0) parent?.requestDisallowInterceptTouchEvent(true)  // it is not the swipe that changes the screens
         hold(bits)
         return true
+    }
+
+    private companion object {
+        /** Four frames. The game does not look at the buttons in all of them. */
+        const val SHORTEST_MS = 67L
     }
 }

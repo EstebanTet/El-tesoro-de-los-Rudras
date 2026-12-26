@@ -52,5 +52,8 @@ const _tones = {
 /// Those the opposites do not show.
 const rudraOtherTones = [64, 256, 512, 128, 1024];
 
+/// The tones in the order the lists have them: those that help first, then the elements by their opposites.
+const rudraToneOrder = [64, 256, 512, 1, 2, 4, 8, 16, 32, 128, 1024];
+
 /// Name (a key) and colour of a tone; null for none.
 (String, int)? rudraTone(int tone) => _tones[tone];

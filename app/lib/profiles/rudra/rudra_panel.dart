@@ -446,10 +446,14 @@ class _Mantras extends StatelessWidget {
           padding: const EdgeInsets.only(top: 8),
           child: Text('rudra_mantras_touch'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
         ),
-      for (final m in mantras) _Mantra(m, onErase: onErase, move: 'rudra_reserve_keep', onMove: onKeep),
+      for (final (tone, some) in rudraByTone(mantras)) ...[
+        RudraToneHeading(tone),
+        for (final m in some) _Mantra(m, onErase: onErase, move: 'rudra_reserve_keep', onMove: onKeep),
+      ],
       if (reserve.isNotEmpty) ...[
         heading('rudra_reserve'),
-        for (final m in reserve) _Mantra(m, onErase: onDrop, move: 'rudra_reserve_bring', onMove: onBring),
+        for (final (_, some) in rudraByTone(reserve))
+          for (final m in some) _Mantra(m, named: true, onErase: onDrop, move: 'rudra_reserve_bring', onMove: onBring),
       ],
       if (heard.isNotEmpty) ...[heading('rudra_mantras_heard'), words(heard)],
       if (affixes.isNotEmpty) ...[heading('rudra_affixes'), words(affixes)],
@@ -483,15 +487,18 @@ class _Mantras extends StatelessWidget {
 }
 
 class _Mantra extends StatelessWidget {
-  const _Mantra(this.mantra, {this.onErase, this.move, this.onMove});
+  const _Mantra(this.mantra, {this.named = false, this.onErase, this.move, this.onMove});
   final ValueChanged<RudraMantra>? onErase, onMove;
   final String? move;
+
+  /// Says its kind: where no heading does.
+  final bool named;
   final RudraMantra mantra;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final tone = rudraTone(mantra.tone);
+    final tone = named ? rudraTone(mantra.tone) : null;
     return InkWell(
       onTap: () => RudraMantraCard.open(context, mantra, onErase: onErase, move: move, onMove: onMove),
       child: RudraLine(

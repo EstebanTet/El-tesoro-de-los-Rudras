@@ -19,6 +19,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
 void main() {
+  test('mantras go by kinds, strongest first, and keep their place in the game', () {
+    final all = RudraMantra.parse('m\t1\tIG\t1\t10\t1\t0\t\t1\t0\t1\t2\nm\t2\tKI\t0\t0\t9\t0\t\t0\nm\t3\tLEF\t0\t20\t2\t0\t\t64\t1\t2\t3\n'
+        'm\t4\tIGTIO\t1\t80\t20\t0\t\t1\t0\t1\t9\nm\t5\tAQU\t2\t10\t1\t0\t\t2\t0\t1\t2\n');
+    expect([for (final (tone, some) in rudraByTone(all)) (tone, [for (final m in some) m.number]).toString()],
+        ['(64, [3])', '(1, [4, 1])', '(2, [5])', '(0, [2])']);
+    expect(all.first.name, 'IG');
+  });
+
   test('party: only marked slots, none before a game is loaded', () {
     expect(RudraPanel.party(const {}), isEmpty);
     expect(RudraPanel.party(const {'slot_flags.0': 128, 'slot_flags.1': 0, 'slot_flags.2': 128}), [0, 2]);
