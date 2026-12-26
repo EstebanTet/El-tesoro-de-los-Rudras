@@ -222,7 +222,9 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
   dos versiones. De ahí salen los trucos de doble experiencia (163 → 326 en el mensaje) y mitad de daño (32 → 16).
 - Combates aleatorios: `$C1:3846` descuenta un paso de `$7E0923` y al llegar a 0 empieza el combate. Se sortea en
   `$C2:F0F0`, que usa los bits 5 y 6. El truco de la mitad de combates usa el bit 7 para descontar un paso de cada dos.
-- Tabla en la ROM: `$E3:0000`, 50 bytes por enemigo; nombres en `$C3:0808`, 8 letras. Igual en japonés y español.
+- Tabla en la ROM: `$E3:0000`, 50 bytes por enemigo, 255 enemigos (0 a 254; hasta la 1.8.6 se
+  leían 215 y los demás no salían en el panel); nombres en `$C3:0808`, 8 letras. Igual en japonés y español. Las traducciones
+  muestran otros de 12 letras, en `$C3:700C`.
 - Mantras escritos: `$7E:E200`, 32 bytes; el nombre en `+$00`, o en `+$1A` en japonés. Nombres enteros otra vez en `$7E:E600` (12 bytes; 6 en japonés). `+$06` elemento (solo los de daño), `+$10` potencia, `+$16` coste, `+$18` efecto.
 - Frase del efecto: `$DC:BE97` + efecto da un número, y la tabla `$C0:72F4` su sitio en el banco `$F0`.
 - Comprobado en dos combates (uno y dos enemigos). Agua se deduce por descarte; los demás los nombra el juego.
@@ -311,7 +313,7 @@ Una partida del juego lleva dentro las historias de los cuatro, así que cada fr
 - `$E3:0000` + n*50: `+0..+2` tipos. `000002` planta, `000008` volador, `000010` bestia, `000020` máquina o piedra, `000040` no muerto,
   `000100` humano, `000800` reptil, `001000` acuático, `400000` gigante, `800000` espíritu. Los nombres son nuestros: salen de las
   descripciones de las armas que los buscan y de ver los dibujos. Sin aclarar: `000001`, `000004` y `000080`, que no se enseñan.
-- El juego no describe a ningún enemigo. Hay 215 clases y 187 nombres: las que comparten nombre van en la misma ficha.
+- El juego no describe a ningún enemigo. Hay 255 clases (0 a 254): las que comparten nombre van en la misma ficha.
 - Formaciones: `$DC:B392` + n*8, con las dos clases en `+5` y `+6`.
 
 ### Mapa del panel

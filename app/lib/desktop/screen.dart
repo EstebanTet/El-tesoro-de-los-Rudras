@@ -169,7 +169,7 @@ class _Title extends StatelessWidget {
           Positioned(
             left: 0,
             right: 0,
-            bottom: 26,
+            bottom: 10,  // under the title's line about Square
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               if (game.waiting.isNotEmpty)
                 Container(
@@ -185,8 +185,8 @@ class _Title extends StatelessWidget {
             ]),
           ),
           Positioned(
-            right: 14,
-            bottom: 4,
+            left: 14,
+            top: 12,
             child: Text(
               game.newer == null ? 'v${game.version}' : '${'emu_update_new'.tr}: ${game.newer!.version}',
               style: pixel(14, game.newer == null ? menuText : Snes.gold).copyWith(shadows: const [Shadow(offset: Offset(1, 1))]),

@@ -12,7 +12,7 @@ uno() {
   case $1 in *.c) gcc $F -c "$1" -o "$o" ;; *) g++ -std=c++17 $F -c "$1" -o "$o" ;; esac
 }
 export -f uno
-L=$(sed -n '/^set(BSNES_SOURCES/,/^)/s/^ *${BSNES}/@/p' "$CPP/CMakeLists.txt" | sed "s|^@|$B|")
+L=$(sed -n '/^set(BSNES_SOURCES/,/^)/s/^ *${BSNES}/@/p' "$CPP/bsnes.cmake" | sed "s|^@|$B|")
 L="$L $CPP/wram.cpp $*"
 printf '%s\n' $L | xargs -P "$(nproc)" -I{} bash -c 'uno {}'
 g++ -shared -o "$TALLER/core.so" $(for f in $L; do echo "$O/$(echo "${f#"$B/"}" | tr '/' '_').o"; done) -ldl -lpthread

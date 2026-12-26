@@ -16,7 +16,8 @@
 // The game's own sums ($C2:D241-D287): the opposite element does x1.5 (x2 a weapon), the same
 // one half.
 //
-// $E3:0000 is the table the enemies come from, 50 bytes each; $C3:0808 their names, 8 letters.
+// $E3:0000 is the table the enemies come from, 255 of 50 bytes each; $C3:0808 their names, 8 letters. The
+// translations show others, of 12 letters, at $C3:700C.
 // $7E:E200 holds the mantras written, 32 bytes each: 6 letters (at +$1A in the original), +$06 element (only those that
 // do harm have one), +$10 power, +$16 cost, +$18 what it does, +$19 bit 0: on everyone.
 // $DC:BE97 turns what it does into a sentence, whose place in bank $F0 is in $C0:72F4.
@@ -39,7 +40,7 @@ using namespace SuperFamicom;
 
 namespace {
 
-constexpr int kEnemies = 8, kKinds = 215, kMantras = 32, kPeople = 17;
+constexpr int kEnemies = 8, kKinds = 255, kMantras = 32, kPeople = 17;
 
 uint8 rom(uint address) { return bus.read(address, 0); }
 
@@ -266,8 +267,11 @@ extern "C" int dsnes_enemy_type(int kind) {
   return rom(at) << 16 | rom(at + 1) << 8 | rom(at + 2);
 }
 
+// As the game shows it.
 extern "C" void dsnes_enemy_name(int kind, std::string& out) {
-  out = name(lettersOfNames(), [kind](int n) { return rom(0xc30808 + kind * 8 + n); }, 8);
+  const bool whole = lettersOfNames() == Letters::kLatin && rom(0xc3700c + 4 * 12) == 0xe6 + 'R' - 'A';  // Randigel again
+  out = whole ? text([kind](int n) { return rom(0xc3700c + kind * 12 + n); }, 12)
+              : name(lettersOfNames(), [kind](int n) { return rom(0xc30808 + kind * 8 + n); }, 8);
 }
 
 // The drawing of the enemy in a place, now (fighter_art.h). False when it has none.
@@ -394,8 +398,9 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
     const int kind = kindOf(e);
     const int hp = e[8] | e[9] << 8, most = e[10] | e[11] << 8;
     if (kind < 0 || !most || hp > most) continue;
-    out += "e\t";
-    out += name(names, [kind](int n) { return rom(0xc30808 + kind * 8 + n); }, 8);
+    std::string called;
+    dsnes_enemy_name(kind, called);
+    out += "e\t" + called;
     field(e[5]);
     field(hp);
     field(most);
