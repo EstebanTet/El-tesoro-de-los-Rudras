@@ -80,6 +80,7 @@ class TouchPlay {
 
   // To a block of the map one is in, however far, or to a door within two blocks of it.
   void travel(const TouchView& v, const uint8_t* wram, int x, int y) {
+    watch(wram);  // it may have just forgotten where the player is: see drop()
     if (!v.map || !inside(v, me_)) return;
     stop();
     held_ = 0;

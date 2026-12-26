@@ -84,8 +84,21 @@ static void questions() {
   assert(answered(3, 1, 100, 189, -40) == -3 && answered(3, 1, 100, 189, 40) == -1);  // a swipe only moves the arrow
 }
 
+// With one screen, the map gives way to the game, which forgets the finger, in the same frame a place is asked for.
+static void fromThePanel() {
+  for (bool forgets : {false, true}) {
+    Room r;
+    r.frame();
+    if (forgets) r.play.drop();
+    r.play.travel(r.view, r.wram, 10, 9);
+    for (int i = 0; i < 600; ++i) r.frame();
+    assert(r.x == 10 * 256 && r.y == 9 * 256);
+  }
+}
+
 int main() {
   questions();
+  fromThePanel();
   // Any size of map, anywhere the player is and wherever the camera is: every block that is
   // seen is the one that is touched, also when the place of the camera has gone round.
   for (int w : {16, 24, 32, 64, 96}) for (int h : {14, 16, 48, 64}) {
