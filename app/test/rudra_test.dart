@@ -265,7 +265,7 @@ void main() {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'fighterArt') drawings.add((call.arguments as Map)['number']);
       return switch (call.method) {
-        'journal' => '1\nw\t0\t\t\nc\t0\t0\t1\tSion\t\t\t\t0\nc\t9\t-1\t1\tGarlyle\t\t\t\t0\n'
+        'journal' => '1\nw\t0\t\t\nc\t0\t0\t1\tSion\t\t\t\t0\nc\t10\t-1\t1\tGarlyle\t\t\t\t0\n'
             'c\t15\t0\t1\tDoug\tCastillo\tPiso 1\tSion\t3\nc\t36\t1\t0\tAbilijer\tTorre\t\t\t0\n',
         'battle' => 'c\t0\tSion\tCazador\t0\n',
         _ => null,

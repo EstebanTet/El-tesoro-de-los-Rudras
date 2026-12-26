@@ -35,24 +35,24 @@ struct Person {
   bool hidden = false;           // the race is a surprise: not told until it has been said
 };
 
-// The place in the list is their number in the saved games: only add at the end. The first ones are the party, as
-// the game numbers them.
+// The place in the list is their number in the saved games: only add at the end. The first ones are the party, in the
+// order of the game's names ($C3:1608), which is not that of their classes nor of their drawings.
 constexpr int kParty = 13, kRostam = 13, kHuey = 14;
 inline const std::vector<Person>& cast() {
   static const std::vector<Person> all = {
       {"", "", Race::Human, 0x00, 0},            // Sion
+      {"", "", Race::Water, 0x0f, 15},           // Dune
+      {"", "", Race::Human, 0x05, 5},            // Surlent
+      {"", "", Race::Human, 0x0b, 11},           // Riza
       {"", "", Race::Human, 0x01, 1},            // Foxy
       {"", "", Race::Human, 0x02, 2},            // Ture
       {"", "", Race::Human, 0x03, 3},            // Ramyleth
-      {"", "", Race::Human, 0x05, 5},            // Surlent
       {"", "", Race::Giant, 0x08, 8, kBig},      // Legin
       {"", "", Race::Danan, 0x09, 8},            // Sork
       {"", "", Race::Human, 0x0a, 10},           // Lolo
-      {"", "", Race::Human, 0x0b, 11},           // Riza
       {"", "", Race::Danan, 0x06, 10, kPlain, true},  // Garlyle
       {"", "", Race::Human, 0x0d, 13},           // Pipin
       {"", "", Race::Reptile, 0x0e, 15},         // Marina
-      {"", "", Race::Water, 0x0f, 15},           // Dune
       {"", "", Race::Human, 0x10, 16},           // Rostam
       {"", "", Race::Human, 0x11, 17},           // Huey
       {"Doug", "Doug", Race::Human, 0x04, 4},
