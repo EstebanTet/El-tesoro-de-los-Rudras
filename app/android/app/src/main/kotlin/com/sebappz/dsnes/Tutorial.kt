@@ -21,15 +21,15 @@ import android.widget.TextView
 /**
  * Small boxes over the game, one after another, each beside what it tells about. The game
  * waits meanwhile. They come at every start until the player ticks the box that
- * says not to.
+ * says not to; after that, only those that are new since then.
  */
 class Tutorial(
     context: Context,
     private val text: (String, String) -> String,
     private val onClose: () -> Unit,
 ) : FrameLayout(context) {
-    /** [icon]: drawn in the place of `{icon}`. [gravity]: where the box goes. */
-    class Page(val message: CharSequence, val icon: Icon? = null, val gravity: Int = Gravity.CENTER)
+    /** [icon]: drawn in the place of `{icon}`. [gravity]: where the box goes. [name]: one of [PAGES], in the tutorial. */
+    class Page(val message: CharSequence, val icon: Icon? = null, val gravity: Int = Gravity.CENTER, val name: String = "")
 
     /** The box that is ticked not to see these pages again. */
     class Never(val get: () -> Boolean, val set: (Boolean) -> Unit)
@@ -41,17 +41,26 @@ class Tutorial(
 
     private val prefs = context.getSharedPreferences("tutorial", Context.MODE_PRIVATE)
 
-    /** The player has asked not to see it any more; it can be unticked from the options. */
-    var dismissed: Boolean
-        get() = prefs.getBoolean(NEVER, false)
-        private set(on) = prefs.edit().putBoolean(NEVER, on).apply()
+    /** The pages the player has asked not to see any more; it can be unticked from the options. */
+    private var known: Set<String>
+        get() = prefs.getStringSet(KNOWN, null)?.toSet() ?: if (prefs.getBoolean(NEVER, false)) FIRST else emptySet()
+        set(names) = prefs.edit().putStringSet(KNOWN, names).apply()
+
+    /** Those to show at the start of the game. */
+    fun unseen(pages: List<Page>) = known.let { known -> pages.filter { it.name !in known } }
+
+    /** Unticked, it goes back to what it was, or to none if all were ticked. */
+    private fun ownTick(): Never {
+        val before = known.takeUnless { it.containsAll(PAGES) } ?: emptySet()
+        return Never({ known.containsAll(PAGES) }, { known = if (it) PAGES else before })
+    }
 
     val isOpen get() = visibility == VISIBLE
 
     private var pages = emptyList<Page>()
     private var heading = ""
     private var wide = false
-    private var ticked = Never({ dismissed }, { dismissed = it })
+    private var ticked = Never({ false }, {})
     private var at = 0
     private var chosen = 0
 
@@ -109,7 +118,7 @@ class Tutorial(
 
     private fun buttons() = listOf(close, next, never).filter { it.visibility == VISIBLE }
 
-    fun open(pages: List<Page>) = open(pages, text("emu_tutorial_title", "Tutorial"), Never({ dismissed }, { dismissed = it }), false)
+    fun open(pages: List<Page>) = open(pages, text("emu_tutorial_title", "Tutorial"), ownTick(), false)
 
     /** Something else told in the same way. [wide]: it has more to say. */
     fun open(pages: List<Page>, title: String, never: Never, wide: Boolean) {
@@ -187,9 +196,16 @@ class Tutorial(
         return true
     }
 
-    private companion object {
-        const val MARK = "{icon}"
-        const val NEVER = "never"
-        const val WIDTH = 400f
+    companion object {
+        /** Those there were when all that was kept was whether the player had ticked the box. */
+        private val FIRST = setOf("swipe", "swap", "disk", "menu", "touch", "cloud", "pad")
+
+        /** All of them. A new one is seen once more by whoever had ticked the box. */
+        val PAGES = FIRST + setOf("mode")
+
+        private const val MARK = "{icon}"
+        private const val NEVER = "never"
+        private const val KNOWN = "known"
+        private const val WIDTH = 400f
     }
 }

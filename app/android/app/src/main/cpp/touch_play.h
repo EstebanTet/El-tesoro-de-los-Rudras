@@ -50,6 +50,7 @@ struct TouchView {
   int left = 0, top = 0;  // pixel of the map at the corner of the screen
   const uint8_t* grid = nullptr;
   const uint8_t* rules = nullptr;
+  const uint8_t* taken = nullptr;  // one byte each: how many people or things are there; null when not known
   int cursor = 0;      // 0 none, 1 the hand, 2 the frame around a letter, 3 the hand to the left (an enemy)
   int x = 0, y = 0;    // what the cursor points at
   int arrows[2][2] = {{-99, -99}, {-99, -99}};  // those that turn the page: left and right
@@ -93,16 +94,19 @@ class TouchPlay {
   static std::vector<uint8_t> walkable(const TouchView& v, int x, int y) {
     std::vector<uint8_t> out((size_t)v.w * v.h, 0);
     if (!v.map || !inside(v, {x, y})) return out;
-    std::vector<Cell> next{{x, y}};
+    std::vector<uint8_t> been(out.size() * kHeights, 0);
+    std::vector<std::pair<Cell, int>> next{{{x, y}, heightAt(v, {x, y}, 2)}};
     out[(size_t)y * v.w + x] = 1;
     while (!next.empty()) {
-      const Cell c = next.back();
+      const auto [c, h] = next.back();
       next.pop_back();
       for (int d = 0; d < 4; ++d) {
         const Cell n{c.first + dx(d), c.second + dy(d)};
-        if (!inside(v, n) || out[(size_t)n.second * v.w + n.first] || !enters(v, c, n, d)) continue;
-        out[(size_t)n.second * v.w + n.first] = 1;
-        if (!leads(v, n)) next.push_back(n);
+        const int to = inside(v, n) ? enters(v, height(h), n, d) : -1;
+        const size_t at = (size_t)n.second * v.w + n.first;
+        if (to < 0 || been[at * kHeights + kind(to)]) continue;
+        been[at * kHeights + kind(to)] = out[at] = 1;
+        if (!leads(v, n)) next.push_back({n, kind(to)});
       }
     }
     return out;
@@ -177,6 +181,7 @@ class TouchPlay {
   static constexpr int kRun = 3;  // blocks from which it is worth running
   static constexpr int kSwipe = 24, kBlink = 14, kLong = 30, kLongMs = 500, kWorldScenes = 10;
   static constexpr int kFeet = 0x19;
+  static constexpr int kBeside = 5;  // of find(): right beside what was touched
   static constexpr int kStuck = 10;  // frames against something before looking for another way
 
   static constexpr int dx(int d) { return d == 0 ? 0 : d == 1 ? 0 : d == 2 ? -1 : 1; }
@@ -210,14 +215,32 @@ class TouchPlay {
     return r[0] | r[1] << 8;
   }
   static bool inside(const TouchView& v, const Cell& c) { return c.first >= 0 && c.second >= 0 && c.first < v.w && c.second < v.h; }
-  static bool enters(const TouchView& v, const Cell& from, const Cell& to, int d) {
-    const int a = rule(v, to), f = rule(v, from);
-    if (v.scene < kWorldScenes) return a & kFeet;
+  // As the game does it ($C1:34FA in a room, $C1:34E4 in the world). It remembers at what height one is, in $0E41: 0 on
+  // stairs, 1 below, 2 above. A block marked 15 is a bridge: it keeps the height of whoever comes, except from below.
+  // Gives the height after going in to `to`, or -1 when it does not let in.
+  static int enters(const TouchView& v, int height, const Cell& to, int d) {
+    const int a = rule(v, to), level = a & 15;
+    if (v.scene < kWorldScenes) return a & kFeet ? 0 : -1;
     static constexpr int way[4] = {0x400, 0x800, 0x100, 0x200};
-    return (a & way[d]) && !(((a | f) & 3) == 3 && (a & 3) != (f & 3));
+    if (!(a & (way[d] | 0x10))) return -1;
+    switch (level) {
+      case 0: case 8: return level;
+      case 1: case 2: case 9: case 10: return !(height & 3) || (height & level & 3) ? level : -1;
+      case 6: case 14: return height & 2 ? level : -1;
+      case 15: return height == 1 ? -1 : height;
+      default: return -1;
+    }
+  }
+  static constexpr int kHeights = 4;
+  static int kind(int height) { return height == 9 ? 3 : height & 3; }  // those that go on in different ways
+  static int height(int kind) { return kind == 3 ? 9 : kind; }
+  // Of someone standing in a block; `kept` is the one the game remembers.
+  static int heightAt(const TouchView& v, const Cell& c, int kept) {
+    const int level = rule(v, c) & 15;
+    return kind(v.scene < kWorldScenes ? 0 : level == 15 ? kept : level);
   }
   static bool leads(const TouchView& v, const Cell& c) {
-    return v.scene < kWorldScenes ? (rule(v, c) & 0x8400) == 0x8400 : (rule(v, c) & 0x4000) != 0;
+    return v.scene < kWorldScenes ? (rule(v, c) & 0x8400) == 0x8400 : (rule(v, c) & 0x4040) != 0;  // $40: a door that is shut, and opens on walking into it
   }
 
   static std::vector<Cell> people(const uint8_t* wram, const Cell& me, bool tall = false) {
@@ -230,9 +253,23 @@ class TouchPlay {
     return out;
   }
 
+  // The blocks where the game lets nobody else in. In a place with nobody, the list of people still has
+  // those of the place before.
+  std::vector<Cell> taken(const TouchView& v, const uint8_t* wram, const Cell& me) const {
+    if (!v.taken) return people(wram, me);
+    std::vector<Cell> out;
+    for (int i = 0; i < v.w * v.h; ++i) {
+      const Cell c{i % v.w, i / v.w};
+      // The player is there too, and in the middle of a step, in two of them.
+      const bool own = std::abs(c.first * 256 - spot_.first) < 256 && std::abs(c.second * 256 - spot_.second) < 256;
+      if (v.taken[i] && c != me && !own) out.push_back(c);
+    }
+    return out;
+  }
+
   // A door within `far` blocks of one where nobody can walk; if there is none, the same block.
   static Cell beside(const TouchView& v, const Cell& c, int far) {
-    if (inside(v, c) && (v.scene < kWorldScenes ? enters(v, c, c, 0) : (rule(v, c) & 0xf00) != 0)) return c;
+    if (inside(v, c) && (v.scene < kWorldScenes ? enters(v, 0, c, 0) >= 0 : (rule(v, c) & 0xf10) != 0)) return c;
     Cell best = c;
     int least = 1 << 30;
     for (int y = -far; y <= far; ++y) {
@@ -281,12 +318,22 @@ class TouchPlay {
   // The way to `goal_` or as near as one gets. False: already there.
   bool route(const TouchView& v, const uint8_t* wram, const Cell& me) {
     blocked_ = false;
-    find(v, me, people(wram, me));
+    from_height_ = heightAt(v, me, wram[0xe41] & 15);
+    const auto there = taken(v, wram, me);
+    find(v, me, there);
+    // In a room, some of the blocks marked as doors lead nowhere: they only tell the story that one has come by. They
+    // are left alone unless there is no other way to what was touched.
+    if (near_ && v.scene >= kWorldScenes) {
+      const auto way = way_;
+      const int least = least_;
+      find(v, me, there, true);
+      if (least_ > kBeside || least_ >= least) way_ = way, least_ = least, near_ = true;
+    }
     if (near_ && patience_ > 0) {  // is it only that someone stands in the way?
       const auto way = way_;
       const auto walls = walls_;
       walls_.clear();
-      const auto others = people(wram, me);
+      const auto others = taken(v, wram, me);
       if (std::find(others.begin(), others.end(), goal_) == others.end()) find(v, me, {}), blocked_ = !near_;
       near_ = true;
       way_ = way;
@@ -295,13 +342,15 @@ class TouchPlay {
     return !way_.empty();
   }
 
-  void find(const TouchView& v, const Cell& me, const std::vector<Cell>& others) {
+  void find(const TouchView& v, const Cell& me, const std::vector<Cell>& others, bool through = false) {
     auto there = [&](const Cell& c) { return c == goal_ || std::find(doors_.begin(), doors_.end(), c) != doors_.end(); };
     // By block and direction of arrival; turning costs a little, to go straight.
     struct Mark { int cost = 1 << 30; int from = -1; };
-    std::vector<Mark> marks(v.w * v.h * 4);
+    // And by height: the same block may be crossed over a bridge and under it.
+    constexpr int kEach = 4 * kHeights;
+    std::vector<Mark> marks(v.w * v.h * kEach);
     std::priority_queue<std::pair<int, int>, std::vector<std::pair<int, int>>, std::greater<>> next;
-    auto id = [&](const Cell& c, int d) { return (c.second * v.w + c.first) * 4 + d; };
+    auto id = [&](const Cell& c, int h, int d) { return ((c.second * v.w + c.first) * kHeights + h) * 4 + d; };
     // As near as possible; in the same line, to look at it, and better from below: shelves and
     // signs are read so. Behind a counter, two blocks away.
     auto far = [&](const Cell& c) {
@@ -310,28 +359,31 @@ class TouchPlay {
     };
     int best = -1, least = far(me);
     for (int d = 0; d < 4; ++d) {
-      marks[id(me, d)].cost = 0;
-      next.push({0, id(me, d)});
+      marks[id(me, from_height_, d)].cost = 0;
+      next.push({0, id(me, from_height_, d)});
     }
     while (!next.empty()) {
       const auto [cost, k] = next.top();
       next.pop();
       if (cost > marks[k].cost) continue;
-      const Cell c{k / 4 % v.w, k / 4 / v.w};
+      const int block = k / kEach;
+      const Cell c{block % v.w, block / v.w};
       if (there(c)) { best = k, least = 0; break; }
       if (far(c) < least) best = k, least = far(c);
-      if (c != me && leads(v, c)) continue;  // from there one is somewhere else
+      if (c != me && leads(v, c) && !through) continue;  // from there one is somewhere else
       for (int d = 0; d < 4; ++d) {
         const Cell n{c.first + dx(d), c.second + dy(d)};
-        if (!inside(v, n) || !enters(v, c, n, d) || walls_.count({k / 4, d}) || (leads(v, n) && !there(n))) continue;
+        const int h = inside(v, n) ? enters(v, height(k / 4 % kHeights), n, d) : -1;
+        if (h < 0 || walls_.count({block, d}) || (leads(v, n) && !there(n) && !through)) continue;
         if (std::find(others.begin(), others.end(), n) != others.end()) continue;
-        const int all = cost + 10 + (d == k % 4 ? 0 : 3), to = id(n, d);
+        const int all = cost + 10 + (d == k % 4 ? 0 : 3) + (leads(v, n) && !there(n) ? 500 : 0), to = id(n, kind(h), d);
         if (all >= marks[to].cost) continue;
         marks[to] = {all, k};
         next.push({all, to});
       }
     }
     near_ = least > 0;
+    least_ = least;
     way_.clear();
     for (int k = best; k >= 0 && marks[k].from >= 0; k = marks[k].from) way_.push_back(k % 4);
   }
@@ -672,6 +724,7 @@ class TouchPlay {
     return near ? press(accept_) : 0;
   }
 
+  int from_height_ = 0, least_ = 0;
   Cell now_{0, 0}, from_{0, 0}, goal_{0, 0}, at_{0, 0}, me_{0, 0};
   std::vector<Cell> doors_;    // blocks that are as good as the goal
   bool trip_ = false, near_ = false, blocked_ = false, wait_ = false, fought_ = false;

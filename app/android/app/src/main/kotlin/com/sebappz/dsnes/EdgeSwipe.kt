@@ -27,7 +27,23 @@ class DeviceOptions(context: Context) {
         get() = prefs.getBoolean(SWIPE_SWAPS, true)
         set(on) = prefs.edit().putBoolean(SWIPE_SWAPS, on).apply()
 
+    /** The game's buttons on the screen, which are of a size for each one. */
+    var screenPad: Boolean
+        get() = prefs.getBoolean(SCREEN_PAD, false)
+        set(on) = prefs.edit().putBoolean(SCREEN_PAD, on).apply()
+
+    var padSize: PadSize
+        get() = prefs.getString(PAD_SIZE, null).let { name -> PadSize.entries.firstOrNull { it.name == name } } ?: PadSize.NORMAL
+        set(size) = prefs.edit().putString(PAD_SIZE, size.name).apply()
+
+    var padOpacity: Int
+        get() = prefs.getInt(PAD_OPACITY, 75)
+        set(percent) = prefs.edit().putInt(PAD_OPACITY, percent).apply()
+
     private companion object {
+        const val SCREEN_PAD = "screenPad"
+        const val PAD_SIZE = "padSize"
+        const val PAD_OPACITY = "padOpacity"
         const val SWIPE_SWAPS = "swipeSwaps"
     }
 }

@@ -335,18 +335,25 @@ Una partida del juego lleva dentro las historias de los cuatro, así que cada fr
 ### Jugar con el dedo (`touch_play.h`)
 - Convierte toques en botones, sin tocar la RAM salvo en el teclado. Las normas de paso están en `$7F8400` + los tiles de la capa (`+$19` de su
   ficha) + bloque × 2, 16 bits. En interiores, `$0200` se entra hacia la derecha, `$0100` hacia la izquierda, `$0400` hacia
-  arriba, `$0800` hacia abajo, `$4000` puerta; los dos bits bajos son la altura: de 1 a 2 solo se pasa por una casilla con 0.
+  arriba, `$0800` hacia abajo, `$4000` puerta o marca, `$0040` puerta cerrada que se abre al entrar. Los cuatro bits bajos son la altura, y el juego recuerda la
+  última en `$0E41` (`$C1:34FA`, tabla en `$C1:3484`): 0 y 8 pasan siempre; 1, 2, 9 y 10 si la recordada es 0 o comparte bit; 6 y 14
+  desde la 2; 15 (puente) desde cualquiera menos la 1, y no cambia la recordada; el resto no.
+  Muchas marcas `$4000` no llevan a ninguna parte: avisan a la historia de que se ha pasado. La ruta las cruza solo si no hay otra.
   En el mundo (escenas 0-9) se pisa si hay algo en `$0019`, y una entrada lleva `$8000` y `$0400` a la vez.
 - Un viaje sigue hasta llegar: aguanta los combates por el camino, cambia de ruta si algo cierra el paso y se rinde tras doce
   casillas que no ceden. Al empezar un combate el personaje se queda quieto antes del fundido: no es una pared (`over_`).
 - Quien juega está en `$7E1200` y los demás desde `$7E1300`, 48 bytes cada uno: `+$00` el siguiente (0, el último), `+$06` bit 2
   si ya se ha ido (la ficha se queda donde estaba), `+$0B` bit 6
   si se choca con él (gente, cofres, estanterías), bit 0 si es un cofre, `+$0C` columna y `+$0E` fila en 1/256 de bloque.
+- Lo que el juego mira antes de cada paso es `$7FA900` (un byte por casilla, fila × ancho + columna: cuántos hay en ella), en
+  `$C1:3323`. La lista de `$7E1300` puede conservar a los de la sala anterior: para saber si algo cierra el paso, vale la cuenta.
 - En las salas pegadas al borde de su mapa, la posición de la cámara da la vuelta (984 en vez de -40): de las
   posiciones posibles, vale la que deja a quien juega más cerca del centro de la imagen. Norma para todos los mapas.
 - 16:9: la casilla de cada fondo se busca comparando la pantalla con el mapa. Un fondo casi vacío (sombras) coincide igual una
   casilla más allá, y sus laterales saltaban al andar (unos 20 mapas: 244-255, 256, 296, 390-396, 428-432). Los fondos con
   el mismo tamaño y la misma cámara usan la casilla del que no tiene dudas (`readLayers`), salvo que esté a más de dos.
+- La casilla de la cámara (`+$23`) da la vuelta con quien juega, no con la cámara: a la izquierda de una sala de 32 dice 31 aunque la
+  imagen empiece en 0. Hay que reducirla al ancho del mapa antes de decidir si se ha pasado el borde (era el lateral repetido).
 - Un paso dura 16 fotogramas, 8 corriendo (B). El juego lee el mando justo al acabar cada paso, así que la ruta se calcula
   desde el bloque en el que se está entrando.
 - Los cursores se reconocen por sus sprites: la mano son los caracteres 176 y 192 (al revés cuando señala a un enemigo), el

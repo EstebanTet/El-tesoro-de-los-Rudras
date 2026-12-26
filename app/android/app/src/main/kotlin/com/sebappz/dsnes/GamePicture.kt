@@ -19,6 +19,8 @@ import android.widget.TextView
  * on a map, the one that opens the game's own menu; where there is a cursor, an arrow at the
  * lower right that goes back. Held, either opens the pause menu. They go away while a gamepad
  * is being used and come back with a touch. The disk, at the upper left, is always there.
+ * With the pad on the screen ([padShown]) there is a pause button instead of them, and the
+ * picture is not played by touching it.
  * Two of the game's own menus have one more button, in a place they leave empty: see [Extra].
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
@@ -31,6 +33,8 @@ class GamePicture(
     onPause: () -> Unit,
     private val label: (Extra) -> String,
     onExtra: (Extra) -> Unit,
+    /** The buttons held in the pad on the screen, as bits. */
+    onPad: (Int) -> Unit,
 ) : ViewGroup(context) {
     /** Buttons inside the game's menus, where they are in its 256x224 pixels. Start presses them too. */
     enum class Extra(val left: Int, val top: Int, val right: Int, val bottom: Int) {
@@ -53,6 +57,28 @@ class GamePicture(
         setOnLongClickListener { onPause(); true }
         visibility = GONE
     }
+    private val pad = ScreenPad(context, onPad).apply { visibility = GONE }
+    private val pause = PauseButton(context).apply {
+        setOnClickListener { onPause() }
+        visibility = GONE
+    }
+
+    /** The game's buttons on the screen; they too go away while a gamepad is being used. */
+    var padShown = false
+        set(value) {
+            if (value && !field) fingers = true
+            field = value
+            showButtons()
+        }
+
+    fun shapePad(size: PadSize, percent: Int) {
+        pad.size = size
+        pad.alpha = percent / 100f
+        pause.rest = percent / 100f
+    }
+
+    fun releasePad() = pad.release()
+
     private val extraButton = TextView(context).apply {
         background = GameStyle.box(context)
         typeface = GameStyle.headingFont(context)
@@ -100,8 +126,12 @@ class GamePicture(
 
     private fun showButtons() {
         val begun = begun && !floating
-        button.visibility = if (begun && fingers && place == ON_MAP) VISIBLE else GONE
-        back.visibility = if (begun && fingers && place == WITH_CURSOR) VISIBLE else GONE
+        val withPad = begun && fingers && padShown
+        if (!withPad) pad.release()
+        pad.visibility = if (withPad) VISIBLE else GONE
+        pause.visibility = pad.visibility
+        button.visibility = if (begun && fingers && !padShown && place == ON_MAP) VISIBLE else GONE
+        back.visibility = if (begun && fingers && !padShown && place == WITH_CURSOR) VISIBLE else GONE
         disk.visibility = if (begun && diskOpacity > 0) VISIBLE else GONE
         val extra = extra.takeIf { begun }
         extraButton.visibility = if (extra != null) VISIBLE else GONE
@@ -139,16 +169,18 @@ class GamePicture(
 
     init {
         addView(surface)
+        addView(pad)
         addView(button)
         addView(back)
         addView(extraButton)
         addView(disk)
+        addView(pause)
     }
 
     /** The game has begun: before, there is nothing to open. */
     fun begin() {
         begun = true
-        fingers = !gamepadConnected()
+        fingers = padShown || !gamepadConnected()
         showButtons()
     }
 
@@ -164,6 +196,8 @@ class GamePicture(
         val side = MeasureSpec.makeMeasureSpec(dp(BUTTON), MeasureSpec.EXACTLY)
         button.measure(side, side)
         disk.measure(side, side)
+        pause.measure(side, side)
+        pad.measure(MeasureSpec.makeMeasureSpec(measuredWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(measuredHeight, MeasureSpec.EXACTLY))
         back.measure(MeasureSpec.makeMeasureSpec(dp(BackBox.WIDTH), MeasureSpec.EXACTLY), side)
         extra?.let {
             val wide = (it.right - it.left) * w / baseWidth
@@ -180,6 +214,7 @@ class GamePicture(
         val h = b - t
         val x = (w - surface.measuredWidth) / 2
         val y = (h - surface.measuredHeight) / 2
+        pad.layout(0, 0, w, h)
         surface.layout(x, y, x + surface.measuredWidth, y + surface.measuredHeight)
         extra?.let {
             val at = x + (it.left + (baseWidth - 256) / 2) * surface.measuredWidth / baseWidth
@@ -192,6 +227,7 @@ class GamePicture(
         val left = if (x >= side + 2 * margin) (x - side) / 2 else margin
         button.layout(left, h - margin - side, left + side, h - margin)
         disk.layout(left, margin, left + side, margin + side)
+        pause.layout(w - left - side, margin, w - left, margin + side)
         val wide = back.measuredWidth
         val right = if (x >= wide + 2 * margin) w - (x - wide) / 2 else w - margin
         back.layout(right - wide, h - margin - side, right, h - margin)
@@ -221,6 +257,7 @@ class GamePicture(
             MotionEvent.ACTION_DOWN -> {
                 fingers = true
                 showButtons()
+                if (padShown) return false
                 if (x < surface.left || x >= surface.right || y < surface.top || y >= surface.bottom) return false
                 downX = x
                 downY = y
@@ -285,6 +322,18 @@ class GamePicture(
 
         override fun onDraw(canvas: Canvas) {
             drawLines(canvas, width.toFloat(), paint)
+        }
+    }
+
+    /** Two bars. */
+    private class PauseButton(context: Context) : PixelButton(context) {
+        init {
+            contentDescription = "❚❚"
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            val u = width / 11f
+            for (x in listOf(3, 6)) canvas.drawRect(x * u, 3 * u, (x + 2) * u, 8 * u, paint)
         }
     }
 

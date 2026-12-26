@@ -187,6 +187,7 @@ class EmulatorActivity : Activity() {
     private lateinit var picture: GamePicture
     private lateinit var menu: EmulatorMenu
     private var keyBits = 0
+    private var padBits = 0
 
     /** Width of the core's frames in base pixels: 256, more with widescreen. */
     private var frameBaseW = 256
@@ -211,7 +212,8 @@ class EmulatorActivity : Activity() {
     /** Upright layout of a [w] x [h] window: see [PortraitLayout]. */
     private fun portraitLayout(w: Int, h: Int, v: View) = PortraitLayout.of(w, h, cutoutTop(v), panel = inlinePanel)
 
-    private fun newPicture(context: Context) = GamePicture(context, ::nativeTouch, ::openSaves, { openMenu() }, ::extraLabel, ::onExtra).also { p ->
+    private fun newPicture(context: Context) = GamePicture(context, ::nativeTouch, ::openSaves, { openMenu() }, ::extraLabel, ::onExtra, ::padHeld).also { p ->
+        dressPad(p)
         p.baseWidth = frameBaseW
         p.buttonOpacity = PictureMode(this).buttonOpacity
         p.diskOpacity = PictureMode(this).diskOpacity
@@ -225,6 +227,32 @@ class EmulatorActivity : Activity() {
                 if (playing === p) nativeSetSurface(null)
             }
         })
+    }
+
+    private fun dressPad(p: GamePicture) {
+        val device = DeviceOptions(this)
+        p.padShown = device.screenPad
+        p.shapePad(device.padSize, device.padOpacity)
+    }
+
+    private fun changePad(change: DeviceOptions.() -> Unit) {
+        DeviceOptions(this).change()
+        dressPad(picture)
+        below?.let(::dressPad)
+    }
+
+    /** The pad on the screen. In the menus with a button of ours, Start is for it, as in a gamepad. */
+    private fun padHeld(bits: Int) {
+        val pressed = bits and padBits.inv()
+        padBits = bits
+        if (pressed and (1 shl START) != 0 && start == null && !stopped) {
+            playing.extra?.let {
+                padBits = 0
+                pushButtons()
+                return onExtra(it)
+            }
+        }
+        if (bits == 0 || (start == null && !stopped)) pushButtons()
     }
 
     private fun swiped(up: Boolean) = (swipes || !up) && changeScreens(up)
@@ -241,6 +269,7 @@ class EmulatorActivity : Activity() {
         if (dealing || up == raised || start != null || stopped || (!inlinePanel && table == null)) return false
         dealing = true
         nativeTouch(GamePicture.FORGET, 0f, 0f)
+        playing.releasePad()
         CardDeal.shoot(playing) { game ->
             CardDeal.shoot(if (raised || inlinePanel) panelBox else table) { panel ->
                 if (!isFinishing) dealCards(up, game ?: lastGame, panel ?: lastPanel)
@@ -367,13 +396,15 @@ class EmulatorActivity : Activity() {
     /** At the start of the game, once nothing else is happening. */
     private val showTutorial = object : Runnable {
         override fun run() {
-            if (tutorial.dismissed || isFinishing) return
+            if (isFinishing) return
+            val pages = tutorial.unseen(tutorialPages())
+            if (pages.isEmpty()) return
             if (stateBusy || dealing || stopped || floating) {
                 main.postDelayed(this, 500)
                 return
             }
             stopGame()
-            openTutorial()
+            tutorial.open(pages)
             updateFast()
         }
     }
@@ -412,24 +443,29 @@ class EmulatorActivity : Activity() {
         tutorial.open(listOf(Tutorial.Page(words)), text("emu_recap_title", "Where was I?"), never, true)
     }
 
-    private fun openTutorial() {
+    private fun openTutorial() = tutorial.open(tutorialPages())
+
+    /** Each with its name, which also has to be in [Tutorial.PAGES]. */
+    private fun tutorialPages(): List<Tutorial.Page> {
         val inner = Gravity.CENTER_VERTICAL or Gravity.END
-        tutorial.open(buildList {
+        val pad = DeviceOptions(this).screenPad
+        return buildList {
             if (inlinePanel) {
-                add(Tutorial.Page(text("emu_tutorial_swipe", "Swipe up along the right edge to see the game's panel: party, items, dialogue… Swipe down to come back to the game."), gravity = inner))
+                add(Tutorial.Page(text("emu_tutorial_swipe", "Swipe up along the right edge to see the game's panel: party, items, dialogue… Swipe down to come back to the game."), gravity = inner, name = "swipe"))
             } else if (BottomScreenController.table != null && swipes) {
-                add(Tutorial.Page(text("emu_tutorial_swap", "Swipe up along the right edge to swap the two screens. Swipe down to put them back."), gravity = inner))
+                add(Tutorial.Page(text("emu_tutorial_swap", "Swipe up along the right edge to swap the two screens. Swipe down to put them back."), gravity = inner, name = "swap"))
             }
             if (PictureMode(this@EmulatorActivity).diskOpacity > 0) {
-                add(Tutorial.Page(text("emu_tutorial_disk", "Press the {icon} button to save and load states."), Tutorial.Icon.DISK, Gravity.TOP or Gravity.START))
+                add(Tutorial.Page(text("emu_tutorial_disk", "Press the {icon} button to save and load states."), Tutorial.Icon.DISK, Gravity.TOP or Gravity.START, "disk"))
             }
-            add(Tutorial.Page(text("emu_tutorial_menu", "Press the {icon} button to open the game's menu, or hold it for the pause menu."), Tutorial.Icon.MENU, Gravity.BOTTOM or Gravity.START))
-            add(Tutorial.Page(text("emu_tutorial_touch", "Tap the place on the screen where you want your character to go, or choose what you want them to do. You can also use a gamepad.")))
-            add(Tutorial.Page(text("emu_tutorial_cloud", "You can save your game in a cloud, such as Google Drive or OneDrive, and go on with it on another device: Options → Saved games → Game in the cloud.")))
+            if (!pad) add(Tutorial.Page(text("emu_tutorial_menu", "Press the {icon} button to open the game's menu, or hold it for the pause menu."), Tutorial.Icon.MENU, Gravity.BOTTOM or Gravity.START, "menu"))
+            if (!pad) add(Tutorial.Page(text("emu_tutorial_touch", "Tap the place on the screen where you want your character to go, or choose what you want them to do. You can also use a gamepad."), name = "touch"))
+            add(Tutorial.Page(text("emu_tutorial_mode", "You can play by touching the screen or with a pad drawn on it. Switch whenever you like in Options → Comforts."), name = "mode"))
+            add(Tutorial.Page(text("emu_tutorial_cloud", "You can save your game in a cloud, such as Google Drive or OneDrive, and go on with it on another device: Options → Saved games → Game in the cloud."), name = "cloud"))
             if (GamePicture.gamepadConnected()) {
-                add(Tutorial.Page(text("emu_tutorial_pad", "With a gamepad: L2 opens the pause menu, holding R2 speeds the game up and holding L3 (the left stick) rewinds it.")))
+                add(Tutorial.Page(text("emu_tutorial_pad", "With a gamepad: L2 opens the pause menu, holding R2 speeds the game up and holding L3 (the left stick) rewinds it."), name = "pad"))
             }
-        })
+        }
     }
 
     /** From the options it goes back to them; at the start, to the game. */
@@ -519,6 +555,17 @@ class EmulatorActivity : Activity() {
             fun row(label: String, on: Boolean? = null, act: () -> Unit) =
                 add((if (on == null) MenuListPage.Item(label) else MenuListPage.Item(label, on)) to act)
             row(name("emu_text_speed", "Speed of the dialogue", comforts.textSpeed.let { text(it.key, it.fallback) }), act = ::openTextSpeed)
+            row(name("emu_pad", "Switch (tap to change)", if (device.screenPad) text("emu_pad_on", "on-screen pad") else text("emu_pad_off", "touch screen"))) {
+                changePad { screenPad = !screenPad }
+            }
+            if (device.screenPad) {
+                row(name("emu_pad_size", "Size of the on-screen pad", device.padSize.let { text(it.key, it.fallback) })) {
+                    changePad { padSize = PadSize.entries.let { it[(padSize.ordinal + 1) % it.size] } }
+                }
+                row(name("emu_pad_opacity", "Opacity of the on-screen pad", "${device.padOpacity} %")) {
+                    changePad { padOpacity = PictureMode.OPACITIES.let { it[(it.indexOf(padOpacity) + 1) % it.size] } }
+                }
+            }
             for (kind in Comforts.Kind.entries) row(text(kind.key, kind.fallback), comforts[kind]) { setComfort(kind, !comforts[kind]) }
             if (!inlinePanel && BottomScreenController.table != null) {
                 row(name("emu_swipe_swaps", "Swipe to swap the two screens (only on this device)"), device.swipeSwaps) {
@@ -1383,7 +1430,7 @@ class EmulatorActivity : Activity() {
             CoverArt.forgetOld(this)
             start = StartMenu(this, buildList {
                 if (canGoOn(rom = romFile)) add(text("emu_start_continue", "Continue") to { onceLooked(::goOnFromLast) })
-                if (canLoad()) add(text("emu_start_load", "Load") to { onceLooked(::openLoad) })
+                if (canLoad() || isRudra) add(text("emu_start_load", "Load") to { onceLooked(::openLoad) })
                 add(text("emu_start_new", "New game") to { onceLooked(::leaveTitle) })
                 add(text("emu_menu_options", "Options") to ::openOptions)
             }, if (languages > 1) languageChoice() else emptyList(), text("emu_start_heading", "El Tesoro de los Rudras"),
@@ -1548,9 +1595,21 @@ class EmulatorActivity : Activity() {
     /** From the first page: any state, or the game's own saves, which it offers on its title. */
     private fun openLoad() {
         val slots = savedSlots()
-        val rows = slots.map(::slotRow) + listOfNotNull(MenuListPage.Item(text("emu_load_own", "Those saved inside the game")).takeIf { hasOwnSave() })
+        val rows = listOf(MenuListPage.Item(text("emu_load_cloud", "Look for the most recent game in the cloud"))) + slots.map(::slotRow) + listOfNotNull(MenuListPage.Item(text("emu_load_own", "Those saved inside the game")).takeIf { hasOwnSave() })
         listPage().open(text("emu_start_load", "Load"), text("emu_load_which", "Choose the game to go on with."), { rows }) { i ->
-            if (i < slots.size) goOnFrom(slots[i]) else leaveTitle()
+            if (i == 0) lookForNewest() else if (i <= slots.size) goOnFrom(slots[i - 1]) else leaveTitle()
+        }
+    }
+
+    /** Asked for by the player. Without a cloud yet, it is chosen first. */
+    private fun lookForNewest() {
+        if (!Cloud.isOn(this)) return openCloud()
+        if (Cloud.busy) return
+        inform(text("emu_cloud_looking", "Looking at the cloud…"))
+        Cloud.sync(this) { answer ->
+            if (isDestroyed || isFinishing) return@sync
+            if (answer is Cloud.Answer.Fine) inform(text("emu_cloud_mine", "The most recent game is already on this device"))
+            else showCloud(answer, asked = true)
         }
     }
 
@@ -1908,6 +1967,7 @@ class EmulatorActivity : Activity() {
 
     private fun stopGame() {
         nativeTouch(GamePicture.FORGET, 0f, 0f)
+        playing.releasePad()
         setRewind(false)
         keyBits = 0
         axisBits = 0
@@ -2104,5 +2164,5 @@ class EmulatorActivity : Activity() {
         return true
     }
 
-    private fun pushButtons() = nativeSetButtons(keyBits or axisBits)
+    private fun pushButtons() = nativeSetButtons(keyBits or axisBits or padBits)
 }

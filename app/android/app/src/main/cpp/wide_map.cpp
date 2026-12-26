@@ -246,8 +246,10 @@ bool draw(int side, int edge, uint32_t* left, uint32_t* right) {
     // In a map hardly wider than the picture the sides would repeat what is on it: nothing,
     // until the game itself has gone past the edge.
     const int world = near(main.camX, bgOf(*ref, layers[0].match ? 0 : 1).hoffset);
-    const int first = main.colOf + ((world + kEdge) >> 4), last = main.colOf + ((world + 247) >> 4);
-    const bool round = first < 0 || last >= main.w ||
+    // The place comes with some turns of the map added, by where the player is: they are taken off,
+    // or a camera that is stopped at the edge would seem to be past it.
+    const int left0 = (world + kEdge) >> 4, first = wrap(main.colOf + left0, main.w), colOf = first - left0;
+    const bool round = colOf + ((world + 247) >> 4) >= main.w ||
                        (!stops && main.w * 16 >= 256 + 2 * side + 16);
 
     uint32_t* out = pass ? right : left;
@@ -282,7 +284,7 @@ bool draw(int side, int edge, uint32_t* left, uint32_t* right) {
       line.render(0);
       const uint32* row = picture + (y + 7) * 1024 + from - shift;
       for (int x = 0; x < width; ++x) {
-        const int col = main.colOf + ((world + from + x) >> 4);
+        const int col = colOf + ((world + from + x) >> 4);
         out[x] = round || (col >= 0 && col < main.w) ? row[x] : 0;
       }
       memcpy(&line.io, &io, sizeof(io));
@@ -453,6 +455,8 @@ extern "C" void dsnes_touch_view(rudra::TouchView* v) {
   v->top = l.rowOf * 16 + near(l.camY, bgOf(*ref, n).voffset) + 1;
   v->grid = cpu.wram + 0x10000 + grid;
   v->rules = cpu.wram + 0x10000 + rules;
+  // $C1:3323: what the game looks at before a step.
+  if (v->scene >= 10 && v->w == cpu.wram[0xf13] && v->h == cpu.wram[0xf14]) v->taken = cpu.wram + 0x1a900;
 }
 
 // How lit the last frame was, 0 to 15: the game's fades.

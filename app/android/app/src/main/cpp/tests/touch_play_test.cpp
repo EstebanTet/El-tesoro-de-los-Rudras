@@ -96,8 +96,64 @@ static void fromThePanel() {
   }
 }
 
+// A bridge (15) joins what is above (2) and is closed from below (1); a block with $10 lets in from any side.
+static void bridges() {
+  for (int level : {1, 2}) {
+    Room r;
+    static uint8_t rules[] = {0x03, 0x00, 0x02, 0x0f, 0x0f, 0x0f, 0x01, 0x0f, 0x10, 0x00};
+    r.view.rules = rules;
+    for (int y = 0; y < 14; ++y) r.grid[y * 16 + 6] = 0;
+    for (int y = 0; y < 14; ++y) for (int x = 0; x < 6; ++x) if (r.grid[y * 16 + x]) r.grid[y * 16 + x] = level == 2 ? 1 : 3;
+    r.grid[5 * 16 + 6] = 2, r.grid[5 * 16 + 7] = 2, r.grid[5 * 16 + 9] = 4;
+    r.touch(12, 5);
+    assert((r.x == 12 * 256 && r.y == 5 * 256) == (level == 2));
+  }
+}
+
+// People of the list who are no longer there do not close the way; what the game has as taken does.
+static void ghosts() {
+  for (bool there : {false, true}) {
+    Room r;
+    static uint8_t taken[16 * 14];
+    std::memset(taken, 0, sizeof taken);
+    for (int y = 0; y < 14; ++y) r.grid[y * 16 + 6] = 0;
+    r.person(6, 5);
+    if (there) taken[5 * 16 + 6] = 1;
+    r.view.taken = taken;
+    r.play.down(9 * 16 + 8, 5 * 16 + 8);
+    r.frame();
+    r.play.up();
+    r.wram[0x130b] = there ? 0x40 : 0;  // the room stops only at who is there
+    for (int i = 0; i < 60; ++i) {
+      r.frame();
+    }
+    assert((r.x >= 6 * 256) == !there);
+  }
+}
+
+// A block marked as a door in the middle of the only way is crossed; with another way, it is not.
+static void marks() {
+  for (bool other : {false, true}) {
+    Room r;
+    static uint8_t rules[] = {0x03, 0x00, 0x01, 0x0f, 0x00, 0x4f};
+    r.view.rules = rules;
+    for (int y = 0; y < 14; ++y) r.grid[y * 16 + 6] = 0;
+    r.grid[5 * 16 + 6] = 2;
+    if (other) r.grid[11 * 16 + 6] = 1;
+    bool crossed = false;
+    r.play.down(9 * 16 + 8, 5 * 16 + 8);
+    r.frame();
+    r.play.up();
+    for (int i = 0; i < 600; ++i) r.frame(), crossed |= r.x >> 8 == 6 && r.y >> 8 == 5;
+    assert(r.x == 9 * 256 && r.y == 5 * 256 && crossed == !other);
+  }
+}
+
 int main() {
+  marks();
+  ghosts();
   questions();
+  bridges();
   fromThePanel();
   // Any size of map, anywhere the player is and wherever the camera is: every block that is
   // seen is the one that is touched, also when the place of the camera has gone round.
