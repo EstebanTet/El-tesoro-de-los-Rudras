@@ -33,6 +33,9 @@ class MenuListPage(context: Context) : FrameLayout(context) {
     /** The last list was closed with the arrow or B, not by what was picked. */
     var onLeave: () -> Unit = {}
 
+    /** Of the page on sight; null when there is none. */
+    val heading: String? get() = if (isOpen) page.heading else null
+
     private val title = text(14f, TEXT, GameStyle.headingFont(context))
     private val note = text(14f, MUTED)
     private val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }

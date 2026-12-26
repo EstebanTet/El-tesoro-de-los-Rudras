@@ -1604,12 +1604,21 @@ class EmulatorActivity : Activity() {
     /** Asked for by the player. Without a cloud yet, it is chosen first. */
     private fun lookForNewest() {
         if (!Cloud.isOn(this)) return openCloud()
-        if (Cloud.busy) return
-        inform(text("emu_cloud_looking", "Looking at the cloud…"))
+        val page = listPage()
+        val heading = text("emu_load_cloud", "Look for the most recent game in the cloud")
+        var news = text("emu_cloud_looking", "Looking at the cloud…")
+        page.open(heading, { news }, { emptyList() }) {}
         Cloud.sync(this) { answer ->
-            if (isDestroyed || isFinishing) return@sync
-            if (answer is Cloud.Answer.Fine) inform(text("emu_cloud_mine", "The most recent game is already on this device"))
-            else showCloud(answer, asked = true)
+            if (isDestroyed || isFinishing || page.heading != heading) return@sync  // the player has gone on to something else
+            when (answer) {
+                is Cloud.Answer.Fine -> news = text("emu_cloud_mine", "The most recent game is already on this device")
+                is Cloud.Answer.Failed -> news = cloudProblem(answer.why)
+                else -> {
+                    page.close()
+                    return@sync showCloud(answer, asked = true)
+                }
+            }
+            page.update()
         }
     }
 
