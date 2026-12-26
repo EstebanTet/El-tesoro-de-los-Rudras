@@ -32,7 +32,14 @@ class RudraCastMember {
     'rudra_race_other',
   ];
 
+  /// Who they are, in a line or two and without telling the story.
+  String? get about => 'rudra_who_$number'.trOrNull;
+
   String get raceName => races.elementAtOrNull(race < 0 ? races.length : race) ?? 'rudra_race_unknown';
+}
+
+extension on String {
+  String? get trOrNull => tr == this ? null : tr;
 }
 
 /// The people met: their names by race, and what is known of the one touched.
@@ -63,6 +70,11 @@ class RudraCast extends StatelessWidget {
 
   Widget _card(RudraCastMember p) => RudraCard(title: p.name, children: [
         if (p.drawn) Center(child: RudraFigure(key: ValueKey(p.number), number: -1000 - p.number, channel: channel, width: 96)),
+        if (p.about case final about?)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 8),
+            child: Text(about, textAlign: TextAlign.center, style: Get.textTheme.bodyLarge),
+          ),
         RudraFact('rudra_race', p.raceName.tr),
         if (p.place.isNotEmpty) RudraFact('rudra_cast_place', p.place),
         if (p.story.isNotEmpty)

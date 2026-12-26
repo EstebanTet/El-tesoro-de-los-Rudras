@@ -332,6 +332,8 @@ Una partida del juego lleva dentro las historias de los cuatro, así que cada fr
 - Personajes de cada escena: `$CC:E700 + (escena-1)*2` lleva a fichas de 9 bytes en `$C3:B800`: byte 0, paleta en los bits 5 a 7; byte 2, figura;
   bytes 4 y 5, su guion en el banco `$C4`; bytes 7 y 8, columna y fila (el bit 7 de la fila marca la última).
 - Clase del grupo → figura en `$C1:21B5` y paleta en `$C1:21D5`. Todo está en el mismo sitio en japonés, español e inglés.
+- Quién es cada uno: `rudra_who_N` en `lib/i18n`, con N su número en `cast.h`. Sin contar la historia. En el guion, los del grupo salen como
+  `$12 N`, con N su lugar en la lista de nombres (`$C3:1608`), y no el de su clase ni el de su figura.
 - Se apunta a quien habla («Nombre: …») o entra en el grupo (`Journal::meet`), en las notas de cada partida. En japonés no se leen los
   diálogos: solo sale el grupo. De quien no se sabe el dibujo no se enseña ninguno.
 - El número de cada uno en `cast()` va en las partidas guardadas: los nuevos, al final.

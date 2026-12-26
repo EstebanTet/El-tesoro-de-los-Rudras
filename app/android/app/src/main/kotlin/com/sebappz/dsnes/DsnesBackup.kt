@@ -153,7 +153,8 @@ object DsnesBackup {
      * seem that nothing has come back.
      */
     fun language(entries: Map<String, ByteArray>): String? =
-        entries["settings/GetStorage.gs"]?.let { PLAYED.find(String(it))?.groupValues?.get(1) }
+        entries["manifest.json"]?.let { runCatching { JSONObject(String(it)).optString("language") }.getOrNull() }?.ifEmpty { null }
+            ?: entries["settings/GetStorage.gs"]?.let { PLAYED.find(String(it))?.groupValues?.get(1) }
             ?: entries.keys.filter { it.startsWith("states/") || it.startsWith("saves/") }
                 .mapNotNull { NAMED.find(it)?.groupValues?.get(1) }.distinct().singleOrNull()
     private val PLAYED = Regex("""gameLanguage\\?":\\?"(\w+)""")
@@ -242,7 +243,8 @@ object DsnesBackup {
             dir.mkdirs()
             // Settings are replaced as a whole; saves and states are
             // merged (a backup never deletes a newer game's save).
-            if (kind == "settings") {
+            // Those of the Linux app bring none: the ones here stay.
+            if (kind == "settings" && incoming.isNotEmpty()) {
                 dir.listFiles { f -> f.name.endsWith(".gs") || f.name.endsWith(".bak") }?.forEach { it.delete() }
             }
             for ((path, bytes) in incoming) {

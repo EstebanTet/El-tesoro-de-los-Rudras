@@ -265,7 +265,7 @@ void main() {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'fighterArt') drawings.add((call.arguments as Map)['number']);
       return switch (call.method) {
-        'journal' => '1\nw\t0\t\t\nc\t0\t0\t1\tSion\t\t\t\t0\nc\t10\t-1\t1\tGarlyle\t\t\t\t0\n'
+        'journal' => '1\nw\t0\t\t\nc\t0\t0\t1\tSion\t\t\t\t0\nc\t9\t-1\t1\tLolo\t\t\t\t0\n'
             'c\t15\t0\t1\tDoug\tCastillo\tPiso 1\tSion\t3\nc\t36\t1\t0\tAbilijer\tTorre\t\t\t0\n',
         'battle' => 'c\t0\tSion\tCazador\t0\n',
         _ => null,
@@ -293,6 +293,8 @@ void main() {
     await tester.tap(find.text('Doug'));
     await wait();
     expect(find.text('Castillo · Piso 1'), findsOneWidget);
+    expect(find.textContaining('rudra_who'), findsNothing);
+    expect(find.text('rudra_who_15'.tr), findsOneWidget);
     expect(find.text('Sion · Día 3'), findsOneWidget);
     expect(drawings, [-1015]);
     await tester.tap(find.text('Sion'));
@@ -770,6 +772,15 @@ void main() {
     for (var i = 0; i < RudraFace.painted; i++) {
       final file = File('assets/faces/$i.webp').readAsBytesSync();
       expect(String.fromCharCodes(file.sublist(8, 12)), 'WEBP', reason: 'face $i');
+    }
+  });
+
+  test('everyone of the story is told of, in every language', () {
+    for (final MapEntry(key: language, value: texts) in AppTranslations().keys.entries) {
+      for (var who = 0; who < 50; ++who) {
+        expect(texts['rudra_who_$who'], isNotEmpty, reason: '$language $who');
+      }
+      expect(texts['rudra_who_50'], isNull);
     }
   });
 }
