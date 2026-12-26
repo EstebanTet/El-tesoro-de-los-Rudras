@@ -132,7 +132,7 @@ class MenuListPage(context: Context) : FrameLayout(context) {
         }
     }
 
-    /** What the rows say has changed; there must be as many as before. */
+    /** What the rows say has changed. */
     fun update() {
         if (isOpen) refresh()
     }
@@ -167,7 +167,10 @@ class MenuListPage(context: Context) : FrameLayout(context) {
     private fun refresh() {
         note.text = page.hint()
         note.visibility = if (note.text.isEmpty()) GONE else VISIBLE
-        page.source().forEachIndexed(::refresh)
+        val items = page.source()
+        if (items.size == rows.size) return items.forEachIndexed(::refresh)
+        page.index = index
+        show(page)  // a choice that brings others with it, or takes them away
     }
 
     private fun refresh(i: Int, item: Item) {

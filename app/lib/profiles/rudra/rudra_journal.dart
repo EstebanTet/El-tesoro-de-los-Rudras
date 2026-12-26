@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../ui/app_theme.dart';
 import 'rudra_bestiary.dart';
+import 'rudra_cast.dart';
 
 /// Something said in the game, and where.
 class RudraSaid {
@@ -56,7 +57,7 @@ class RudraRecap {
 /// The notebook, from the emulator (nativeJournal in dsnes_emu.cpp).
 class RudraJournal {
   const RudraJournal({this.version = 0, this.inside = false, this.place = '', this.entrances = const [], this.doors = const [],
-      this.said = const [], this.heard = const {}, this.beasts = const [], this.recap});
+      this.said = const [], this.heard = const {}, this.beasts = const [], this.people = const [], this.recap});
 
   final int version;
 
@@ -79,6 +80,9 @@ class RudraJournal {
   /// Enemies met in any of the stories.
   final List<RudraBeast> beasts;
 
+  /// Those of the story met in this game.
+  final List<RudraCastMember> people;
+
   final RudraRecap? recap;
 
   static String _place(String name, String part) => [name, part].where((s) => s.isNotEmpty).join(' · ');
@@ -95,6 +99,7 @@ class RudraJournal {
     final said = <RudraSaid>[];
     final heard = <String, List<String>>{};
     final beasts = <RudraBeast>[];
+    final people = <RudraCastMember>[];
     List<String>? about;
     final passed = <String>[];
     final kept = <(String, String)>[];
@@ -120,13 +125,16 @@ class RudraJournal {
             for (final s in (more.firstOrNull ?? '').split('\x1e'))
               if (s.isNotEmpty) s.replaceAll('\x1f', '\n')
           ];
+        case ['c', final who, final race, final drawn, final name, final where, final part, final story, final day]:
+          people.add(RudraCastMember(int.tryParse(who) ?? 0, name, int.tryParse(race) ?? -1, drawn == '1', _place(where, part), story,
+              int.tryParse(day) ?? 0));
         case ['b', final kind, final element, final type, final drawn, final name, final where, final part]:
           beasts.add(RudraBeast(int.tryParse(kind) ?? 0, name, int.tryParse(element) ?? 0, int.tryParse(type) ?? 0,
               drawn == '1', _place(where, part)));
       }
     }
     return RudraJournal(version: version, inside: inside, place: place, entrances: entrances, doors: doors, said: said,
-        heard: heard, beasts: beasts,
+        heard: heard, beasts: beasts, people: people,
         recap: about == null ? null : RudraRecap(about[1], int.tryParse(about[2]) ?? 0, int.tryParse(about[4]) ?? 0, passed, kept, levels));
   }
 }

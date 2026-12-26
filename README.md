@@ -101,13 +101,14 @@ dentro del APK, gracias a [sus autores](#créditos-y-licencia).
 - **Combate** en el panel: vida de cada enemigo, su punto débil y cuáles de tus mantras le hacen más daño. Se abre solo al empezar la pelea. Si lo
   consideras spoiler, las barras de vida y las debilidades se ocultan por separado.
 - **Colores por efecto**: lo que cura va en verde, el fuego en rojo, el agua en azul... en mantras y objetos.
-- **Se juega con el dedo o con mando**, sin botones dibujados en pantalla: tocas un sitio y el personaje va hasta allí;
+- **Se juega con el dedo, con mando o con un mando dibujado en pantalla** (se elige en *Opciones → Controles*). Con el dedo, tocas un sitio y el personaje va hasta allí;
   tocas a alguien y le habla; tocas una opción o un enemigo y lo elige. El teclado del juego se toca como el de un móvil.
 - **Las pantallas se cambian como cartas**: desliza hacia arriba por el lateral derecho para traer el panel a la pantalla del juego.
 - **Menú de combate táctil** en el panel: atacar, mantras, objetos, defender y a quién, con la figura de cada aliado y enemigo. Se puede mezclar con los botones.
 - **Usar objetos** desde el panel, sin abrir el menú del juego.
 - **Equipo y mantras de cada personaje**: toca su cara para cambiarle el equipo, viendo antes qué mejora y qué empeora, o para usar sus mantras de curar.
 - **Bestiario**: los enemigos se apuntan al enfrentarte a ellos, por tipos, con su dibujo, su debilidad y lo que resisten.
+- **Personajes**: la gente de la historia se apunta según la conoces, por razas, con su dibujo del juego y dónde la viste.
 - **Diálogos**: los últimos 200, con quién habla y dónde, por si te pierdes algo. En español y en inglés.
 - **¿Por dónde iba?**: si llevas más de un día sin jugar, al cargar te recuerda dónde estás, por dónde pasaste y lo último importante que se dijo.
   Solo con lo que ya has leído, sin internet. También está en *Diálogos*, y el aviso se quita en *Comodidades*.
@@ -187,7 +188,7 @@ Se guarda al salir y se mira al abrir. Si has jugado en los dos, te enseña amba
 
 Los mapas en 16:9 funcionan con la pantalla en horizontal, tengas una o dos.
 
-Con mando, cada botón hace lo que dice su letra (disposición de Nintendo; la de Xbox se elige en *Ajustes → Controles*). El personaje corre siempre y con B anda, Select abre y cierra el menú del juego, y Start pulsa «Salir» y «Configurar controles» dentro de él.
+Con mando, cada botón hace lo que dice su letra (disposición de Nintendo; la de Xbox se elige en *Ajustes → Controles*). El personaje corre siempre y con B anda, Select abre y cierra el menú del juego, Start pulsa «Salir» y «Controles» dentro de él, y Select, «Más opciones».
 
 Un tutorial breve lo explica al empezar cada partida, hasta que marques «No volver a mostrar»; está también en *Opciones → Ver tutorial*.
 

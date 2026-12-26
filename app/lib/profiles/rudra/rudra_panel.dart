@@ -10,6 +10,7 @@ import '../../ui/app_theme.dart';
 import 'rudra_bag.dart';
 import 'rudra_battle.dart';
 import 'rudra_bestiary.dart';
+import 'rudra_cast.dart';
 import 'rudra_journal.dart';
 import 'rudra_mantras.dart';
 import 'rudra_face.dart';
@@ -68,7 +69,7 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
   int? _gear;
 
   /// The enemies instead of the mantras, in the encyclopedia.
-  bool _beasts = false;
+  var _page = _BookPage.mantras;
 
   /// Tab to go back to when the battle ends.
   int? _before;
@@ -216,8 +217,9 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
                   onGear: _bag.readable ? (s) => setState(() => _gear = s) : null),
             RudraItems(bag: _bag, onUse: idle ? _use : null),
             _Book(
-              beasts: _beasts,
-              onBeasts: (on) => setState(() => _beasts = on),
+              page: _page,
+              onPage: (page) => setState(() => _page = page),
+              cast: RudraCast(people: _journal.people, channel: widget.channel),
               bestiary: RudraBestiary(beasts: _journal.beasts, channel: widget.channel, weakness: _bag.weakness),
               mantras: _Mantras(
               mantras: _bag.mantras,
@@ -377,16 +379,25 @@ class _Character extends StatelessWidget {
   }
 }
 
-/// The encyclopedia: the mantras and the enemies.
+enum _BookPage {
+  mantras('rudra_mantras'),
+  bestiary('rudra_beasts'),
+  cast('rudra_cast');
+
+  const _BookPage(this.label);
+  final String label;
+}
+
+/// The encyclopedia: the mantras, the enemies and the people of the story.
 class _Book extends StatelessWidget {
-  const _Book({required this.beasts, required this.onBeasts, required this.mantras, required this.bestiary});
-  final bool beasts;
-  final ValueChanged<bool> onBeasts;
-  final Widget mantras, bestiary;
+  const _Book({required this.page, required this.onPage, required this.mantras, required this.bestiary, required this.cast});
+  final _BookPage page;
+  final ValueChanged<_BookPage> onPage;
+  final Widget mantras, bestiary, cast;
 
   @override
   Widget build(BuildContext context) => Column(children: [
-        SegmentedButton<bool>(
+        SegmentedButton<_BookPage>(
           showSelectedIcon: false,
           style: SegmentedButton.styleFrom(
             backgroundColor: Snes.surface,
@@ -396,14 +407,15 @@ class _Book extends StatelessWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Snes.radius)),
           ),
           segments: [
-            ButtonSegment(value: false, label: Text('rudra_mantras'.tr)),
-            ButtonSegment(value: true, label: Text('rudra_beasts'.tr)),
+            for (final p in _BookPage.values) ButtonSegment(value: p, label: Text(p.label.tr)),
           ],
-          selected: {beasts},
-          onSelectionChanged: (s) => onBeasts(s.first),
+          selected: {page},
+          onSelectionChanged: (s) => onPage(s.first),
         ),
         const SizedBox(height: 8),
-        Expanded(child: beasts ? bestiary : mantras),
+        Expanded(
+          child: switch (page) { _BookPage.mantras => mantras, _BookPage.bestiary => bestiary, _BookPage.cast => cast },
+        ),
       ]);
 }
 

@@ -241,12 +241,13 @@ class EmulatorActivity : Activity() {
         below?.let(::dressPad)
     }
 
-    /** The pad on the screen. In the menus with a button of ours, Start is for it, as in a gamepad. */
+    /** The pad on the screen. In the menus with buttons of ours, Start and Select are for them, as in a gamepad. */
     private fun padHeld(bits: Int) {
         val pressed = bits and padBits.inv()
         padBits = bits
-        if (pressed and (1 shl START) != 0 && start == null && !stopped) {
-            playing.extra?.let {
+        for (bit in listOf(START, SELECT)) {
+            if (pressed and (1 shl bit) == 0 || start != null || stopped) continue
+            playing.extraFor(select = bit == SELECT)?.let {
                 padBits = 0
                 pushButtons()
                 return onExtra(it)
@@ -460,8 +461,8 @@ class EmulatorActivity : Activity() {
             }
             if (!pad) add(Tutorial.Page(text("emu_tutorial_menu", "Press the {icon} button to open the game's menu, or hold it for the pause menu."), Tutorial.Icon.MENU, Gravity.BOTTOM or Gravity.START, "menu"))
             if (!pad) add(Tutorial.Page(text("emu_tutorial_touch", "Tap the place on the screen where you want your character to go, or choose what you want them to do. You can also use a gamepad."), name = "touch"))
-            add(Tutorial.Page(text("emu_tutorial_mode", "You can play by touching the screen or with a pad drawn on it. Switch whenever you like in Options → Comforts."), name = "mode"))
-            add(Tutorial.Page(text("emu_tutorial_cloud", "You can save your game in a cloud, such as Google Drive or OneDrive, and go on with it on another device: Options → Saved games → Game in the cloud."), name = "cloud"))
+            add(Tutorial.Page(text("emu_tutorial_mode", "You can play by touching the screen or with a pad drawn on it. Switch whenever you like in Options → Controls, both in the game's menu and in the pause menu."), name = "controls"))
+            add(Tutorial.Page(text("emu_tutorial_cloud", "You can save your game in a cloud, such as Google Drive or OneDrive, and go on with it on another device: pause menu → Options → Saved games → Game in the cloud."), name = "cloud"))
             if (GamePicture.gamepadConnected()) {
                 add(Tutorial.Page(text("emu_tutorial_pad", "With a gamepad: L2 opens the pause menu, holding R2 speeds the game up and holding L3 (the left stick) rewinds it."), name = "pad"))
             }
@@ -555,17 +556,6 @@ class EmulatorActivity : Activity() {
             fun row(label: String, on: Boolean? = null, act: () -> Unit) =
                 add((if (on == null) MenuListPage.Item(label) else MenuListPage.Item(label, on)) to act)
             row(name("emu_text_speed", "Speed of the dialogue", comforts.textSpeed.let { text(it.key, it.fallback) }), act = ::openTextSpeed)
-            row(name("emu_pad", "Switch (tap to change)", if (device.screenPad) text("emu_pad_on", "on-screen pad") else text("emu_pad_off", "touch screen"))) {
-                changePad { screenPad = !screenPad }
-            }
-            if (device.screenPad) {
-                row(name("emu_pad_size", "Size of the on-screen pad", device.padSize.let { text(it.key, it.fallback) })) {
-                    changePad { padSize = PadSize.entries.let { it[(padSize.ordinal + 1) % it.size] } }
-                }
-                row(name("emu_pad_opacity", "Opacity of the on-screen pad", "${device.padOpacity} %")) {
-                    changePad { padOpacity = PictureMode.OPACITIES.let { it[(it.indexOf(padOpacity) + 1) % it.size] } }
-                }
-            }
             for (kind in Comforts.Kind.entries) row(text(kind.key, kind.fallback), comforts[kind]) { setComfort(kind, !comforts[kind]) }
             if (!inlinePanel && BottomScreenController.table != null) {
                 row(name("emu_swipe_swaps", "Swipe to swap the two screens (only on this device)"), device.swipeSwaps) {
@@ -604,6 +594,7 @@ class EmulatorActivity : Activity() {
         val options = buildList {
             add(text("emu_menu_picture", "Picture") to ::openPictures)
             if (isRudra) add(text("emu_colors_title", "Colors of the windows") to { openColors() })
+            add(text("emu_menu_controls", "Controls") to { openControls() })
             if (isRudra) add(text("emu_menu_comforts", "Comforts") to { openComforts() })
             if (cheats.isNotEmpty()) add(text("emu_menu_cheats", "Cheats") to { openCheats() })
             if (isRudra) add(text("emu_menu_savefile", "Saved games") to { openSaveFile() })
@@ -1287,7 +1278,7 @@ class EmulatorActivity : Activity() {
         override fun run() {
             val seen = nativePlace()
             playing.place = seen and 15
-            playing.extra = GamePicture.Extra.entries.getOrNull((seen shr 4) - 1)
+            playing.extraMenu = seen shr 4
             main.postDelayed(this, 100)
         }
     }
@@ -1827,18 +1818,49 @@ class EmulatorActivity : Activity() {
 
     private fun extraLabel(extra: GamePicture.Extra) = when (extra) {
         GamePicture.Extra.EXIT -> text("emu_quit_confirm", "Exit")
-        GamePicture.Extra.CONTROLS -> text("emu_controls_title", "Set up controls")
+        GamePicture.Extra.CONTROLS -> text("emu_menu_controls", "Controls")
+        GamePicture.Extra.MORE -> text("emu_menu_more", "More options")
     }
 
-    private fun onExtra(extra: GamePicture.Extra) = when (extra) {
-        GamePicture.Extra.EXIT -> askToLeave(::quitApp)
-        GamePicture.Extra.CONTROLS -> askToSetControls()
+    private fun onExtra(extra: GamePicture.Extra) {
+        when (extra) {
+            GamePicture.Extra.EXIT -> askToLeave(::quitApp)
+            GamePicture.Extra.CONTROLS -> {
+                if (stateBusy || start != null || stopped || dealing) return
+                stopGame()
+                openControls()
+                updateFast()
+            }
+            GamePicture.Extra.MORE -> openMenu()
+        }
     }
 
-    /** They are set in the app's own page: the game is saved, and that page opens. */
+    /** How it is played, on the screen or not: from the game's own options, the pause menu and the first page. */
+    private fun openControls() {
+        val device = DeviceOptions(this)
+        fun rows(): List<Pair<MenuListPage.Item, () -> Unit>> = buildList {
+            add(MenuListPage.Item(text("emu_pad_off", "Touch screen"), !device.screenPad) to { changePad { screenPad = false } })
+            add(MenuListPage.Item(text("emu_pad_on", "On-screen pad"), device.screenPad) to { changePad { screenPad = true } })
+            if (device.screenPad) {
+                add(MenuListPage.Item(text("emu_pad_size", "Size of the on-screen pad") + ": " + device.padSize.let { text(it.key, it.fallback) }) to {
+                    changePad { padSize = PadSize.entries.let { it[(padSize.ordinal + 1) % it.size] } }
+                })
+                add(MenuListPage.Item(text("emu_pad_opacity", "Opacity of the on-screen pad") + ": ${device.padOpacity} %") to {
+                    changePad { padOpacity = PictureMode.OPACITIES.let { it[(it.indexOf(padOpacity) + 1) % it.size] } }
+                })
+            }
+            add(MenuListPage.Item(text("emu_controls_title", "Set up the buttons of a gamepad")) to ::askToSetControls)
+        }
+        listPage().open(
+            text("emu_menu_controls", "Controls"),
+            text("emu_controls_hint", "A gamepad works with either of the two."),
+            { rows().map { it.first } },
+        ) { rows()[it].second() }
+    }
+
+    /** They are set in the app's own page: the game, if there is one, is saved, and that page opens. */
     private fun askToSetControls() {
-        if (stateBusy || start != null || stopped || dealing) return
-        stopGame()
+        if (start != null) return leaveGame(MainActivity.TO_CONTROLS)
         val page = listPage()
         val answers = listOf<Pair<String, () -> Unit>>(
             text("emu_quit_save", "Save and exit") to {
@@ -1847,11 +1869,10 @@ class EmulatorActivity : Activity() {
             text("emu_quit_cancel", "Keep playing") to { page.close(); Unit },
         )
         page.open(
-            text("emu_controls_title", "Set up controls"),
+            text("emu_controls_title", "Set up the buttons of a gamepad"),
             text("emu_controls_message", "Set them up in the emulator's menu. \"Continue\" brings you back to this very moment."),
             { answers.map { MenuListPage.Item(it.first) } },
         ) { answers[it].second() }
-        updateFast()
     }
 
     // ---- states ----
@@ -2104,8 +2125,8 @@ class EmulatorActivity : Activity() {
             if (event.action == KeyEvent.ACTION_DOWN) changeScreens(false)
             return true
         }
-        if (bit == START && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && start == null && !stopped) {
-            playing.extra?.let {
+        if ((bit == START || bit == SELECT) && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && start == null && !stopped) {
+            playing.extraFor(select = bit == SELECT)?.let {
                 onExtra(it)
                 return true
             }

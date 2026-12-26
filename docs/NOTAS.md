@@ -324,6 +324,18 @@ Una partida del juego lleva dentro las historias de los cuatro, así que cada fr
 - 8 KB del cartucho en `files/emu/saves/<rom>.srm`. bsnes solo lo escribe al cerrar; la app también al pausar y al
   guardar sola. Al importar queda el anterior como `.srm.before`.
 
+### Personajes de la Enciclopedia (`cast.h`)
+
+- Figuras de los mapas: `$CA:0000 + figura*3` apunta a sus dibujos, sin comprimir, 32 bytes por trozo de 8x8. Los primeros son la persona de
+  frente: en la gente (16x24), por filas, 0 1 / 4 5 / 2 3. Las grandes tienen otro orden (`Shape`), sacado de lo que pinta el propio juego.
+- Colores: `$D4:E200 + paleta*30`, quince de 15 bits. Las siete paletas de cada escena, en `$CC:E000 + (escena-1)*7`.
+- Personajes de cada escena: `$CC:E700 + (escena-1)*2` lleva a fichas de 9 bytes en `$C3:B800`: byte 0, paleta en los bits 5 a 7; byte 2, figura;
+  bytes 4 y 5, su guion en el banco `$C4`; bytes 7 y 8, columna y fila (el bit 7 de la fila marca la última).
+- Clase del grupo → figura en `$C1:21B5` y paleta en `$C1:21D5`. Todo está en el mismo sitio en japonés, español e inglés.
+- Se apunta a quien habla («Nombre: …») o entra en el grupo (`Journal::meet`), en las notas de cada partida. En japonés no se leen los
+  diálogos: solo sale el grupo. De quien no se sabe el dibujo no se enseña ninguno.
+- El número de cada uno en `cast()` va en las partidas guardadas: los nuevos, al final.
+
 ### Comodidades
 - Texto rápido: `$C0:2DFA` de `D0` a `80`, como con A mantenida. Medido: 88 → 22 y 102 → 26 fotogramas.
 - Más de nueve (`reserve.h`): el límite está dentro del juego. Se deja en 8 y lo demás va a un archivo con un número que
@@ -370,9 +382,9 @@ Una partida del juego lleva dentro las historias de los cuatro, así que cada fr
   sitio del cursor en la palabra; L, desde el principio, lo lleva al final. En los nombres solo se escribe al final.
 - `touch_text.h` cambia en la ROM en memoria la frase «Copia con el Botón Y.»: la carga `$C0:706A` (LDX) del banco `$F0`, y la
   nueva va en `$F0:7000`, libre en las dos traducciones. En japonés se queda la original.
-- Botones propios en los menús del juego (`watchMenu`, `GamePicture.Extra`): «Salir» en el principal y «Configurar controles»
+- Botones propios en los menús del juego (`watchMenu`, `GamePicture.Extra`): «Salir» en el principal, y «Controles» y «Más opciones»
   en «Opciones». Se reconocen por la rejilla de ventanas de `$7E2000` (`$3C0` bytes; el menú principal japonés tiene la suya) y se dibujan
-  encima, en huecos que el juego deja libres. Start, que ahí no hace nada en el juego, también los pulsa.
+  encima, en huecos que el juego deja libres. Start, que ahí no hace nada en el juego, también los pulsa, y Select, «Más opciones».
 - Mando en el mapa (`pad_play.h`): se invierte B mientras hay una dirección pulsada, y Select se convierte en X, o en B dentro
   del menú principal, durante 6 fotogramas por pulsación.
 - Kotlin: `GamePicture` (imagen, toques y botón flotante), `EdgeSwipe` (deslizar por el lateral) y `CardDeal` (la baraja).

@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "cast.h"
 #include "mantra_words.h"
 
 namespace rudra {
@@ -28,6 +29,13 @@ class Journal {
     Place place;
     std::string text;
     int story = -1, day = 0;  // whose, and when: a save has the four stories
+    bool met = false;         // its speakers are in people()
+  };
+  // Someone met: where, whose story it was and its day. The place and the story may not be known.
+  struct Met {
+    Place place;
+    int story = -1, day = 0;
+    bool told = false;  // what they are, if it was a surprise
   };
   // A place gone to.
   struct Step {
@@ -79,6 +87,8 @@ class Journal {
         story = a, day = b;
       } else if (std::sscanf(line.c_str(), "r\t%d\t%d\t%d", &a, &b, &d) == 3) {
         steps_.push_back({a, b, d});
+      } else if (int e, g, h; std::sscanf(line.c_str(), "m\t%d\t%d\t%d\t%d\t%d\t%d", &a, &b, &d, &e, &g, &h) == 6) {
+        people_[a] = {{b, d}, e, g, h != 0};
       } else if (std::sscanf(line.c_str(), "l\t%d\t%d\t%d", &a, &b, &d) == 3) {
         levels_[a] = {b, d};
       } else if (long long when; std::sscanf(line.c_str(), "n\t%lld\t%d\t%d", &when, &a, &b) == 3) {
@@ -103,6 +113,7 @@ class Journal {
 
   // Another moment has been loaded: what is different in it has not been earned now.
   void resume() { loaded_ = true; }
+  bool justLoaded() const { return loaded_; }
 
   // A few times a second: whose story it is, its day, the levels of the party by who they are, how
   // many kinds of enemy have been met and the time, in seconds.
@@ -138,6 +149,32 @@ class Journal {
     }
     if (now >= last_ + 60 || now < last_) last_ = now;
   }
+
+  // After live(): those who speak in what has been said, and the party. Their numbers are those of cast.h.
+  // `names`: of those who can be in the party. `joined`: since when is not known of those of a game just loaded.
+  void meet(const std::vector<std::string>& names, const std::vector<int>& party, bool joined) {
+    for (auto& s : said_) {
+      if (s.met) continue;
+      s.met = true;
+      for (const auto& name : speakers(s.text)) {
+        const int who = personNamed(name, names);
+        if (who >= 0 && people_.emplace(who, Met{s.place, s.story, s.day}).second) changed();
+      }
+      for (int who = 0; who < (int)names.size(); ++who) {
+        if (!cast()[who].hidden || names[who].empty() || s.text.find(names[who]) == std::string::npos) continue;
+        // How the translations say it. That both words are there is not enough.
+        bool told = false;
+        for (const char* so : {"un Danan", "a Danan", "divinos Danans", "divine Danans"}) told |= s.text.find(so) != std::string::npos;
+        if (!told) continue;
+        auto& met = people_.emplace(who, Met{s.place, s.story, s.day}).first->second;
+        if (!met.told) met.told = true, changed();
+      }
+    }
+    for (int who : party) {
+      if (people_.emplace(who, joined ? Met{place_, story_, day_} : Met{}).second) changed();
+    }
+  }
+  const std::map<int, Met>& people() const { return people_; }
 
   int story() const { return story_; }
   int day() const { return day_; }
@@ -241,6 +278,9 @@ class Journal {
     }
     for (const auto& s : steps_) std::fprintf(f, "r\t%d\t%d\t%d\n", s.name, s.story, s.day);
     for (const auto& [who, l] : levels_) std::fprintf(f, "l\t%d\t%d\t%d\n", who, l.before, l.now);
+    for (const auto& [who, m] : people_) {
+      std::fprintf(f, "m\t%d\t%d\t%d\t%d\t%d\t%d\n", who, m.place.name, m.place.part, m.story, m.day, (int)m.told);
+    }
     if (last_ > 0) std::fprintf(f, "n\t%lld\t%d\t%d\n", last_, beasts_.before, beasts_.now);
     for (const auto& [word, _] : heard_) std::fprintf(f, "h\t%s\t%s\n", word.c_str(), told(word).c_str());
   }
@@ -299,6 +339,7 @@ class Journal {
   std::deque<Said> said_;
   std::deque<Step> steps_;
   std::map<int, Level> levels_;
+  std::map<int, Met> people_;
   Level beasts_{0, 0};
   long long last_ = 0, rest_ = -1;
   int story_ = -1, day_ = 0;

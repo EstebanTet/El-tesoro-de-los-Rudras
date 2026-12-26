@@ -589,13 +589,25 @@ std::string placeName(int k) {
   return out;
 }
 
+// Rostam and Huey have other numbers in the cast (cast.h) than in the game: 15 and 16 there.
+int castNumber(int who) { return who > rudra::kHuey ? who - 2 : who; }
+
+std::vector<std::string> partyNames() {
+  std::vector<std::string> out;
+  for (int i = 0; i <= rudra::kHuey; ++i) dsnes_person_name(i < rudra::kRostam ? i : i + 2, out.emplace_back());
+  return out;
+}
 
 void followStory() {
   int day = 0, who[4], level[4];
   const int story = dsnes_rudra_story(&day, who, level);
   std::vector<std::pair<int, int>> party;
   for (int i = 0; i < 4; ++i) if (who[i] >= 0) party.push_back({who[i], level[i]});
+  const bool joined = !g_journal.justLoaded();
   g_journal.live(story, day, party, (int)g_bestiary.all().size(), (long long)time(nullptr));
+  std::vector<int> with;
+  for (const auto& [kind, _] : party) with.push_back(castNumber(kind));
+  g_journal.meet(partyNames(), with, joined);
 }
 
 // "Where was I?" (recap.h). Lines:
@@ -669,6 +681,14 @@ void publishJournal(int scene) {
     std::string name;
     dsnes_enemy_name(kind, name);
     out += "b\t" + std::to_string(kind) + '\t' + std::to_string(b.element) + '\t' + std::to_string(dsnes_enemy_type(kind)) + '\t' + (b.art.w ? "1" : "0") + '\t' + name + '\t' + placeName(b.place) + '\t' + placeName(b.part) + '\n';
+  }
+  const auto names = partyNames();
+  for (const auto& [who, met] : g_journal.people()) {
+    if (who < 0 || who >= (int)rudra::cast().size()) continue;
+    const rudra::Person& p = rudra::cast()[who];
+    const std::string name = who < (int)names.size() ? names[who] : dsnes_rudra_spanish() ? p.spanish : p.english;
+    if (name.empty()) continue;
+    out += "c\t" + std::to_string(who) + '\t' + std::to_string(p.hidden && !met.told ? -1 : (int)p.race) + '\t' + (p.figure >= 0 ? "1" : "0") + '\t' + name + '\t' + placeName(met.place.name) + '\t' + placeName(met.place.part) + '\t' + (met.story >= 0 && met.story < 4 ? names[met.story] : "") + '\t' + std::to_string(met.story < 0 ? 0 : met.day) + '\n';
   }
   out += recap();
   std::lock_guard<std::mutex> lock(g_mapMutex);
@@ -2340,13 +2360,15 @@ Java_com_sebappz_dsnes_EmuNative_nativeWriteMantra(JNIEnv* env, jclass, jstring 
   return (jint)(g_written == rudra::Written::kDone ? rudra::Written::kNotNow : g_written);
 }
 
-// A drawing of someone in the battle, by its number, or of an enemy met, by -1 less its kind (fighter_art.h): width and height, 2 bytes each, and RGBA. Null if none.
+// A drawing of someone in the battle, by its number, or of an enemy met, by -1 less its kind (fighter_art.h), or of a person, by -1000 less who (cast.h): width and height, 2 bytes each, and RGBA. Null if none.
 JNIEXPORT jbyteArray JNICALL
 Java_com_sebappz_dsnes_EmuNative_nativeFighterArt(JNIEnv* env, jclass, jint number) {
   std::lock_guard<std::mutex> lock(g_mapMutex);
   const rudra::FighterArt* art = nullptr;
   if (const auto met = g_bestiary.all().find(-1 - number); met != g_bestiary.all().end()) art = &met->second.art;
   for (const Drawn& d : g_drawn) if (number && d.number == number) art = &d.art;
+  rudra::FighterArt person;
+  if (number <= -1000) person = rudra::personArt(dsnes_rom_mut(), dsnes_rom_size(), -1000 - number), art = &person;
   if (!art || !art->w) return nullptr;
   const uint8_t head[4] = {(uint8_t)art->w, (uint8_t)(art->w >> 8), (uint8_t)art->h, (uint8_t)(art->h >> 8)};
   jbyteArray out = env->NewByteArray((jsize)(4 + art->rgba.size()));

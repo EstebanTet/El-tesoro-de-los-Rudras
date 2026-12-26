@@ -259,6 +259,49 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the encyclopedia: the people met, by race, and the one touched', (tester) async {
+    const channel = MethodChannel('test/cast');
+    final drawings = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'fighterArt') drawings.add((call.arguments as Map)['number']);
+      return switch (call.method) {
+        'journal' => '1\nw\t0\t\t\nc\t0\t0\t1\tSion\t\t\t\t0\nc\t9\t-1\t1\tGarlyle\t\t\t\t0\n'
+            'c\t15\t0\t1\tDoug\tCastillo\tPiso 1\tSion\t3\nc\t36\t1\t0\tAbilijer\tTorre\t\t\t0\n',
+        'battle' => 'c\t0\tSion\tCazador\t0\n',
+        _ => null,
+      };
+    });
+    await tester.pumpWidget(GetMaterialApp(
+      translations: AppTranslations(),
+      locale: const Locale('es', 'ES'),
+      home: const Scaffold(body: RudraPanel(channel: channel, values: {})),
+    ));
+    Future<void> wait() async {
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+
+    await wait();
+    await tester.tap(find.byType(Tab).at(2));
+    await wait();
+    await tester.tap(find.text('Personajes'));
+    await wait();
+    expect(find.text('Humanos · 2'), findsOneWidget);
+    expect(find.text('Gigantes · 1'), findsOneWidget);
+    expect(find.text('Raza desconocida · 1'), findsOneWidget);
+    await tester.tap(find.text('Doug'));
+    await wait();
+    expect(find.text('Castillo · Piso 1'), findsOneWidget);
+    expect(find.text('Sion · Día 3'), findsOneWidget);
+    expect(drawings, [-1015]);
+    await tester.tap(find.text('Sion'));
+    await wait();
+    expect(find.text('Visto en'), findsNothing); // not known: not told
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the map: a touch walks to the place under the finger', (tester) async {
     const channel = MethodChannel('test/map');
     final asked = <Object?>[];

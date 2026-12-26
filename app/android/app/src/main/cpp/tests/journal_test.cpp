@@ -154,7 +154,61 @@ static void hands() {
   assert(h.step({3, 0, 0, 0}, true) == BattleHands::kB);
 }
 
+static void people() {
+  const std::vector<std::string> names = {"Sion", "Foxy", "Ture", "Ramyleth", "", "", "", "", "", "Garlyle"};
+  assert((speakers("Doug: Hola\nque tal\nRey Cryunne:\nBien. Mira: esto\nVe a las 10:30") == std::vector<std::string>{"Doug", "Rey Cryunne"}));
+  assert(personNamed("King Cryunne", names) == personNamed("Rey Cryunne", names) && personNamed("Foxy", names) == 1);
+  assert(personNamed("", names) < 0 && personNamed("Soldado", names) < 0);
+  const int doug = personNamed("Doug", names);
+  Journal j;
+  j.live(0, 3, {{0, 1}}, 0, 100);
+  j.meet(names, {0}, false);
+  assert(j.people().size() == 1 && j.people().at(0).story < 0);  // in the party since nobody knows when
+  j.at(20, 5, 5, 7);
+  j.say("Doug: Hola\nGarlyle: Hola");
+  j.meet(names, {0, 9, 2}, true);
+  assert(j.people().size() == 4 && j.people().at(doug).place.name == 7 && j.people().at(2).day == 3);
+  assert(!j.people().at(9).told);
+  const int version = j.version();
+  j.meet(names, {0, 9, 2}, true);
+  assert(j.version() == version);
+  j.say("Garlyle es un Danan");
+  j.meet(names, {}, true);
+  assert(j.people().at(9).told);
+  save(j, "/tmp/journal_people.txt");
+  Journal k;
+  k.open("/tmp/journal_people.txt");
+  assert(k.people().size() == 4 && k.people().at(doug).place.name == 7 && k.people().at(9).told && k.people().at(0).story < 0);
+  // Notes of before, with only what was said.
+  FILE* f = std::fopen("/tmp/journal_people.txt", "wb");
+  std::fputs("p\t1\t4\nt\t8\t-1\tDoug: Hola\n", f);
+  std::fclose(f);
+  k.open("/tmp/journal_people.txt");
+  k.meet(names, {}, false);
+  assert(k.people().at(doug).story == 1 && k.people().at(doug).day == 4);
+  std::remove("/tmp/journal_people.txt");
+}
+
+static void drawings() {
+  std::vector<uint8_t> rom(0x200000);
+  assert(cast().size() > kHuey && personArt(rom.data(), 100, 0).w == 0);
+  for (int who = 0; who < (int)cast().size(); ++who) {
+    const Person& p = cast()[who];
+    assert(p.shape.tiles.size() % p.shape.wide == 0 && (who <= kHuey) == !*p.spanish);
+    const FighterArt a = personArt(rom.data(), rom.size(), who);
+    assert((a.w > 0) == (p.figure >= 0) && a.rgba.size() == (size_t)a.w * a.h * 4);
+  }
+  // Legin: the first tile, and the colour of its corner.
+  rom[0xa0000 + 8 * 3 + 2] = 0x10;
+  rom[0x100000] = 0x80;
+  rom[0x14e200 + 8 * 30] = 0x1f;
+  const FighterArt a = personArt(rom.data(), rom.size(), 5);
+  assert(a.w == 24 && a.h == 32 && a.rgba[0] == 255 && a.rgba[1] == 0 && a.rgba[3] == 255 && a.rgba[7] == 0);
+}
+
 int main() {
+  people();
+  drawings();
   text();
   journal();
   rooms();
