@@ -4,11 +4,11 @@
 
 <p align="center"><img src="app/android/app/src/main/res/drawable-nodpi/cover_drawn.png" width="640" alt="Cuatro viajeros miran una torre ante la luna"></p>
 
-<p align="center"><i>Rudra no Hihou</i> (SNES, 1996) en Android, <b>en español, inglés y japonés</b>.<br>
-Totalmente táctil, para móviles y consolas de una o dos pantallas.</p>
+<p align="center"><i>Rudra no Hihou</i> (SNES, 1996) en Android y SteamOS, <b>en español, inglés y japonés</b>.<br>
+Totalmente táctil en móviles y consolas de una o dos pantallas; con mando en Steam Deck y otros Linux.</p>
 
-<p align="center"><i>Rudra no Hihou</i> (SNES, 1996) on Android, <b>in English, Spanish and Japanese</b>.<br>
-Fully touch-driven, for phones and handhelds with one or two screens. <a href="#english">Read this in English</a></p>
+<p align="center"><i>Rudra no Hihou</i> (SNES, 1996) on Android and SteamOS, <b>in English, Spanish and Japanese</b>.<br>
+Fully touch-driven on phones and handhelds with one or two screens; with a gamepad on Steam Deck and other Linux. <a href="#english">Read this in English</a></p>
 
 <p align="center">Port: <b>EstebanTet</b>, con Claude / with Claude<br>
 Español: <a href="https://www.romhacking.net/translations/2207/">Lukas</a> · English: <a href="https://aeongenesis.net/projects/rnh">Aeon Genesis</a> (Gideon Zhi)<br>
@@ -88,8 +88,10 @@ Una aplicación para un solo juego: la abres y aparece su portada.
 totalmente táctil y una buena experiencia en teléfonos móviles: caminas, hablas, eliges, combates y escribes
 tocando el propio juego, sin botones dibujados encima. Si tienes un mando, también funciona.
 
+**También hay versión nativa para [SteamOS y otros Linux](#steamos-y-otros-linux)**, pensada solo para mando: un botón trae el panel a la pantalla.
+
 **El juego está en tres idiomas: español, inglés y japonés.** Se eligen en la primera pantalla. Las dos traducciones ya van
-dentro del APK, gracias a [sus autores](#créditos-y-licencia).
+dentro de la aplicación, gracias a [sus autores](#créditos-y-licencia).
 
 **No incluye el juego, ni su música, ni su logo.** Necesitas tu propia ROM japonesa. La portada y los temas se generan en tu consola a partir de ella.
 
@@ -132,9 +134,11 @@ dentro del APK, gracias a [sus autores](#créditos-y-licencia).
 - **Velocidad** X1, X2 y X3, **rebobinado** y 6 ranuras para guardar en cualquier momento, con imagen y fecha.
 - **Sin salidas por error**: al ir atrás pregunta si quieres guardar y salir, y *Continuar* te devuelve al mismo momento.
 - **34 trucos** que se activan uno a uno, entre ellos doble experiencia, la mitad de daño y la mitad de combates.
-- **RetroAchievements** con tu cuenta, en modo *softcore*.
+- **RetroAchievements** con tu cuenta, en modo *softcore* (solo en Android).
 
 ## Instalación
+
+### Android
 
 1. Descarga el APK desde *Releases* e instálalo. Hace falta Android 8 o posterior y un
    procesador ARM de 64 bits.
@@ -267,7 +271,7 @@ Proyecto de aficionados sin relación con Square Enix. *Rudra no Hihou* pertenec
 
 ## English
 
-**Treasure of the Rudras** (*Rudra no Hihou*, SNES, 1996) on Android: an app for this one game. Open it and its title screen appears.
+**Treasure of the Rudras** (*Rudra no Hihou*, SNES, 1996) on Android and SteamOS: an app for this one game. Open it and its title screen appears.
 
 ### Screenshots
 
@@ -304,8 +308,10 @@ of it for a single game. You can [support their work](https://ko-fi.com/sebappz)
 experience on phones: you walk, talk, choose, fight and type by touching the game itself, with no buttons drawn on top.
 Gamepads work too.
 
+**There is a native version for [SteamOS and other Linux](#steamos-and-other-linux)**, made for the gamepad alone: one button brings the panel to the screen.
+
 **The game comes in three languages: English, Spanish and Japanese.** Choose on the first screen. The two translations are
-already inside the APK, thanks to [their authors](#credits-and-license). Each language has its own title and saves, and the
+already inside the app, thanks to [their authors](#credits-and-license). Each language has its own title and saves, and the
 menus and the panel match it.
 
 **The game itself, its music and its logo are not included.** You need your own Japanese ROM. The title screen and the
