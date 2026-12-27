@@ -215,7 +215,7 @@ Con mando, cada botón hace lo que dice su letra (disposición de Nintendo; la d
 
 Un tutorial breve lo explica al empezar cada partida, hasta que marques «No volver a mostrar»; está también en *Opciones → Ver tutorial*.
 
-Los botones ≡ y atrás se esconden al usar un mando. Su opacidad y la del disquete se cambian en *Opciones → Comodidades*; el disquete también se puede quitar. Allí también se puede desactivar la animación del cambio de pantallas.
+Los botones ≡ y atrás se esconden al usar un mando. Su opacidad y la del disquete se cambian en *Opciones → Comodidades*; el disquete también se puede quitar. El botón con forma de mando, bajo el disquete, cambia entre la pantalla táctil y el mando en pantalla; se quita o se aclara en *Opciones → Controles* (*Acceso directo en pantalla*). En *Comodidades* también se puede desactivar la animación del cambio de pantallas.
 
 ## Qué se ha probado
 

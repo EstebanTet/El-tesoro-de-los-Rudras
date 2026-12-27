@@ -37,6 +37,7 @@ class Tutorial(
     enum class Icon(val draw: (Canvas, Float, Paint) -> Unit) {
         DISK(GamePicture::drawDisk),
         MENU(GamePicture::drawLines),
+        GAMEPAD(GamePicture::drawGamepad),
     }
 
     private val prefs = context.getSharedPreferences("tutorial", Context.MODE_PRIVATE)
@@ -201,7 +202,7 @@ class Tutorial(
         private val FIRST = setOf("swipe", "swap", "disk", "menu", "touch", "cloud", "pad")
 
         /** All of them. A new one is seen once more by whoever had ticked the box. */
-        val PAGES = FIRST + setOf("controls")
+        val PAGES = FIRST + setOf("controls", "shortcut")
 
         private const val MARK = "{icon}"
         private const val NEVER = "never"

@@ -20,7 +20,7 @@ import android.widget.TextView
  * lower right that goes back. Held, either opens the pause menu. They go away while a gamepad
  * is being used and come back with a touch. The disk, at the upper left, is always there.
  * With the pad on the screen ([padShown]) there is a pause button instead of them, and the
- * picture is not played by touching it.
+ * picture is not played by touching it. Under the disk, the shortcut that changes from one way to the other.
  * Two of the game's own menus have buttons of ours, in a place they leave empty: see [Extra].
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
@@ -31,6 +31,8 @@ class GamePicture(
     /** The disk: save or load a state. */
     onSave: () -> Unit,
     onPause: () -> Unit,
+    /** The shortcut: from touching to the pad on the screen, or back. */
+    onMode: () -> Unit,
     private val label: (Extra) -> String,
     onExtra: (Extra) -> Unit,
     /** The buttons held in the pad on the screen, as bits. */
@@ -58,6 +60,11 @@ class GamePicture(
         setOnLongClickListener { onPause(); true }
         visibility = GONE
     }
+    private val mode = ModeButton(context).apply {
+        setOnClickListener { onMode() }
+        setOnLongClickListener { onPause(); true }
+        visibility = GONE
+    }
     private val pad = ScreenPad(context, onPad).apply { visibility = GONE }
     private val pause = PauseButton(context).apply {
         setOnClickListener { onPause() }
@@ -69,10 +76,20 @@ class GamePicture(
         set(value) {
             if (value && !field) fingers = true
             field = value
+            mode.on = value
+            showButtons()
+        }
+
+    /** How much the shortcut shows, in percent; 0 takes it away. */
+    var shortcutOpacity = 0
+        set(value) {
+            field = value
+            mode.rest = value / 100f
             showButtons()
         }
 
     fun shapePad(size: PadSize, percent: Int) {
+        if (pad.size != size) requestLayout()
         pad.size = size
         pad.alpha = percent / 100f
         pause.rest = percent / 100f
@@ -139,6 +156,7 @@ class GamePicture(
         button.visibility = if (begun && fingers && !padShown && place == ON_MAP) VISIBLE else GONE
         back.visibility = if (begun && fingers && !padShown && place == WITH_CURSOR) VISIBLE else GONE
         disk.visibility = if (begun && diskOpacity > 0) VISIBLE else GONE
+        mode.visibility = if (begun && fingers && shortcutOpacity > 0) VISIBLE else GONE
         for ((extra, button) in extraButtons) {
             val on = begun && extra.menu == extraMenu
             button.visibility = if (on) VISIBLE else GONE
@@ -164,6 +182,7 @@ class GamePicture(
             field = value
             disk.rest = value / 100f
             showButtons()
+            requestLayout()
         }
 
     /** Width of the frames in the game's pixels: 256, more with the maps in 16:9. */
@@ -183,6 +202,7 @@ class GamePicture(
         addView(back)
         extraButtons.values.forEach(::addView)
         addView(disk)
+        addView(mode)
         addView(pause)
     }
 
@@ -205,6 +225,7 @@ class GamePicture(
         val side = MeasureSpec.makeMeasureSpec(dp(BUTTON), MeasureSpec.EXACTLY)
         button.measure(side, side)
         disk.measure(side, side)
+        mode.measure(side, side)
         pause.measure(side, side)
         pad.measure(MeasureSpec.makeMeasureSpec(measuredWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(measuredHeight, MeasureSpec.EXACTLY))
         back.measure(MeasureSpec.makeMeasureSpec(dp(BackBox.WIDTH), MeasureSpec.EXACTLY), side)
@@ -239,6 +260,12 @@ class GamePicture(
         val left = if (x >= side + 2 * margin) (x - side) / 2 else margin
         button.layout(left, h - margin - side, left + side, h - margin)
         disk.layout(left, margin, left + side, margin + side)
+        // Under the disk, or beside it where the L button would be; in its place if there is none.
+        val under = margin + side + dp(8f)
+        val beside = diskOpacity > 0 && !PadLayout(w.toFloat(), h.toFloat(), pad.size.times).roomOverL((under + side).toFloat())
+        val modeX = if (beside) left + side + dp(8f) else left
+        val modeY = if (beside || diskOpacity == 0) margin else under
+        mode.layout(modeX, modeY, modeX + side, modeY + side)
         pause.layout(w - left - side, margin, w - left, margin + side)
         val wide = back.measuredWidth
         val right = if (x >= wide + 2 * margin) w - (x - wide) / 2 else w - margin
@@ -359,7 +386,36 @@ class GamePicture(
         }
     }
 
+    /** A gamepad, in gold while there is one on the screen. */
+    private class ModeButton(context: Context) : PixelButton(context) {
+        var on = false
+            set(value) {
+                field = value
+                paint.color = if (value) GameStyle.GOLD else GameStyle.TEXT
+                invalidate()
+            }
+
+        init {
+            contentDescription = "🎮"
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            drawGamepad(canvas, width.toFloat(), paint)
+        }
+    }
+
     companion object {
+        private val GAMEPAD = listOf(
+            "..#####......#####..",
+            ".#.....######.....#.",
+            "#..................#",
+            "#...#..........#...#",
+            "#..###........#.#..#",
+            "#...#..##..##..#...#",
+            "#..................#",
+            ".#.....######.....#.",
+            "..#####......#####..",
+        )
         private val DISK = listOf(
             "###########.",
             "#.#....#..##",
@@ -381,11 +437,18 @@ class GamePicture(
             for (i in 0 until 3) canvas.drawRect(3 * u, (3 + 2 * i) * u, 8 * u, (4 + 2 * i) * u, paint)
         }
 
-        fun drawDisk(canvas: Canvas, width: Float, paint: Paint) {
-            val u = width / (DISK.size + 8f)
-            DISK.forEachIndexed { y, line ->
+        fun drawDisk(canvas: Canvas, width: Float, paint: Paint) = drawSquares(DISK, 20, canvas, width, paint)
+
+        fun drawGamepad(canvas: Canvas, width: Float, paint: Paint) = drawSquares(GAMEPAD, 26, canvas, width, paint)
+
+        /** In the middle of a button [across] squares wide. */
+        private fun drawSquares(what: List<String>, across: Int, canvas: Canvas, width: Float, paint: Paint) {
+            val u = width / across
+            val left = (across - what[0].length) / 2f
+            val top = (across - what.size) / 2f
+            what.forEachIndexed { y, line ->
                 line.forEachIndexed { x, c ->
-                    if (c == '#') canvas.drawRect((x + 4) * u, (y + 4) * u, (x + 5) * u, (y + 5) * u, paint)
+                    if (c == '#') canvas.drawRect((x + left) * u, (y + top) * u, (x + left + 1) * u, (y + top + 1) * u, paint)
                 }
             }
         }

@@ -32,6 +32,12 @@ class PadLayoutTest {
     }
 
     @Test
+    fun theShortcutGoesUnderTheDiskOnlyWithRoomOverL() {
+        assertTrue(PadLayout(960f, 411f, 1f).roomOverL(98f))
+        assertTrue(!PadLayout(800f, 320f, 1.2f).roomOverL(98f))
+    }
+
+    @Test
     fun directions() {
         val u = 1 shl PadLayout.UP
         val d = 1 shl PadLayout.DOWN

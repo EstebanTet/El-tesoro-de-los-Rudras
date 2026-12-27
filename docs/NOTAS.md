@@ -457,7 +457,10 @@ Se envía al salir y al apagar la pantalla o cambiar de aplicación, y además c
 Ataque, defensa y los atributos con equipo valen 0 hasta que el juego los calcula, al abrir su menú o en el primer combate. El panel los oculta mientras tanto.
 
 ### Tutorial
-`Tutorial.kt`: el juego espera mientras está abierto. Las páginas dependen del dispositivo (una o dos pantallas, con o sin mando, disquete visible).
+`Tutorial.kt`: el juego espera mientras está abierto. Las páginas dependen del dispositivo (una o dos pantallas, con o sin mando, disquete visible, acceso directo o no).
+
+### Acceso directo en pantalla
+Botón de `GamePicture` que cambia `DeviceOptions.screenPad`. Es del dispositivo, no va en las copias. Va bajo el disquete, o a su lado si tapara la L (`PadLayout.roomOverL`). Como ≡, se esconde al usar un mando físico.
 
 ### Líneas negras de los cuadros de texto
 El juego oscurece una línea entera donde empieza y acaba cada cuadro (8 y 65 arriba, 159 y 216 abajo, 191 en los combates)

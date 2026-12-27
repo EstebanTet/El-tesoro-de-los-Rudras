@@ -40,7 +40,18 @@ class DeviceOptions(context: Context) {
         get() = prefs.getInt(PAD_OPACITY, 75)
         set(percent) = prefs.edit().putInt(PAD_OPACITY, percent).apply()
 
+    /** A button on the picture that changes between touching it and the pad. */
+    var padShortcut: Boolean
+        get() = prefs.getBoolean(PAD_SHORTCUT, true)
+        set(on) = prefs.edit().putBoolean(PAD_SHORTCUT, on).apply()
+
+    var shortcutOpacity: Int
+        get() = prefs.getInt(SHORTCUT_OPACITY, 35)
+        set(percent) = prefs.edit().putInt(SHORTCUT_OPACITY, percent).apply()
+
     private companion object {
+        const val PAD_SHORTCUT = "padShortcut"
+        const val SHORTCUT_OPACITY = "shortcutOpacity"
         const val SCREEN_PAD = "screenPad"
         const val PAD_SIZE = "padSize"
         const val PAD_OPACITY = "padOpacity"

@@ -47,6 +47,9 @@ class PadLayout(w: Float, h: Float, size: Float) {
         add(Key(START, "Start", 3.05f * u, low, .85f * u, .32f * u))
     }
 
+    /** Whether what ends at [bottom], under the disk, leaves the L button alone. */
+    fun roomOverL(bottom: Float) = keys.first { it.bit == L }.let { bottom <= it.y - it.halfH }
+
     fun onCross(x: Float, y: Float) = maxOf(abs(x - crossX), abs(y - crossY)) <= reach * 1.1f
 
     /** The bits under a finger; 0 where there is no button. One that began [onCross] steers it further out too. */

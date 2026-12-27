@@ -212,7 +212,7 @@ class EmulatorActivity : Activity() {
     /** Upright layout of a [w] x [h] window: see [PortraitLayout]. */
     private fun portraitLayout(w: Int, h: Int, v: View) = PortraitLayout.of(w, h, cutoutTop(v), panel = inlinePanel)
 
-    private fun newPicture(context: Context) = GamePicture(context, ::nativeTouch, ::openSaves, { openMenu() }, ::extraLabel, ::onExtra, ::padHeld).also { p ->
+    private fun newPicture(context: Context) = GamePicture(context, ::nativeTouch, ::openSaves, { openMenu() }, ::changeMode, ::extraLabel, ::onExtra, ::padHeld).also { p ->
         dressPad(p)
         p.baseWidth = frameBaseW
         p.buttonOpacity = PictureMode(this).buttonOpacity
@@ -233,6 +233,15 @@ class EmulatorActivity : Activity() {
         val device = DeviceOptions(this)
         p.padShown = device.screenPad
         p.shapePad(device.padSize, device.padOpacity)
+        p.shortcutOpacity = if (device.padShortcut) device.shortcutOpacity else 0
+    }
+
+    /** The shortcut on the picture. */
+    private fun changeMode() {
+        if (start != null || stopped || dealing) return
+        nativeTouch(GamePicture.FORGET, 0f, 0f)
+        changePad { screenPad = !screenPad }
+        tell(if (DeviceOptions(this).screenPad) text("emu_pad_on", "On-screen pad") else text("emu_pad_off", "Touch screen"))
     }
 
     private fun changePad(change: DeviceOptions.() -> Unit) {
@@ -461,7 +470,9 @@ class EmulatorActivity : Activity() {
             }
             if (!pad) add(Tutorial.Page(text("emu_tutorial_menu", "Press the {icon} button to open the game's menu, or hold it for the pause menu."), Tutorial.Icon.MENU, Gravity.BOTTOM or Gravity.START, "menu"))
             if (!pad) add(Tutorial.Page(text("emu_tutorial_touch", "Tap the place on the screen where you want your character to go, or choose what you want them to do. You can also use a gamepad."), name = "touch"))
-            add(Tutorial.Page(text("emu_tutorial_mode", "You can play by touching the screen or with a pad drawn on it. Switch whenever you like in Options → Controls, both in the game's menu and in the pause menu."), name = "controls"))
+            if (DeviceOptions(this@EmulatorActivity).padShortcut) {
+                add(Tutorial.Page(text("emu_tutorial_shortcut", "The {icon} button changes between playing by touching the screen and with a pad drawn on it. You can take it away in Options → Controls."), Tutorial.Icon.GAMEPAD, Gravity.TOP or Gravity.START, "shortcut"))
+            } else add(Tutorial.Page(text("emu_tutorial_mode", "You can play by touching the screen or with a pad drawn on it. Switch whenever you like in Options → Controls, both in the game's menu and in the pause menu."), name = "controls"))
             add(Tutorial.Page(text("emu_tutorial_cloud", "You can save your game in a cloud, such as Google Drive or OneDrive, and go on with it on another device: pause menu → Options → Saved games → Game in the cloud."), name = "cloud"))
             if (GamePicture.gamepadConnected()) {
                 add(Tutorial.Page(text("emu_tutorial_pad", "With a gamepad: L2 opens the pause menu, holding R2 speeds the game up and holding L3 (the left stick) rewinds it."), name = "pad"))
@@ -1847,6 +1858,12 @@ class EmulatorActivity : Activity() {
                 })
                 add(MenuListPage.Item(text("emu_pad_opacity", "Opacity of the on-screen pad") + ": ${device.padOpacity} %") to {
                     changePad { padOpacity = PictureMode.OPACITIES.let { it[(it.indexOf(padOpacity) + 1) % it.size] } }
+                })
+            }
+            add(MenuListPage.Item(text("emu_shortcut", "Shortcut on the screen"), device.padShortcut) to { changePad { padShortcut = !padShortcut } })
+            if (device.padShortcut) {
+                add(MenuListPage.Item(text("emu_shortcut_opacity", "Opacity of the shortcut") + ": ${device.shortcutOpacity} %") to {
+                    changePad { shortcutOpacity = PictureMode.OPACITIES.let { it[(it.indexOf(shortcutOpacity) + 1) % it.size] } }
                 })
             }
             add(MenuListPage.Item(text("emu_controls_title", "Set up the buttons of a gamepad")) to ::askToSetControls)
