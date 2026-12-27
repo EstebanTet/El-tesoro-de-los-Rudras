@@ -2,6 +2,7 @@
 // the mantras put aside. Each saved game has its own, in a file that also tells the save it belongs to, so none sees those of another.
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <string>
@@ -21,6 +22,16 @@ inline uint64_t markOf(const uint8_t* data, size_t size) {
   for (size_t i = 0; i < size; ++i) h = (h ^ data[i]) * 0x100000001b3;
   return h;
 }
+
+// The game keeps at $7E:9001 the save it goes on from. In a game that has never been saved in its own menu it is
+// all $FF, or all zeros if it was begun with "new game".
+constexpr int kOwnSave = 0xfff, kPlayed = 0x9001;
+inline bool allOf(const uint8_t* at, int size, uint8_t value) {
+  return std::all_of(at, at + size, [value](uint8_t b) { return b == value; });
+}
+inline bool neverSaved(const uint8_t* wram) { return allOf(wram + kPlayed, kOwnSave, 0xff) || allOf(wram + kPlayed, kOwnSave, 0); }
+// The console has just started: there are no characters either.
+inline bool justStarted(const uint8_t* wram) { return allOf(wram + kPlayed, kOwnSave, 0) && allOf(wram + 0xc00, 0x200, 0); }
 
 struct Notes {
   MapStore maps;

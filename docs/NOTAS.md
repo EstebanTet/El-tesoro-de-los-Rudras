@@ -268,8 +268,11 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 Mapas, zonas, cuaderno y bestiario van juntos en un archivo por partida guardada, con una marca (FNV-1a) del guardado al que pertenecen:
 si no coincide, es como si no hubiera. Junto a cada estado, `<estado>.notes`; los de los dos huecos del cartucho, `maps/<juego>.map.notes-<marca>`
 (quedan los 24 últimos).
-- Cartucho: byte 0 y dos huecos de 4095 bytes en `$0001` y `$1001`. El que se juega está en `$7E:9001`: todo `$FF` si nunca se ha guardado y
-  ceros al arrancar la consola. Al cargar está ahí antes que el grupo, y así se sabe cuál es.
+- Cartucho: byte 0 y dos huecos de 4095 bytes en `$0001` y `$1001`. El que se juega está en `$7E:9001`: todo `$FF` si nunca se ha guardado,
+  o todo ceros si se empezó con «Nueva partida». Al arrancar la consola también son ceros, pero entonces no hay fichas en `$7E:0C00`.
+  Hasta la 1.8.8 no se miraban las fichas, y en una partida nueva los apuntes se vaciaban sin parar hasta guardar en el menú del juego.
+  Al cargar está ahí antes que el grupo, y así se sabe cuál es.
+- Los de un estado se escriben antes que él, en `<estado>.notes-next`: si la aplicación se cierra a medias, cada estado sigue con los suyos.
 - Hasta la 1.8.0 eran comunes (`.map`, `.diary`, `.rooms`). `shareOldNotes` da una copia a cada guardado que haya y los borra. Pasa otra vez al
   restaurar una copia antigua, que los trae.
 - La reserva de objetos (`reserve.h`) ya iba por partida: su número viaja dentro del guardado.

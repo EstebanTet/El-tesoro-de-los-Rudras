@@ -389,10 +389,9 @@ bool latinLetters() { return dsnes_rom_size() > 0x3400e && dsnes_rom_mut()[0x340
 //
 // They go with each saved game: beside a state, in "<state>.notes"; those of the game's own saves, in
 // "<map>.notes-<mark>", by what the save holds. The cartridge has room for two, of 4095 bytes each. The game
-// keeps the one it is playing at $7E:9001: all $FF while it has never been saved, and zeros on starting the
-// console. On going on from one it is there before the party is.
+// keeps the one it is playing at $7E:9001 (see notes.h). On going on from one it is there before the party is.
 
-constexpr int kOwnSave = 0xfff, kPlayed = 0x9001;
+using rudra::kOwnSave, rudra::kPlayed;
 bool g_notesOpen = false;            // emulation thread, like the next ones
 int g_notesTurn = 0;                 // goes up when they are of another game
 std::vector<uint8_t> g_ownSaves;     // of the cartridge, whose notes are already kept
@@ -403,7 +402,6 @@ std::vector<uint8_t> ownSaves() {
   return data && size >= 0x2000 ? std::vector<uint8_t>(data, data + 0x2000) : std::vector<uint8_t>(0x2000, 0xff);
 }
 const uint8_t* ownSave(const std::vector<uint8_t>& all, int n) { return all.data() + 1 + n * 0x1000; }
-bool allOf(const uint8_t* at, uint8_t value) { return std::all_of(at, at + kOwnSave, [value](uint8_t b) { return b == value; }); }
 
 std::string ownNotes(uint64_t mark) {
   char end[32];
@@ -461,14 +459,14 @@ void dropOldNotes() {
 // After each look at the game: whether it is another one now, or has been saved in its own menu.
 void followSaves() {
   const uint8_t* played = dsnes_wram_mut() + kPlayed;
-  if (g_notesOpen && allOf(played, 0)) {  // the console has started again
-    openNotes("", 0);
+  if (rudra::justStarted(dsnes_wram_mut())) {
+    if (g_notesOpen) openNotes("", 0);
     return;
   }
   if (!dsnes_rudra_party()) return;
   const uint64_t mark = rudra::markOf(played, kOwnSave);
   if (!g_notesOpen) {
-    if (allOf(played, 0xff)) openNotes("", 0);
+    if (rudra::neverSaved(dsnes_wram_mut())) openNotes("", 0);
     else openNotes(ownNotes(mark), mark);
     g_notesOpen = true;
   }
@@ -500,7 +498,7 @@ void shareOldNotes() {
   for (int n = 0; n < 2; ++n) {
     const uint8_t* save = ownSave(saves, n);
     const uint64_t mark = rudra::markOf(save, kOwnSave);
-    if (!allOf(save, 0xff)) give(ownNotes(mark), mark);
+    if (!rudra::allOf(save, kOwnSave, 0xff)) give(ownNotes(mark), mark);
   }
   const std::string game = g_autosavePrefix.substr(0, g_autosavePrefix.size() - std::min<size_t>(g_autosavePrefix.size(), 4));  // "<game>.auto"
   for (const auto& path : filesLike(game)) {
@@ -1208,6 +1206,9 @@ bool saveState(const std::string& path) {
   std::vector<uint8_t> buf(size);
   if (!retro_serialize(buf.data(), size)) return false;
   std::string tmp = path + ".tmp";
+  // The notes go first, aside: if the app is closed halfway, each state still has its own.
+  const std::string notes = path + ".notes", next = path + ".notes-next";
+  const bool noted = g_notesOpen && g_notes.save(next, rudra::markOf(buf.data(), size));
   FILE* f = std::fopen(tmp.c_str(), "wb");
   if (!f) return false;
   bool ok = std::fwrite(buf.data(), 1, size, f) == size;
@@ -1216,11 +1217,10 @@ bool saveState(const std::string& path) {
     std::remove(tmp.c_str());
     return false;
   }
+  if (!noted || std::rename(next.c_str(), notes.c_str())) std::remove(notes.c_str());
   saveAchievementProgress(path);
   savePicture(path);
   saveSram(path);
-  if (g_notesOpen) g_notes.save(path + ".notes", rudra::markOf(buf.data(), size));
-  else std::remove((path + ".notes").c_str());
   return true;
 }
 
@@ -1236,7 +1236,9 @@ bool loadState(const std::string& path) {
   g_worldLost = true;
   g_touch.drop();
   if (!g_mapPath.empty()) {
-    openNotes(path + ".notes", rudra::markOf(buf.data(), buf.size()));
+    const uint64_t mark = rudra::markOf(buf.data(), buf.size());
+    const std::string next = path + ".notes-next";  // see saveState
+    openNotes(rudra::Notes::of(next, mark) ? next : path + ".notes", mark);
     g_notesOpen = g_notesOpen || dsnes_rudra_party();
     g_ownSaves = ownSaves();
   }

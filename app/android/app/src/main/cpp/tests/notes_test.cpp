@@ -54,5 +54,15 @@ int main() {
   assert(!b.open(path, mine));
   std::remove(path.c_str());
   std::remove(drawings.c_str());
+
+  // A game begun with "new game" has zeros there until it is saved in its own menu: the console has not started again.
+  std::vector<uint8_t> wram(0x20000, 0);
+  assert(justStarted(wram.data()));
+  wram[0xc00] = 0x80;
+  assert(!justStarted(wram.data()) && neverSaved(wram.data()));
+  std::fill_n(wram.begin() + kPlayed, kOwnSave, 0xff);
+  assert(!justStarted(wram.data()) && neverSaved(wram.data()));
+  wram[kPlayed + 9] = 3;
+  assert(!justStarted(wram.data()) && !neverSaved(wram.data()));
   std::puts("ok");
 }
