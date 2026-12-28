@@ -758,6 +758,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(gone, ['IG']);
 
+    // LUS after LEF, that the game made of fire: it says so, and only those of fire are there to compare.
+    await show('m\t1\tLEF\t0\t20\t2\t0\tRecupera PV.\t64\t1\t2\t3\nm\t2\tIG\t1\t10\t1\t0\tDaño.\t1\t0\t1\t1\nm\t3\tLEFLUS\t1\t20\t2\t0\tDaño.\t1\t0\t1\t2\n');
+    await choose(1, 'LEF (cura)');
+    await write();
+    expect(find.textContaining('LEF es de cura, pero LEFLUS es de fuego'), findsOneWidget);
+    expect(tester.widget<RudraVersus>(find.byType(RudraVersus)).b.name, 'IG');
+    // Another that heals is not compared with one that brings back to life.
+    await show('m\t1\tANIMUS\t0\t40\t8\t0\tResurrección.\t64\t1\t2\t7\nm\t3\tLEFLUS\t0\t40\t4\t0\tRecupera PV.\t64\t1\t2\t7\n');
+    expect(find.byType(RudraVersus), findsNothing);
+    await show(old);
+    await choose(1, 'IG (fuego)');
+
     // What is not in the list, written by the player.
     await choose(0, 'Escribe el tuyo…');
     await tester.enterText(find.byType(TextField), 'wa r2');

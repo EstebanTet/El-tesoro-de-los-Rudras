@@ -498,6 +498,8 @@ la primera pantalla sale de ahí, aunque la respuesta de GitHub llegara cuando y
   Con `?` cuenta lo que hay a cada lado. Un mantra propio sin lexema conocido sale entero como lexema. Con kanas se escribe la palabra entera.
 - Lo que hace cada parte (`rudraPrefixes`, `rudraSuffixes`): medido escribiendo cada una con IG, AQU, SERE y LEF. Suman una fuerza fija al lexema,
   otra con LEF. Las que no se comportan igual con todos están en `rudraFickle`. Las que inventa el jugador se sacan de sus mantras.
+- Solo se comparan los que hacen lo mismo (`sameAs`: tono, efecto y descripción). El juego puede cambiar el tipo al añadir algo
+  (ANIMUS cura, ANIMUSIS es daño de fuego): entonces se avisa.
 - Lista llena, cuál sobra (`RudraMantra.beats`): mismo tono, efecto y objetivo, con al menos la misma fuerza y sin gastar más. En lo que no es daño ni cura, además
   la misma descripción.
 

@@ -450,7 +450,7 @@ const Map<String, String> jaJP = {
   'rudra_maker_note': "ゲーム内で名前が出たものと、持っている言霊の部分が並びます。足りないときは「自分で書く…」を選んでください。強さは、語根に加わる分です。",
   'rudra_maker_against': "比べる相手：",
   'rudra_maker_cost': "消費",
-  'rudra_maker_does': "効果",
+  'rudra_maker_turned': "注意：@rは「@a」ですが、@nは「@b」になります。文字の組み合わせで変わります。",
   'rudra_piece_force': "強さ@n",
   'rudra_piece_fickle': "語根による",
   'rudra_piece_all': "全体",

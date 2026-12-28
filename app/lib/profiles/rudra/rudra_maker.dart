@@ -198,13 +198,24 @@ class _RudraMakerState extends State<RudraMaker> {
     if (answer != RudraWritten.done && answer != RudraWritten.already) return const [];
     final made = all.where((m) => m.name == word).firstOrNull;
     if (made == null) return const [];  // the list is about to come, or it has been deleted
-    // Those of its kind, the most alike first.
+    // With what is added, the game may make something else of the root.
+    final root = _pieces[1].letters;
+    final was = rudraTone(rudraRoots[root] ?? all.where((m) => m.name == root).firstOrNull?.tone ?? 0), now = rudraTone(made.tone);
+    final turned = was == null || now == null || was == now
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text('rudra_maker_turned'.trParams({'n': word, 'r': root, 'a': was.$1.tr.toLowerCase(), 'b': now.$1.tr.toLowerCase()}),
+                style: Theme.of(context).textTheme.bodyLarge),
+          );
+    // Those that do the same, the most alike first.
     int far(RudraMantra m) => (made.like(m) ? 0 : 1000) + (made.power - m.power).abs();
-    final others = [for (final m in all) if (m.number != made.number && m.tone == made.tone && m.effect == made.effect) m]
+    final others = [for (final m in all) if (m.number != made.number && made.sameAs(m)) m]
       ..sort((a, b) => far(a) - far(b));
-    if (others.isEmpty) return [RudraMantraLine(made, named: true, onErase: widget.onErase)];
+    if (others.isEmpty) return [?turned, const SizedBox(height: 6), RudraMantraLine(made, named: true, onErase: widget.onErase)];
     final other = others.where((m) => m.name == _against).firstOrNull ?? others.first;
     return [
+      ?turned,
       const SizedBox(height: 6),
       if (others.length > 1)
         Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -286,6 +297,15 @@ class RudraVersus extends StatelessWidget {
                     child: Text(m.label, style: t.titleMedium?.copyWith(color: Snes.yellow))),
               ),
           ]),
+          if (rudraTone(a.tone) case (final name, final color)?)
+            line(
+              'rudra_mantra_kind'.tr,
+              (_, _) => Row(children: [
+                Icon(Icons.circle, size: 12, color: Color(color)),
+                const SizedBox(width: 6),
+                Flexible(child: words(name.tr, false)),
+              ]),
+            ),
           if (a.halves > 0 || b.halves > 0)
             line(
               'rudra_effect_${a.effect}'.tr,
@@ -297,7 +317,6 @@ class RudraVersus extends StatelessWidget {
             ),
           line('rudra_maker_cost'.tr, (m, best) => words('${m.cost} ${'rudra_mp'.tr}', best), (m) => -m.cost),
           line('rudra_mantra_whom'.tr, (m, best) => words(m.target, best), (m) => m.all ? 1 : 0),
-          if (a.about != b.about) line('rudra_maker_does'.tr, (m, _) => words(m.about, false)),
           if (a.castable != b.castable)
             line('rudra_mantra_when'.tr, (m, best) => words((m.castable ? 'rudra_mantra_always' : 'rudra_spells_fight').tr, best),
                 (m) => m.castable ? 1 : 0),

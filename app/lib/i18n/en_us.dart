@@ -475,7 +475,7 @@ const Map<String, String> enUS = {
   'rudra_maker_note': "Here are the parts already named in the game and those in your mantras. If one is missing, choose “Write your own…”. Strength is what each part adds to the root.",
   'rudra_maker_against': "Compare with:",
   'rudra_maker_cost': "Cost",
-  'rudra_maker_does': "What it does",
+  'rudra_maker_turned': "Note: @r is @a, but @n is @b. The game changes it when those letters are put together.",
   'rudra_piece_force': "strength @n",
   'rudra_piece_fickle': "depends on the root",
   'rudra_piece_all': "to all",

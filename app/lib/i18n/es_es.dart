@@ -476,7 +476,7 @@ const Map<String, String> esES = {
   'rudra_maker_note': "Aquí salen las partes que ya se han nombrado en el juego y las de tus mantras. Si falta alguna, elige «Escribe el tuyo…». La fuerza es la que cada parte suma al lexema.",
   'rudra_maker_against': "Comparar con:",
   'rudra_maker_cost': "Gasto",
-  'rudra_maker_does': "Qué hace",
+  'rudra_maker_turned': "Ojo: @r es de @a, pero @n es de @b. El juego lo cambia al juntar esas letras.",
   'rudra_piece_force': "fuerza @n",
   'rudra_piece_fickle': "cambia según el lexema",
   'rudra_piece_all': "a todos",

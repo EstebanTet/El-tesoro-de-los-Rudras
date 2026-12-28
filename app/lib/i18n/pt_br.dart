@@ -476,7 +476,7 @@ const Map<String, String> ptBR = {
   'rudra_maker_note': "Aqui estão as partes já citadas no jogo e as dos seus mantras. Se faltar alguma, escolha “Escreva o seu…”. A força é o que cada parte soma à raiz.",
   'rudra_maker_against': "Comparar com:",
   'rudra_maker_cost': "Gasto",
-  'rudra_maker_does': "O que faz",
+  'rudra_maker_turned': "Atenção: @r é de @a, mas @n é de @b. O jogo muda isso ao juntar essas letras.",
   'rudra_piece_force': "força @n",
   'rudra_piece_fickle': "depende da raiz",
   'rudra_piece_all': "em todos",

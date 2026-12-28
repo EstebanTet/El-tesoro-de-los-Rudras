@@ -476,7 +476,7 @@ const Map<String, String> frFR = {
   'rudra_maker_note': "Voici les parties déjà citées dans le jeu et celles de vos mantras. S’il en manque une, choisissez « Écrivez le vôtre… ». La force est ce que chaque partie ajoute à la racine.",
   'rudra_maker_against': "Comparer avec :",
   'rudra_maker_cost': "Coût",
-  'rudra_maker_does': "Effet",
+  'rudra_maker_turned': "Attention : @r est de type @a, mais @n est de type @b. Le jeu le change en réunissant ces lettres.",
   'rudra_piece_force': "force @n",
   'rudra_piece_fickle': "dépend de la racine",
   'rudra_piece_all': "à tous",

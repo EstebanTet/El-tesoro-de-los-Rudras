@@ -51,9 +51,11 @@ class RudraMantra {
 
   String get label => name.isEmpty ? 'rudra_mantra_n'.trParams({'n': '$number'}) : name;
 
-  /// For the same thing, to compare them. How strong only means something at harming and curing.
-  bool like(RudraMantra o) =>
-      tone == o.tone && effect == o.effect && all == o.all && (effect == 1 || effect == 2 || about == o.about);
+  /// They do the same thing, more or less strong: a mantra that brings back to life is not compared with one that heals.
+  bool sameAs(RudraMantra o) => tone == o.tone && effect == o.effect && about == o.about;
+
+  /// And to as many.
+  bool like(RudraMantra o) => sameAs(o) && all == o.all;
 
   /// Does as much for less, or more for the same.
   bool beats(RudraMantra o) => like(o) && power >= o.power && cost <= o.cost && (power > o.power || cost < o.cost);
