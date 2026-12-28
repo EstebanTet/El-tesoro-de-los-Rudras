@@ -115,10 +115,12 @@ class _RudraMakerState extends State<RudraMaker> {
         return cures ? 'rudra_piece_with'.trParams({'s': end}) : '${'rudra_piece_with'.trParams({'s': end})}: ${_adds(power, true)}';
       }
     }
+    if (at == 2 && s == 'REX' && kind == 4) return _adds(28, false);  // the only one out of line
     if ((at == 0 ? rudraPrefixes : rudraSuffixes)[s] case (final harm, final all, final cure, final allCure)?) {
+      if (harm == -10) return 'rudra_piece_none'.tr;  // all that the root has
       return _adds(cures ? cure : harm, cures ? allCure : all);
     }
-    if ((at == 0 ? rudraFickle.$1 : rudraFickle.$2).contains(s)) return 'rudra_piece_fickle'.tr;
+    if ((at == 0 ? {...rudraUneven.$1, ...rudraFickle.$1} : {...rudraUneven.$2, ...rudraFickle.$2}).contains(s)) return 'rudra_piece_fickle'.tr;
     // One the player made up: from a mantra that has it and nothing else.
     for (final m in widget.mantras) {
       for (final MapEntry(key: root, value: tone) in rudraRoots.entries) {

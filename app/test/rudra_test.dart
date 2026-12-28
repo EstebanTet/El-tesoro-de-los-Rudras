@@ -793,11 +793,21 @@ void main() {
   test('pieces of mantras: only from what has been seen', () {
     expect(RudraParts(const [], const []).roots, isEmpty);
     expect(RudraParts(const ['IGNATES'], const []).suffixes, ['NATES']);
-    final p = RudraParts(const ['IG', 'LUS', 'GON', 'KO?TOW', '?HEMEL', 'YOUTOU', 'CRYSTAL', 'GRANTEONA'],
-        const ['KOIGTOW', 'SEREHEMEL', 'IGNILUSMA', 'LEFLUS', 'ANIMUS', 'ESIRI', 'WORALL', 'AQULUSMEL']);
-    expect(p.prefixes, ['YOU', 'GRAN']);
-    expect(p.roots, ['IG', 'AQU', 'TOU', 'TEO', 'LEF']);
-    expect(p.suffixes, ['LUS', 'NA', 'MEL', 'GON']);
+    // What has been heard in one real game, and the mantras written in it.
+    final p = RudraParts(const [
+      'LUS', 'TOME', 'PHEMEL', 'SERE', 'SOA', 'TRICK', 'CORBO?IS', 'P?TEIE', 'KO?TOW', '?HEMEL', 'LEF', 'TOU', 'IG', 'TEO',
+      'AQU', 'QUAL', 'RAH', 'AQUNA', 'YOUTEONA', 'IGNATES', 'BRA?AM', 'AIRFLOW', 'IGRANDE', 'WORALLEY',
+    ], const ['ESIRI', 'LEFLUSMA', 'LEFLUS', 'ANIMUS', 'KOIGTOW', 'IGNILUS', 'ESIRIM', 'WORALL']);
+    expect(p.roots, ['IG', 'AQU', 'TOU', 'TEO', 'SOA', 'SERE', 'LEF']);  // no whole mantras
+    expect(p.prefixes, ['BRA', 'QUAL', 'RAH', 'YOU', 'KO']);
+    expect(p.suffixes, ['LUS', 'TOME', 'NA', 'RANDE', 'NATES', 'HEMEL', 'MA', 'TOW']);
+    expect(rudraRealPrefixes, containsAll(['ES', 'YOU', 'LUC', 'WAR', 'GRAN', 'LAR']));
+    expect(rudraRealSuffixes, containsAll(rudraAffixes.keys));
+    // With nothing but the mantras written, what they are made of.
+    final own = RudraParts(const [], const ['LEFLUSMA', 'KOIGTOW', 'SERENAMEL', 'GRANTEONA', 'AQUXYZ']);
+    expect(own.prefixes, ['KO', 'GRAN']);
+    expect(own.roots, ['IG', 'AQU', 'TEO', 'SERE', 'LEF']);
+    expect(own.suffixes, ['LUS', 'NA', 'MEL', 'MA', 'TOW']);
   });
 
   testWidgets('with kana a mantra is written whole, and the answer is told', (tester) async {

@@ -66,7 +66,7 @@ const rudraRoots = {
   'IG': 1, 'AQU': 2, 'TOU': 4, 'TEO': 8, 'SOA': 16, 'SERE': 32, 'LEF': 64, 'NIHI': 1024, 'PRA': 128,
 };
 
-/// What the pieces add to a mantra, as measured in the game with IG, AQU, SERE and LEF: strength over the root alone,
+/// What the pieces add to a mantra, as measured in the game with the seven roots of the elements and LEF: strength over the root alone,
 /// and whether it goes to everyone; first with those that harm, then with LEF. Those that do not always do the same
 /// are not here.
 typedef RudraAdds = (int, bool, int, bool);
@@ -76,7 +76,6 @@ const rudraPrefixes = <String, RudraAdds>{
   'BRA': (-10, false, -20, false),
   'CONT': (6, false, 6, false),
   'DEKUU': (18, false, 18, false),
-  'ES': (24, false, 48, false),
   'FULL': (22, false, 22, false),
   'GINA': (25, false, 25, false),
   'GOH': (8, false, 8, false),
@@ -123,7 +122,6 @@ const rudraSuffixes = <String, RudraAdds>{
   'TOMEMA': (18, true, 48, true),
   'TOMENA': (18, true, 48, true),
   'BOLIS': (34, false, 8, false),
-  'ELLA': (1, false, 8, false),
   'GON': (38, true, 8, true),
   'HEMEL': (32, true, 8, true),
   'LUS': (10, false, 20, false),
@@ -138,13 +136,14 @@ const rudraSuffixes = <String, RudraAdds>{
   'RANDE': (25, true, 100, true),
   'REEM': (14, false, 8, false),
   'REX': (45, false, 8, false),
-  'RUS': (108, false, 8, false),
   'TE': (18, false, 8, false),
   'TEUM': (100, false, 100, false),
   'TIO': (70, false, 8, false),
   'TOME': (25, false, 40, false),
-  'TOW': (4, false, 8, false),
 };
+
+/// Those that always make it stronger, but not as much with every root.
+const rudraUneven = ({'ES'}, {'ELLA', 'RUS', 'TOW'});
 
 /// Those that do one thing or another by what they go with.
 const rudraFickle = ({'CORBO', 'ERR', 'EX', 'IN', 'JANI', 'MOEN', 'MOONL', 'PEA', 'PIKUGAZE', 'PULM', 'RAY', 'TERAG', 'TERASORG', 'WE'}, {'AKE', 'AM', 'CATA', 'HT', 'HTO', 'IA', 'IS', 'KER', 'ME', 'NI', 'SONMO', 'TAHNA', 'TEIE', 'UNATES', 'XTO'});
@@ -155,11 +154,11 @@ const rudraTurns = {'KO': 4, 'IRI': 2, 'REEM': 3};
 /// Those the game always uses with the same ending: which, and what both add to the root.
 const rudraPairs = {'GRAN': ('NA', 100), 'LAR': ('MEL', 70)};
 
-/// The prefixes and suffixes there are: those that the game's own mantras (its list at $FF:000C and its dictionary at
-/// $FF:4200) have with several roots, and the two that the characters explain, GON and MIM. What is written in the
-/// chests is not here: "KO?TOW" is one word with a letter worn away.
-const rudraRealPrefixes = ['YOU', 'VU', 'MOR', 'WAR', 'LUC', 'YOULUC', 'LAR', 'GRAN'];
-const rudraRealSuffixes = ['LUS', 'TOME', 'REX', 'TIO', 'TEUM', 'REEM', 'NA', 'MEL', 'RANDE', 'NATES', 'GON', 'MIM'];
+/// The prefixes and suffixes to choose from: those that do the same with every root, or nearly.
+/// Not two in a row, which are chosen as what they are.
+final rudraRealPrefixes = {...rudraPrefixes.keys, ...rudraUneven.$1, 'KO', ...rudraPairs.keys}.difference(const {'KIVU', 'KUUVU', 'WARHET', 'YOULUC'});
+final rudraRealSuffixes = {...rudraAffixes.keys, ...rudraSuffixes.keys, ...rudraUneven.$2, 'IRI'}.where((s) => !_double.hasMatch(s)).toSet();
+final _double = RegExp(r'^(HEMEL|LUS|MA|NA|TOME)(GON|LUS|MA|MEL|NA|TOME)$');
 
 /// The pieces of mantras the player has seen: those named in the dialogues, and those in the mantras written.
 /// Only real ones: what is left of a made-up word is not a piece.
@@ -175,31 +174,37 @@ class RudraParts {
   List<String> get suffixes => [...rudraRealSuffixes.where(_suffixes.contains)];
 
   void _add(String word) {
-    if (rudraRealSuffixes.contains(word)) {
-      _suffixes.add(word);
+    if (rudraRealSuffixes.contains(word)) _suffixes.add(word);
+    if (rudraRealPrefixes.contains(word)) _prefixes.add(word);
+    // Those of the chests, with a letter worn away: "KO?TOW".
+    if (word.split('?') case [final before, final after]) {
+      if (rudraRealPrefixes.contains(before)) _prefixes.add(before);
+      if (rudraRealSuffixes.contains(after)) _suffixes.add(after);
       return;
     }
-    for (final before in ['', ...rudraRealPrefixes]) {
-      if (!word.startsWith(before)) continue;
+    // The root nearest the start with only prefixes before it; what follows, as far as it is known.
+    for (var at = 0; at < word.length; at++) {
+      final before = _split(word.substring(0, at), rudraRealPrefixes);
+      if (before.join().length != at) continue;
       for (final root in rudraRoots.keys) {
-        if (!word.startsWith(root, before.length)) continue;
-        final after = _endings(word.substring(before.length + root.length));
-        if (after == null) continue;
-        if (before.isNotEmpty) _prefixes.add(before);
+        if (!word.startsWith(root, at)) continue;
+        _prefixes.addAll(before);
         _roots.add(root);
-        _suffixes.addAll(after);
+        _suffixes.addAll(_split(word.substring(at + root.length), rudraRealSuffixes));
         return;
       }
     }
   }
 
-  /// The suffixes that make up [rest]; null if it is anything else.
-  static List<String>? _endings(String rest) {
-    if (rest.isEmpty) return const [];
-    for (final s in rudraRealSuffixes) {
-      if (!rest.startsWith(s)) continue;
-      if (_endings(rest.substring(s.length)) case final more?) return [s, ...more];
+  /// The pieces that make up [text] from its start, up to where it is something else; the longest that fit.
+  static List<String> _split(String text, Set<String> pieces) {
+    var best = const <String>[];
+    for (final s in pieces) {
+      if (!text.startsWith(s)) continue;
+      final all = [s, ..._split(text.substring(s.length), pieces)];
+      final more = all.join().length - best.join().length;
+      if (more > 0 || more == 0 && all.length < best.length) best = all;
     }
-    return null;
+    return best;
   }
 }
