@@ -468,7 +468,6 @@ const Map<String, String> ptBR = {
   'rudra_tones': "Outras cores",
   'rudra_dictionary': "Dicionário de mantras",
   'rudra_maker': "Construtor de mantras",
-  'rudra_maker_open': "Escrever um mantra",
   'rudra_prefix': "Prefixo",
   'rudra_root': "Raiz",
   'rudra_suffix': "Sufixo",

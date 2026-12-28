@@ -468,7 +468,6 @@ const Map<String, String> frFR = {
   'rudra_tones': "Autres couleurs",
   'rudra_dictionary': "Dictionnaire de mantras",
   'rudra_maker': "Créateur de mantras",
-  'rudra_maker_open': "Écrire un mantra",
   'rudra_prefix': "Préfixe",
   'rudra_root': "Racine",
   'rudra_suffix': "Suffixe",

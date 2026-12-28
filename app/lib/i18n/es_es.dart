@@ -468,7 +468,6 @@ const Map<String, String> esES = {
   'rudra_tones': "Otros colores",
   'rudra_dictionary': "Diccionario de mantras",
   'rudra_maker': "Constructor de mantras",
-  'rudra_maker_open': "Escribir un mantra",
   'rudra_prefix': "Prefijo",
   'rudra_root': "Lexema",
   'rudra_suffix': "Sufijo",

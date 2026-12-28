@@ -466,6 +466,13 @@ void main() {
     await tap('Borrar');
     await tap('Borrar');
     expect(asked, [{'n': 1, 'how': 1}, {'n': 0, 'how': 2}, {'n': 0, 'how': 3}]);
+    // The maker is inside the page of the mantras.
+    await tester.tap(find.text('Constructor de mantras'));
+    await pass();
+    expect(find.byType(RudraMaker), findsOneWidget);
+    await tester.tap(find.text('Diccionario de mantras'));
+    await pass();
+    expect(find.byType(RudraMaker), findsNothing);
     expect(find.text('Prefijos y sufijos'), findsOneWidget);
     expect(find.text('IG'), findsNWidgets(2));  // written, and in the guide: not among the heard
     await tap('IGNA');

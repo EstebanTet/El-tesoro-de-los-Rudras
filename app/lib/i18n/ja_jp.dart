@@ -442,7 +442,6 @@ const Map<String, String> jaJP = {
   'rudra_tones': "そのほかの色",
   'rudra_dictionary': "言霊辞典",
   'rudra_maker': "言霊メーカー",
-  'rudra_maker_open': "言霊を書く",
   'rudra_prefix': "接頭辞",
   'rudra_root': "語根",
   'rudra_suffix': "接尾辞",

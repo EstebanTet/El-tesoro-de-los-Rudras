@@ -76,6 +76,7 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
 
   /// That of the encyclopedia.
   var _page = _BookPage.mantras;
+  var _mantraPage = _MantraPage.dictionary;
 
   /// Tab to go back to when the battle ends.
   int? _before;
@@ -241,6 +242,8 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
             _Book(
               page: _page,
               onPage: (page) => setState(() => _page = page),
+              mantraPage: _mantraPage,
+              onMantraPage: (page) => setState(() => _mantraPage = page),
               cast: RudraCast(people: _journal.people, channel: widget.channel),
               bestiary: RudraBestiary(beasts: _journal.beasts, channel: widget.channel, weakness: _bag.weakness),
               mantras: _Mantras(
@@ -252,7 +255,6 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
               onKeep: idle && _bag.moreMantras ? _keep : null,
               onBring: idle ? _bring : null,
               onDrop: idle ? _drop : null,
-              onWrite: canWrite ? () => setState(() => _page = _BookPage.maker) : null,
               ),
               maker: !canWrite
                   ? Center(child: Text('rudra_write_not_now'.tr, textAlign: TextAlign.center))
@@ -413,8 +415,7 @@ class _Character extends StatelessWidget {
 }
 
 enum _BookPage {
-  mantras('rudra_dictionary'),
-  maker('rudra_maker'),
+  mantras('rudra_mantras'),
   bestiary('rudra_beasts'),
   cast('rudra_cast');
 
@@ -422,11 +423,22 @@ enum _BookPage {
   final String label;
 }
 
+/// The two of the mantras.
+enum _MantraPage {
+  dictionary('rudra_dictionary'),
+  maker('rudra_maker');
+
+  const _MantraPage(this.label);
+  final String label;
+}
+
 /// The encyclopedia: the mantras and what makes them, the enemies and the people of the story.
 class _Book extends StatelessWidget {
-  const _Book({required this.page, required this.onPage, required this.mantras, required this.maker, required this.bestiary, required this.cast});
+  const _Book({required this.page, required this.onPage, required this.mantraPage, required this.onMantraPage, required this.mantras, required this.maker, required this.bestiary, required this.cast});
   final _BookPage page;
   final ValueChanged<_BookPage> onPage;
+  final _MantraPage mantraPage;
+  final ValueChanged<_MantraPage> onMantraPage;
   final Widget mantras, maker, bestiary, cast;
 
   @override
@@ -441,7 +453,7 @@ class _Book extends StatelessWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Snes.radius)),
           ),
           segments: [
-            for (final p in _BookPage.values) ButtonSegment(value: p, label: Text(p.label.tr, textAlign: TextAlign.center)),
+            for (final p in _BookPage.values) ButtonSegment(value: p, label: Text(p.label.tr)),
           ],
           selected: {page},
           onSelectionChanged: (s) => onPage(s.first),
@@ -449,8 +461,28 @@ class _Book extends StatelessWidget {
         const SizedBox(height: 8),
         Expanded(
           child: switch (page) {
-            _BookPage.mantras => mantras,
-            _BookPage.maker => maker,
+            _BookPage.mantras => Column(children: [
+                Row(children: [
+                  for (final p in _MantraPage.values)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: TextButton(
+                          onPressed: () => onMantraPage(p),
+                          style: TextButton.styleFrom(foregroundColor: p == mantraPage ? Snes.yellow : Snes.muted),
+                          child: Container(
+                            padding: const EdgeInsets.only(bottom: 3),
+                            decoration: BoxDecoration(
+                                border: Border(bottom: BorderSide(width: 2, color: p == mantraPage ? Snes.yellow : Colors.transparent))),
+                            child: Text(p.label.tr, textAlign: TextAlign.center),
+                          ),
+                        ),
+                      ),
+                    ),
+                ]),
+                const SizedBox(height: 4),
+                Expanded(child: mantraPage == _MantraPage.maker ? maker : mantras),
+              ]),
             _BookPage.bestiary => bestiary,
             _BookPage.cast => cast,
           },
@@ -459,7 +491,7 @@ class _Book extends StatelessWidget {
 }
 
 class _Mantras extends StatelessWidget {
-  const _Mantras({required this.mantras, required this.journal, required this.parts, this.onWrite, this.onErase, this.reserve = const [],
+  const _Mantras({required this.mantras, required this.journal, required this.parts, this.onErase, this.reserve = const [],
       this.onKeep, this.onBring, this.onDrop});
 
   /// Null while they cannot be done.
@@ -468,8 +500,6 @@ class _Mantras extends StatelessWidget {
   /// Those that do not fit in the list.
   final List<RudraMantra> reserve;
 
-  /// To write another; null in a battle.
-  final VoidCallback? onWrite;
   final RudraParts parts;
   final RudraJournal journal;
   final List<RudraMantra> mantras;
@@ -494,11 +524,6 @@ class _Mantras extends StatelessWidget {
           child: Text(key.tr, style: t.titleMedium?.copyWith(color: Snes.lavender)),
         );
     return ListView(children: [
-      if (onWrite != null)
-        Center(
-          child: FilledButton.icon(
-              onPressed: onWrite, icon: const Icon(Icons.edit_rounded), label: Text('rudra_maker_open'.tr)),
-        ),
       if (mantras.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 8),
