@@ -716,7 +716,7 @@ void main() {
     Future<void> choose(int which, String what) async {
       await tester.tap(find.byType(DropdownButton<String>).at(which));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(what).last);
+      await tester.tap(find.text(what, findRichText: true).last);
       await tester.pumpAndSettle();
     }
 
@@ -729,17 +729,23 @@ void main() {
     // Number, name, element, power, cost, on everyone, what, tone, castable, at what, how strong.
     const old = 'm\t1\tIG\t1\t10\t2\t0\tDaño.\t1\t0\t1\t1\nm\t2\tIGREX\t1\t55\t5\t0\tDaño.\t1\t0\t1\t7\nm\t3\tIGNA\t1\t10\t2\t1\tDaño.\t1\t0\t1\t1\n';
     await show(old);
-    await choose(1, 'IG');
-    await choose(2, 'LUS');
+    await choose(1, 'IG (fuego)');
+    await choose(2, 'LUS (fuerza +10)');
     expect(find.text('IGLUS'), findsOneWidget);
     await write();
     expect(asked, [{'word': 'IGLUS'}]);
     await show('${old}m\t4\tIGLUS\t1\t20\t2\t0\tDaño.\t1\t0\t1\t3\n');
     expect(find.text('IGLUS escrito.'), findsOneWidget);
-    // Only the one that does the same with less.
-    expect(find.textContaining('IGLUS es mejor que estos'), findsOneWidget);
-    expect(find.widgetWithText(OutlinedButton, 'Borrar'), findsOneWidget);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Borrar'));
+    // Side by side with the most alike; the others can be chosen.
+    expect(find.byType(RudraVersus), findsOneWidget);
+    expect(tester.widget<RudraVersus>(find.byType(RudraVersus)).b.name, 'IG');
+    await tester.tap(find.widgetWithText(ChoiceChip, 'IGREX'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<RudraVersus>(find.byType(RudraVersus)).b.name, 'IGREX');
+    expect(find.text('55'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'IG'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Borrar').last);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Borrar'));
     await tester.pumpAndSettle();

@@ -8,7 +8,7 @@ import 'rudra_mantra_card.dart';
 import 'rudra_mantras.dart';
 import 'rudra_writer.dart';
 
-/// Makes a mantra out of three pieces, and tells which of the list are not worth keeping after it.
+/// Makes a mantra out of three pieces, and puts it side by side with those of its kind.
 class RudraMaker extends StatefulWidget {
   const RudraMaker({super.key, required this.channel, required this.mantras, required this.parts, this.onErase, this.onKeep});
 
@@ -31,6 +31,9 @@ class _RudraMakerState extends State<RudraMaker> {
   final _pieces = [_Piece('rudra_prefix'), _Piece('rudra_root'), _Piece('rudra_suffix')];
   bool _busy = false;
   (RudraWritten, String)? _answer;
+
+  /// Name of the one it is compared with, when the player chooses it.
+  String? _against;
 
   String get _word => _pieces.map((p) => p.letters).join();
 
@@ -59,7 +62,7 @@ class _RudraMakerState extends State<RudraMaker> {
 
   void _change(VoidCallback how) => setState(() {
         how();
-        _answer = null;
+        _answer = _against = null;
       });
 
   @override
@@ -88,11 +91,7 @@ class _RudraMakerState extends State<RudraMaker> {
         RudraWriteButton(busy: _busy, onPressed: word.isEmpty || long ? null : _write),
       ]),
       if (long)
-        Text('rudra_maker_long'.tr, style: t.bodyLarge?.copyWith(color: Snes.red))
-      else
-        for (final p in _pieces)
-          if (rudraAffixes[p.letters] case final does?)
-            Text('${p.letters}: ${does.tr}', style: t.bodyMedium?.copyWith(color: Snes.muted)),
+        Text('rudra_maker_long'.tr, style: t.bodyLarge?.copyWith(color: Snes.red)),
       if (_answer case (final answer, final word)) ...[RudraAnswer(answer, word), ..._advice(answer, word)] else
         Padding(
           padding: const EdgeInsets.only(top: 10),
@@ -100,6 +99,36 @@ class _RudraMakerState extends State<RudraMaker> {
         ),
     ]);
   }
+
+  /// What a piece does, in a few words; empty when it is not known.
+  String _does(_Piece p, String s) {
+    final at = _pieces.indexOf(p);
+    if (at == 1) {
+      final tone = rudraRoots[s] ?? widget.mantras.where((m) => m.name == s).firstOrNull?.tone ?? 0;
+      return rudraTone(tone)?.$1.tr.toLowerCase() ?? '';
+    }
+    final kind = rudraRoots[_pieces[1].letters], cures = kind == 64;
+    if (kind == 128) return '';  // those of earth have sums of their own
+    if (rudraTurns[s] case final turned? when !cures) return 'rudra_effect_$turned'.tr.toLowerCase();
+    if ((at == 0 ? rudraPrefixes : rudraSuffixes)[s] case (final harm, final all, final cure, final allCure)?) {
+      return _adds(cures ? cure : harm, cures ? allCure : all);
+    }
+    if ((at == 0 ? rudraFickle.$1 : rudraFickle.$2).contains(s)) return 'rudra_piece_fickle'.tr;
+    // One the player made up: from a mantra that has it and nothing else.
+    for (final m in widget.mantras) {
+      for (final MapEntry(key: root, value: tone) in rudraRoots.entries) {
+        if (tone == 128 || (tone == 64) != cures || m.name != (at == 0 ? '$s$root' : '$root$s')) continue;
+        if (m.tone != tone) return m.effect == 0 ? '' : 'rudra_effect_${m.effect}'.tr.toLowerCase();
+        return _adds(m.power - (cures ? 20 : 10), m.all);
+      }
+    }
+    return '';
+  }
+
+  static String _adds(int power, bool all) => [
+        if (power != 0 || !all) 'rudra_piece_force'.trParams({'n': power < 0 ? '−${-power}' : '+$power'}),
+        if (all) 'rudra_piece_all'.tr,
+      ].join(', ');
 
   Widget _choice(_Piece p, List<String> known) {
     final t = Theme.of(context).textTheme;
@@ -113,6 +142,7 @@ class _RudraMakerState extends State<RudraMaker> {
         child: DropdownButton<String>(
           value: p.chosen,
           isExpanded: true,
+          itemHeight: null,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           underline: const SizedBox.shrink(),
           dropdownColor: Snes.surfaceHigh,
@@ -132,7 +162,16 @@ class _RudraMakerState extends State<RudraMaker> {
                     Icon(Icons.circle, size: 12, color: Color(color)),
                     const SizedBox(width: 8),
                   ],
-                  Flexible(child: Text(s, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  Flexible(
+                    child: Text.rich(
+                      TextSpan(text: s, children: [
+                        if (_does(p, s) case final does when does.isNotEmpty)
+                          TextSpan(text: ' ($does)', style: t.bodyMedium?.copyWith(color: Snes.muted)),
+                      ]),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ]),
               ),
           ],
@@ -158,24 +197,37 @@ class _RudraMakerState extends State<RudraMaker> {
     }
     if (answer != RudraWritten.done && answer != RudraWritten.already) return const [];
     final made = all.where((m) => m.name == word).firstOrNull;
-    if (made == null) return const [];  // the list is about to come
-    if (all.where((o) => o.beats(made)).firstOrNull case final better?) return _offer('rudra_maker_worse', better.label, [made]);
-    final beaten = [for (final m in all) if (made.beats(m)) m];
-    // Stronger, though it asks for more.
-    final weaker = [for (final m in all) if (made.like(m) && made.power > m.power && !made.beats(m)) m];
+    if (made == null) return const [];  // the list is about to come, or it has been deleted
+    // Those of its kind, the most alike first.
+    int far(RudraMantra m) => (made.like(m) ? 0 : 1000) + (made.power - m.power).abs();
+    final others = [for (final m in all) if (m.number != made.number && m.tone == made.tone && m.effect == made.effect) m]
+      ..sort((a, b) => far(a) - far(b));
+    if (others.isEmpty) return [RudraMantraLine(made, named: true, onErase: widget.onErase)];
+    final other = others.where((m) => m.name == _against).firstOrNull ?? others.first;
     return [
-      ..._offer('rudra_maker_beats', word, beaten),
-      ..._offer('rudra_maker_stronger', word, weaker),
-      if (beaten.isEmpty && weaker.isEmpty) RudraMantraLine(made, named: true, onErase: widget.onErase),
+      const SizedBox(height: 6),
+      if (others.length > 1)
+        Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text('rudra_maker_against'.tr, style: Theme.of(context).textTheme.bodyLarge),
+          for (final m in others)
+            ChoiceChip(
+              label: Text(m.label, style: TextStyle(color: m.number == other.number ? Snes.yellow : Snes.text)),
+              selectedColor: Snes.surfaceHigh,
+              showCheckmark: false,
+              selected: m.number == other.number,
+              onSelected: (_) => setState(() => _against = m.name),
+            ),
+        ]),
+      const SizedBox(height: 8),
+      RudraVersus(made, other, onErase: widget.onErase),
     ];
   }
 
   List<Widget> _offer(String why, String word, Iterable<RudraMantra> some) => [
-        if (some.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 4),
-            child: Text(why.trParams({'n': word}), style: Theme.of(context).textTheme.bodyLarge),
-          ),
+        Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 4),
+          child: Text(why.trParams({'n': word}), style: Theme.of(context).textTheme.bodyLarge),
+        ),
         for (final m in some)
           Row(children: [
             Expanded(
@@ -188,6 +240,81 @@ class _RudraMakerState extends State<RudraMaker> {
             ),
           ]),
       ];
+}
+
+/// Two mantras side by side. In each line the best of the two is marked.
+class RudraVersus extends StatelessWidget {
+  const RudraVersus(this.a, this.b, {super.key, this.onErase});
+  final RudraMantra a, b;
+  final ValueChanged<RudraMantra>? onErase;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    TableRow line(String name, Widget Function(RudraMantra m, bool best) cell, [int Function(RudraMantra m)? worth]) {
+      final more = worth == null ? 0 : worth(a).compareTo(worth(b));
+      return TableRow(
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: Snes.edge.withValues(alpha: 0.4)))),
+        children: [
+          for (final w in [
+            Text(name, style: t.bodyLarge?.copyWith(color: Snes.lavender)),
+            cell(a, more > 0),
+            cell(b, more < 0),
+          ])
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7), child: w),
+        ],
+      );
+    }
+
+    Text words(String s, bool best) =>
+        Text(s, style: t.bodyLarge?.copyWith(color: best ? Snes.green : null, fontWeight: best ? FontWeight.w700 : null));
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: Snes.panel(color: Snes.surface),
+      child: Table(
+        columnWidths: const {0: FlexColumnWidth(0.7)},
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        children: [
+          TableRow(children: [
+            const SizedBox.shrink(),
+            for (final m in [a, b])
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+                child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(m.label, style: t.titleMedium?.copyWith(color: Snes.yellow))),
+              ),
+          ]),
+          if (a.halves > 0 || b.halves > 0)
+            line(
+              'rudra_effect_${a.effect}'.tr,
+              (m, best) => Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                words('${m.power}', best),
+                RudraStars(m.halves),
+              ]),
+              (m) => m.power,
+            ),
+          line('rudra_maker_cost'.tr, (m, best) => words('${m.cost} ${'rudra_mp'.tr}', best), (m) => -m.cost),
+          line('rudra_mantra_whom'.tr, (m, best) => words(m.target, best), (m) => m.all ? 1 : 0),
+          if (a.about != b.about) line('rudra_maker_does'.tr, (m, _) => words(m.about, false)),
+          if (a.castable != b.castable)
+            line('rudra_mantra_when'.tr, (m, best) => words((m.castable ? 'rudra_mantra_always' : 'rudra_spells_fight').tr, best),
+                (m) => m.castable ? 1 : 0),
+          line(
+            '',
+            (m, _) => Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: onErase == null ? null : () => RudraMantraCard.ask(context, m, onErase),
+                child: Text('rudra_erase'.tr),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// One of the three: nothing, one of those known, or what the player writes.

@@ -60,8 +60,94 @@ const rudraToneOrder = [64, 256, 512, 1, 2, 4, 8, 16, 32, 128, 1024];
 
 /// What mantras are made on: the elements, and the others that take the same things added.
 const rudraRoots = {
-  'IG': 1, 'AQU': 2, 'TOU': 4, 'TEO': 8, 'SOA': 16, 'SERE': 32, 'LEF': 64, 'NIHI': 1024, 'PRA': 128, 'RAT': 0, 'LEB': 0, 'MEN': 0,
+  'IG': 1, 'AQU': 2, 'TOU': 4, 'TEO': 8, 'SOA': 16, 'SERE': 32, 'LEF': 64, 'NIHI': 1024, 'PRA': 128, 'RAT': 128, 'LEB': 128, 'MEN': 128,
 };
+
+/// What the pieces add to a mantra, as measured in the game with IG, AQU, SERE and LEF: strength over the root alone,
+/// and whether it goes to everyone; first with those that harm, then with LEF. Those that do not always do the same
+/// are not here.
+typedef RudraAdds = (int, bool, int, bool);
+
+const rudraPrefixes = <String, RudraAdds>{
+  'BILA': (48, false, 48, false),
+  'BRA': (-10, false, -20, false),
+  'CONT': (6, false, 6, false),
+  'DEKUU': (18, false, 18, false),
+  'ES': (24, false, 48, false),
+  'FULL': (22, false, 22, false),
+  'GINA': (25, false, 25, false),
+  'GOH': (8, false, 8, false),
+  'GON': (8, true, 8, false),
+  'HAH': (13, false, 13, false),
+  'HET': (8, false, 8, false),
+  'HOR': (22, false, 22, false),
+  'KI': (38, false, 38, false),
+  'KIVU': (50, false, 50, false),
+  'KUU': (6, false, 6, false),
+  'KUUVU': (18, false, 18, false),
+  'LUC': (28, false, 28, false),
+  'MARLUC': (73, false, 73, false),
+  'MAYOU': (16, true, 16, false),
+  'MIM': (8, false, 8, false),
+  'MOR': (14, false, 14, false),
+  'NI': (8, false, 8, false),
+  'QUAL': (-10, false, -20, false),
+  'RA': (4, false, 4, false),
+  'RAH': (19, false, 9, false),
+  'SUU': (32, false, 32, false),
+  'VU': (12, false, 12, false),
+  'WA': (4, false, 4, false),
+  'WAR': (16, false, 16, false),
+  'WARHET': (24, false, 24, false),
+  'WHI': (8, false, 8, false),
+  'YOU': (8, false, 8, false),
+  'YOULUC': (36, false, 36, false),
+};
+
+const rudraSuffixes = <String, RudraAdds>{
+  'HEMELMA': (30, true, 8, true),
+  'LUSGON': (43, true, 28, true),
+  'LUSLUS': (21, false, 28, false),
+  'LUSMA': (12, true, 28, true),
+  'LUSNA': (12, true, 28, true),
+  'LUSTOME': (27, false, 28, false),
+  'MAGON': (46, true, 8, true),
+  'MAMA': (6, true, 8, true),
+  'MANA': (16, false, 8, false),
+  'NAMA': (7, true, 28, true),
+  'TOMEGON': (49, true, 48, true),
+  'TOMELUS': (27, false, 48, false),
+  'TOMEMA': (18, true, 48, true),
+  'TOMENA': (18, true, 48, true),
+  'BOLIS': (34, false, 8, false),
+  'ELLA': (1, false, 8, false),
+  'GON': (38, true, 8, true),
+  'HEMEL': (32, true, 8, true),
+  'LUS': (10, false, 20, false),
+  'MA': (7, true, 8, true),
+  'MEL': (10, true, 60, true),
+  'MIM': (8, false, 8, false),
+  'NA': (0, true, 20, true),
+  'NAMEL': (28, true, 28, true),
+  'NATE': (18, true, 28, true),
+  'NATES': (45, true, 8, true),
+  'RA': (7, true, 8, true),
+  'RANDE': (25, true, 100, true),
+  'REEM': (14, false, 8, false),
+  'REX': (45, false, 8, false),
+  'RUS': (108, false, 8, false),
+  'TE': (18, false, 8, false),
+  'TEUM': (100, false, 100, false),
+  'TIO': (70, false, 8, false),
+  'TOME': (25, false, 40, false),
+  'TOW': (4, false, 8, false),
+};
+
+/// Those that do one thing or another by what they go with.
+const rudraFickle = ({'CORBO', 'ERR', 'EX', 'GRAN', 'IN', 'JANI', 'LAR', 'MOEN', 'MOONL', 'PEA', 'PIKUGAZE', 'PULM', 'RAY', 'TERAG', 'TERASORG', 'WE'}, {'AKE', 'AM', 'CATA', 'HT', 'HTO', 'IA', 'IS', 'KER', 'ME', 'NI', 'SONMO', 'TAHNA', 'TEIE', 'UNATES', 'XTO'});
+
+/// Those that make something else of any that harms, and what (rudra_effect_N).
+const rudraTurns = {'KO': 4, 'IRI': 2};
 
 /// The pieces of mantras the player has seen: those named in the dialogues, and those in the mantras written.
 class RudraParts {
@@ -102,7 +188,7 @@ class RudraParts {
       final at = word.indexOf(root);
       // One letter alone is nothing.
       if (at < 0 || at == 1 || word.length - at - root.length == 1) continue;
-      if (rudraRoots[root] == 0 && at > 0) continue;
+      if (const {'RAT', 'LEB', 'MEN'}.contains(root) && at > 0) continue;  // inside other words by chance
       if (found == null || at < found.$1) found = (at, root);
     }
     if (found case (final at, final root)?) {

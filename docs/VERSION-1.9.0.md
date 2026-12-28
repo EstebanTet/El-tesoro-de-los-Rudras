@@ -1,7 +1,7 @@
 # 1.9.0
 
-**En breve:** Constructor de mantras: elige prefijo, lexema y sufijo, y te dice cuáles puedes borrar. Arreglados el toque en algunas zonas y los mantras que salían sin nombre.
-**In short:** Mantra builder: pick prefix, root and suffix, and it tells you which ones you can delete. Fixed touch in some areas and mantras with no name.
+**En breve:** Constructor de mantras: elige prefijo, lexema y sufijo, ve lo que hace cada parte y compara el resultado con los tuyos. Arreglados el toque en algunas zonas y los mantras que salían sin nombre.
+**In short:** Mantra builder: pick prefix, root and suffix, see what each part does and compare the result with yours. Fixed touch in some areas and mantras with no name.
 
 **Para actualizar en Android no desinstales: instala el APK nuevo encima.** Al desinstalar, Android borra las partidas.
 **To update on Android, do not uninstall: install the new APK over the old one.** Uninstalling makes Android delete the saves.
@@ -12,7 +12,8 @@
 
 - Nueva pestaña en la Enciclopedia, con tres desplegables: prefijo, lexema y sufijo.
 - Solo salen las partes que ya se han nombrado en el juego y las de tus mantras. Si falta alguna, elige «Escribe el tuyo…».
-- Al escribirlo, compara el mantra nuevo con los que ya tienes y te propone cuáles borrar: los que hacen lo mismo con menos fuerza o más gasto.
+- Cada parte dice entre paréntesis lo que hace: fuego, agua, cura… o cuánta fuerza suma y si alcanza a todos.
+- Al escribirlo, pone el mantra nuevo frente a otro de los tuyos, con el daño, el gasto y el alcance de cada uno. Puedes elegir con cuál compararlo y borrar cualquiera de los dos.
 - Si la lista está llena, te dice cuáles hacen menos falta.
 - La lista de siempre se llama ahora «Diccionario de mantras».
 
@@ -28,7 +29,8 @@
 
 - New tab in the Encyclopedia, with three drop-downs: prefix, root and suffix.
 - It only shows the parts already named in the game and those in your mantras. If one is missing, choose "Write your own…".
-- Once written, the new mantra is compared with the ones you have, and it suggests which to delete: those that do the same with less strength or at a higher cost.
+- Each part says what it does in brackets: fire, water, cure... or how much strength it adds and whether it reaches everyone.
+- Once written, the new mantra is shown side by side with one of yours, with the damage, cost and reach of each. You can choose which one to compare it with, and delete either.
 - If the list is full, it tells you which ones you need the least.
 - The usual list is now called "Mantra dictionary".
 

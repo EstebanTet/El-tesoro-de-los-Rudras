@@ -33,8 +33,8 @@ Basado en / based on <a href="https://github.com/zhelon/DSnes">DSnes</a>, de / b
 | Órdenes grandes, a un toque | Cada mantra, con su color y lo que hace |
 |---|---|
 | <img src="docs/capturas/combate-botones.webp" width="400" alt="Panel con cuatro botones: Atacar, Mantra, Objeto y Defender"> | <img src="docs/capturas/combate-mantras.webp" width="400" alt="Lista de mantras: los de fuego en rojo, los de curar en verde, los de agua en azul, con aviso de cuáles son eficaces"> |
-| **Eliges a quién por su figura del juego** | **El constructor de mantras: eliges las partes y te dice cuál sobra** |
-| <img src="docs/capturas/combate-objetivos.webp" width="400" alt="Botones con la figura, la vida y la debilidad de cada enemigo, y los aliados debajo"> | <img src="docs/capturas/constructor.webp" width="400" alt="Tres desplegables, prefijo, lexema y sufijo, el mantra que forman y uno de la lista que se puede borrar porque el nuevo es mejor"> |
+| **Eliges a quién por su figura del juego** | **El constructor de mantras: eliges las partes y comparas el resultado** |
+| <img src="docs/capturas/combate-objetivos.webp" width="400" alt="Botones con la figura, la vida y la debilidad de cada enemigo, y los aliados debajo"> | <img src="docs/capturas/constructor.webp" width="400" alt="Tres desplegables, prefijo, lexema y sufijo, el mantra que forman y una tabla que lo compara con otro de la lista"> |
 
 **Lo fuerte que es cada mantra, en estrellas.** Tócalo para ver su ficha o borrarlo:
 
@@ -118,8 +118,8 @@ dentro de la aplicación, gracias a [sus autores](#créditos-y-licencia).
   que estás, con las puertas que has cruzado y lo que hay detrás (Tienda, Hotel, Casa…). Se amplían y se mueven con el dedo. Los pueblos
   salen enteros al entrar; lo demás se descubre a medida que avanzas.
 - **Mantras con estrellas**: lo fuerte que es cada uno, con los números del propio juego. Desde su ficha también se borran.
-- **Constructor de mantras**: eliges prefijo, lexema y sufijo de entre los que ya has encontrado, o escribes los tuyos. Luego te dice qué mantras
-  puedes borrar porque el nuevo es mejor.
+- **Constructor de mantras**: eliges prefijo, lexema y sufijo de entre los que ya has encontrado, o escribes los tuyos, sabiendo lo que hace
+  cada parte. Luego compara el nuevo, cara a cara, con los que ya tienes.
 - **Diccionario de mantras**: los de tu partida y los nombrados en los diálogos.
 - **Colores de las ventanas** del juego (diálogos, menús y combates): ocho fondos y siete colores de letra, o los originales.
 - **Comodidades**, cada una con su interruptor: velocidad de los diálogos (hasta instantánea), más de nueve de cada objeto, más de 32 mantras, combate automático y
@@ -326,7 +326,7 @@ music are made on your device from it.
 - **Battles**: big touch orders, targets with their own sprites, each enemy's life and weakness, and which of your mantras hurt it most. Life bars
   and weaknesses can each be hidden if you see them as spoilers.
 - **Colours by effect**: healing in green, fire in red, water in blue... for mantras and items.
-- **Mantra builder**: pick prefix, root and suffix among those you have found, or write your own. Then it tells you which mantras you can delete because the new one is better.
+- **Mantra builder**: pick prefix, root and suffix among those you have found, or write your own. Each part tells what it does, and the new mantra is compared side by side with yours.
 - **Gear and mantras by character**: touch a face to change what they wear, seeing first what gets better or worse, or to cast their healing mantras.
 - **Bestiary**: enemies are noted down as you face them, by type, with their sprite, weakness and what they resist.
 - **Any lower screen**: the panel fits 4:3, square, wide or upright ones, and its size can be changed.
