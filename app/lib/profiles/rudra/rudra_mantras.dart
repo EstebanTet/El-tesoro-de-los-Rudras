@@ -60,7 +60,7 @@ const rudraToneOrder = [64, 256, 512, 1, 2, 4, 8, 16, 32, 128, 1024];
 
 /// What mantras are made on: the elements, and the others that take the same things added.
 const rudraRoots = {
-  'IG': 1, 'AQU': 2, 'TOU': 4, 'TEO': 8, 'SOA': 16, 'SERE': 32, 'LEF': 64, 'NIHI': 1024, 'PRA': 128, 'RAT': 128, 'LEB': 128, 'MEN': 128,
+  'IG': 1, 'AQU': 2, 'TOU': 4, 'TEO': 8, 'SOA': 16, 'SERE': 32, 'LEF': 64, 'NIHI': 1024, 'PRA': 128,
 };
 
 /// What the pieces add to a mantra, as measured in the game with IG, AQU, SERE and LEF: strength over the root alone,
@@ -144,74 +144,59 @@ const rudraSuffixes = <String, RudraAdds>{
 };
 
 /// Those that do one thing or another by what they go with.
-const rudraFickle = ({'CORBO', 'ERR', 'EX', 'GRAN', 'IN', 'JANI', 'LAR', 'MOEN', 'MOONL', 'PEA', 'PIKUGAZE', 'PULM', 'RAY', 'TERAG', 'TERASORG', 'WE'}, {'AKE', 'AM', 'CATA', 'HT', 'HTO', 'IA', 'IS', 'KER', 'ME', 'NI', 'SONMO', 'TAHNA', 'TEIE', 'UNATES', 'XTO'});
+const rudraFickle = ({'CORBO', 'ERR', 'EX', 'IN', 'JANI', 'MOEN', 'MOONL', 'PEA', 'PIKUGAZE', 'PULM', 'RAY', 'TERAG', 'TERASORG', 'WE'}, {'AKE', 'AM', 'CATA', 'HT', 'HTO', 'IA', 'IS', 'KER', 'ME', 'NI', 'SONMO', 'TAHNA', 'TEIE', 'UNATES', 'XTO'});
 
 /// Those that make something else of any that harms, and what (rudra_effect_N).
-const rudraTurns = {'KO': 4, 'IRI': 2};
+const rudraTurns = {'KO': 4, 'IRI': 2, 'REEM': 3};
+
+/// Those the game always uses with the same ending: which, and what both add to the root.
+const rudraPairs = {'GRAN': ('NA', 100), 'LAR': ('MEL', 70)};
+
+/// The prefixes and suffixes there are: those that the game's own mantras (its list at $FF:000C and its dictionary at
+/// $FF:4200) have with several roots, and the two that the characters explain, GON and MIM. What is written in the
+/// chests is not here: "KO?TOW" is one word with a letter worn away.
+const rudraRealPrefixes = ['YOU', 'VU', 'MOR', 'WAR', 'LUC', 'YOULUC', 'LAR', 'GRAN'];
+const rudraRealSuffixes = ['LUS', 'TOME', 'REX', 'TIO', 'TEUM', 'REEM', 'NA', 'MEL', 'RANDE', 'NATES', 'GON', 'MIM'];
 
 /// The pieces of mantras the player has seen: those named in the dialogues, and those in the mantras written.
+/// Only real ones: what is left of a made-up word is not a piece.
 class RudraParts {
   RudraParts(Iterable<String> heard, Iterable<String> own) {
-    for (final word in heard) {
-      _add(word, own: false);
-    }
-    for (final word in own) {
-      _add(word, own: true);
-    }
+    [...heard, ...own].forEach(_add);
   }
 
   final Set<String> _prefixes = {}, _roots = {}, _suffixes = {};
 
-  List<String> get prefixes => _sorted(_prefixes, rudraAffixes.keys);
-  List<String> get roots => _sorted(_roots, rudraRoots.keys);
-  List<String> get suffixes => _sorted(_suffixes, rudraAffixes.keys);
+  List<String> get prefixes => [...rudraRealPrefixes.where(_prefixes.contains)];
+  List<String> get roots => [...rudraRoots.keys.where(_roots.contains)];
+  List<String> get suffixes => [...rudraRealSuffixes.where(_suffixes.contains)];
 
-  static List<String> _sorted(Set<String> some, Iterable<String> first) => [
-        ...first.where(some.contains),
-        ...some.where((s) => !first.contains(s)).toList()..sort(),
-      ];
-
-  void _add(String word, {required bool own}) {
-    if (word.contains('?')) {  // a letter worn away: what is before and after it
-      final sides = word.split('?');
-      if (sides.length == 2) _around(sides[0], '', sides[1]);
-      return;
-    }
-    if (rudraAffixes.containsKey(word)) {
+  void _add(String word) {
+    if (rudraRealSuffixes.contains(word)) {
       _suffixes.add(word);
-      // These go before as well.
-      if (word == 'GON' || word == 'MIM') _prefixes.add(word);
       return;
     }
-    (int, String)? found;
-    for (final root in rudraRoots.keys) {
-      final at = word.indexOf(root);
-      // One letter alone is nothing.
-      if (at < 0 || at == 1 || word.length - at - root.length == 1) continue;
-      if (const {'RAT', 'LEB', 'MEN'}.contains(root) && at > 0) continue;  // inside other words by chance
-      if (found == null || at < found.$1) found = (at, root);
-    }
-    if (found case (final at, final root)?) {
-      _around(word.substring(0, at), root, word.substring(at + root.length));
-    } else if (own) {
-      _roots.add(word);
+    for (final before in ['', ...rudraRealPrefixes]) {
+      if (!word.startsWith(before)) continue;
+      for (final root in rudraRoots.keys) {
+        if (!word.startsWith(root, before.length)) continue;
+        final after = _endings(word.substring(before.length + root.length));
+        if (after == null) continue;
+        if (before.isNotEmpty) _prefixes.add(before);
+        _roots.add(root);
+        _suffixes.addAll(after);
+        return;
+      }
     }
   }
 
-  void _around(String before, String root, String after) {
-    for (final s in [before, root, after]) {
-      if (rudraRoots.containsKey(s)) _roots.add(s);
+  /// The suffixes that make up [rest]; null if it is anything else.
+  static List<String>? _endings(String rest) {
+    if (rest.isEmpty) return const [];
+    for (final s in rudraRealSuffixes) {
+      if (!rest.startsWith(s)) continue;
+      if (_endings(rest.substring(s.length)) case final more?) return [s, ...more];
     }
-    if (before.length > 1 && !rudraRoots.containsKey(before)) _prefixes.add(before);
-    if (after.length < 2 || rudraRoots.containsKey(after)) return;
-    _suffixes.add(after);
-    if (rudraAffixes.containsKey(after)) return;  // NATES is not NA and something else
-    // Two in a row: LUSMA is LUS and MA.
-    for (final s in rudraAffixes.keys) {
-      if (!after.startsWith(s) || after.length < s.length + 2) continue;
-      _suffixes
-        ..add(s)
-        ..add(after.substring(s.length));
-    }
+    return null;
   }
 }

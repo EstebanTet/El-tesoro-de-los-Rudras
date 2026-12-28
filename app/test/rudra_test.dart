@@ -791,12 +791,11 @@ void main() {
   test('pieces of mantras: only from what has been seen', () {
     expect(RudraParts(const [], const []).roots, isEmpty);
     expect(RudraParts(const ['IGNATES'], const []).suffixes, ['NATES']);
-    expect(RudraParts(const ['LEFLUSMA'], const []).suffixes, containsAll(['LUS', 'MA', 'LUSMA']));
-    final p = RudraParts(const ['IG', 'LUS', 'GON', 'KO?TOW', '?HEMEL', 'YOUTOU', 'CRYSTAL'],
-        const ['KOIGTOW', 'SEREHEMEL', 'IGNILUSMA', 'LEFLUSMA', 'ANIMUS', 'TOUNA', 'TEON']);
-    expect(p.prefixes, ['GON', 'KO', 'YOU']);
-    expect(p.roots, ['IG', 'TOU', 'SERE', 'LEF', 'ANIMUS', 'TEON']);
-    expect(p.suffixes, ['LUS', 'NA', 'GON', 'HEMEL', 'LUSMA', 'MA', 'NILUSMA', 'TOW']);
+    final p = RudraParts(const ['IG', 'LUS', 'GON', 'KO?TOW', '?HEMEL', 'YOUTOU', 'CRYSTAL', 'GRANTEONA'],
+        const ['KOIGTOW', 'SEREHEMEL', 'IGNILUSMA', 'LEFLUS', 'ANIMUS', 'ESIRI', 'WORALL', 'AQULUSMEL']);
+    expect(p.prefixes, ['YOU', 'GRAN']);
+    expect(p.roots, ['IG', 'AQU', 'TOU', 'TEO', 'LEF']);
+    expect(p.suffixes, ['LUS', 'NA', 'MEL', 'GON']);
   });
 
   testWidgets('with kana a mantra is written whole, and the answer is told', (tester) async {

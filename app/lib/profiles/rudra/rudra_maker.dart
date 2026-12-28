@@ -109,7 +109,12 @@ class _RudraMakerState extends State<RudraMaker> {
     }
     final kind = rudraRoots[_pieces[1].letters], cures = kind == 64;
     if (kind == 128) return '';  // those of earth have sums of their own
-    if (rudraTurns[s] case final turned? when !cures) return 'rudra_effect_$turned'.tr.toLowerCase();
+    if (rudraTurns[s] case final turned? when !cures || turned == 3) return 'rudra_effect_$turned'.tr.toLowerCase();
+    if (at == 0) {
+      if (rudraPairs[s] case (final end, final power)?) {
+        return cures ? 'rudra_piece_with'.trParams({'s': end}) : '${'rudra_piece_with'.trParams({'s': end})}: ${_adds(power, true)}';
+      }
+    }
     if ((at == 0 ? rudraPrefixes : rudraSuffixes)[s] case (final harm, final all, final cure, final allCure)?) {
       return _adds(cures ? cure : harm, cures ? allCure : all);
     }

@@ -496,6 +496,9 @@ la primera pantalla sale de ahí, aunque la respuesta de GitHub llegara cuando y
   `$7E:E6C0` es del juego. Hasta la 1.8.9 el Port no lo sabía: `mendNames` pone las seis letras de la ficha a los que quedaron sin nombre.
 - Constructor (`rudra_maker.dart`): las partes salen de `RudraParts`, a partir de lo nombrado en los diálogos y de los mantras de la lista y la reserva.
   Con `?` cuenta lo que hay a cada lado. Un mantra propio sin lexema conocido sale entero como lexema. Con kanas se escribe la palabra entera.
+- Qué es una parte (`rudraRoots`, `rudraRealPrefixes`, `rudraRealSuffixes`): solo las que el juego usa con varios lexemas en su lista
+  (`$FF:000C`) y en su diccionario (`$FF:4200`, 16 bytes por palabra: 12 letras pegadas a la derecha y dos bytes de puntero). RAT, LEB y MEN son mantras enteros de
+  tierra. Lo de los cofres (`KO?TOW`) es una palabra con una letra borrada, no prefijo y sufijo. GRAN va siempre con NA y LAR con MEL.
 - Lo que hace cada parte (`rudraPrefixes`, `rudraSuffixes`): medido escribiendo cada una con IG, AQU, SERE y LEF. Suman una fuerza fija al lexema,
   otra con LEF. Las que no se comportan igual con todos están en `rudraFickle`. Las que inventa el jugador se sacan de sus mantras.
 - Solo se comparan los que hacen lo mismo (`sameAs`: tono, efecto y descripción). El juego puede cambiar el tipo al añadir algo
