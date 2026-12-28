@@ -432,7 +432,7 @@ void main() {
       if (call.method == 'moveMantra') asked.add(call.arguments);
       return switch (call.method) {
         'moveMantra' => true,
-        'journal' => '2\nw\t0\t\t\nh\tIG\tYa escrito.\nh\tIGNA\tLo dice un libro.\nh\tLUS\nh\tNATES\t¡NATES!\n',
+        'journal' => '2\nw\t0\t\t\nh\tIG\tYa escrito.\nh\tIGNA\tLo dice un libro.\nh\tLUS\nh\tNATES\t¡NATES!\nh\tTOU\n',
         'battle' => 'c\t0\tSion\tCazador\t0\n${on}z\t1\tKURI\t0\t0\t4\t1\t\t256\t0\t0\t0\nm\t2\tIG\t1\t35\t2\t0\t\t1\t0\t1\t3\n',
         _ => null,
       };
@@ -474,6 +474,8 @@ void main() {
     await pass();
     expect(find.byType(RudraMaker), findsNothing);
     expect(find.text('Prefijos y sufijos'), findsOneWidget);
+    expect(find.text('TOU'), findsNWidgets(2));  // heard, and so in the guide too
+    expect(find.text('???'), findsOneWidget);  // that of wind, still not known
     expect(find.text('IG'), findsNWidgets(2));  // written, and in the guide: not among the heard
     await tap('IGNA');
     expect(find.text('Lo dice un libro.'), findsOneWidget);

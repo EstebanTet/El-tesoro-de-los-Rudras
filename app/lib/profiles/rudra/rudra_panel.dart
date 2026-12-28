@@ -545,12 +545,12 @@ class _Mantras extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Row(children: [
-            Expanded(child: _Element(a)),
+            Expanded(child: _Element(a, known: !a.hidden || parts.roots.contains(a.root))),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Icon(Icons.swap_horiz_rounded, color: Snes.muted),
             ),
-            Expanded(child: _Element(b)),
+            Expanded(child: _Element(b, known: !b.hidden || parts.roots.contains(b.root))),
           ]),
         ),
       heading('rudra_tones'),
@@ -570,7 +570,8 @@ class _Mantras extends StatelessWidget {
 }
 
 class _Element extends StatelessWidget {
-  const _Element(this.element);
+  const _Element(this.element, {required this.known});
+  final bool known;
   final RudraElement element;
 
   @override
@@ -586,7 +587,7 @@ class _Element extends StatelessWidget {
           decoration: BoxDecoration(color: Color(element.color), shape: BoxShape.circle),
         ),
         const SizedBox(width: 8),
-        Text(element.root ?? '???', style: t.titleMedium),
+        Text(known ? element.root : '???', style: t.titleMedium),
         const SizedBox(width: 8),
         Expanded(
           child: Text(element.nameKey.tr,

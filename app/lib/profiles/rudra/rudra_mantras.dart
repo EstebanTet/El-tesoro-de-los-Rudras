@@ -2,17 +2,20 @@
 ///
 /// IG, AQU, SOA and SERE are explained by its books and characters, as written
 /// in the Spanish and English versions. The pairs are those of the Status
-/// screen. A null root is one the player has to find out.
+/// screen. The other roots are for the player to find out: until then they are not shown.
 class RudraElement {
-  const RudraElement(this.root, this.nameKey, this.color);
-  final String? root;
+  const RudraElement(this.root, this.nameKey, this.color, {this.hidden = false});
+  final String root;
+
+  /// Whether the player has to find out the root.
+  final bool hidden;
   final String nameKey;
   final int color;
 }
 
 const rudraOpposites = [
   (RudraElement('IG', 'rudra_fire', 0xFFE5484D), RudraElement('AQU', 'rudra_water', 0xFF4C7EE8)),
-  (RudraElement(null, 'rudra_thunder', 0xFFF5C02E), RudraElement(null, 'rudra_wind', 0xFF2FB9B0)),
+  (RudraElement('TOU', 'rudra_thunder', 0xFFF5C02E, hidden: true), RudraElement('TEO', 'rudra_wind', 0xFF2FB9B0, hidden: true)),
   (RudraElement('SOA', 'rudra_light', 0xFFF1F0F5), RudraElement('SERE', 'rudra_dark', 0xFF6C5FD3)),
 ];
 
