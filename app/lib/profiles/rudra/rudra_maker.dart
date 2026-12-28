@@ -45,7 +45,6 @@ class _RudraMakerState extends State<RudraMaker> {
   Future<void> _write() async {
     final word = _word;
     if (word.isEmpty || word.length > _most || _busy) return;
-    FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;
       _answer = null;
@@ -110,11 +109,11 @@ class _RudraMakerState extends State<RudraMaker> {
       Text(p.name.tr, style: t.titleMedium?.copyWith(color: Snes.lavender)),
       const SizedBox(height: 4),
       Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: Snes.panel(color: Snes.surface),
         child: DropdownButton<String>(
           value: p.chosen,
           isExpanded: true,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           underline: const SizedBox.shrink(),
           dropdownColor: Snes.surfaceHigh,
           menuMaxHeight: 360,

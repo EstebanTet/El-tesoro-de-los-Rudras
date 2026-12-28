@@ -159,7 +159,8 @@ class RudraWriteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FilledButton(
-        onPressed: busy ? null : onPressed,
+        // Still there while the game writes, or a gamepad would lose it.
+        onPressed: busy ? () {} : onPressed,
         child: busy
             ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.5, color: Snes.yellow))
             : Text('rudra_write'.tr),
