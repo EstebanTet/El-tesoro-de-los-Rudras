@@ -205,6 +205,7 @@ class RudraParts {
     if (before.length > 1 && !rudraRoots.containsKey(before)) _prefixes.add(before);
     if (after.length < 2 || rudraRoots.containsKey(after)) return;
     _suffixes.add(after);
+    if (rudraAffixes.containsKey(after)) return;  // NATES is not NA and something else
     // Two in a row: LUSMA is LUS and MA.
     for (final s in rudraAffixes.keys) {
       if (!after.startsWith(s) || after.length < s.length + 2) continue;

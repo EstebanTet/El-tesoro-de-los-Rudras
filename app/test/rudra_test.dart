@@ -790,6 +790,8 @@ void main() {
 
   test('pieces of mantras: only from what has been seen', () {
     expect(RudraParts(const [], const []).roots, isEmpty);
+    expect(RudraParts(const ['IGNATES'], const []).suffixes, ['NATES']);
+    expect(RudraParts(const ['LEFLUSMA'], const []).suffixes, containsAll(['LUS', 'MA', 'LUSMA']));
     final p = RudraParts(const ['IG', 'LUS', 'GON', 'KO?TOW', '?HEMEL', 'YOUTOU', 'CRYSTAL'],
         const ['KOIGTOW', 'SEREHEMEL', 'IGNILUSMA', 'LEFLUSMA', 'ANIMUS', 'TOUNA', 'TEON']);
     expect(p.prefixes, ['GON', 'KO', 'YOU']);
