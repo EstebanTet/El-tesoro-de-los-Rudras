@@ -33,8 +33,8 @@ Basado en / based on <a href="https://github.com/zhelon/DSnes">DSnes</a>, de / b
 | Órdenes grandes, a un toque | Cada mantra, con su color y lo que hace |
 |---|---|
 | <img src="docs/capturas/combate-botones.webp" width="400" alt="Panel con cuatro botones: Atacar, Mantra, Objeto y Defender"> | <img src="docs/capturas/combate-mantras.webp" width="400" alt="Lista de mantras: los de fuego en rojo, los de curar en verde, los de agua en azul, con aviso de cuáles son eficaces"> |
-| **Eliges a quién por su figura del juego** | **Escribes mantras con el teclado de Android** |
-| <img src="docs/capturas/combate-objetivos.webp" width="400" alt="Botones con la figura, la vida y la debilidad de cada enemigo, y los aliados debajo"> | <img src="docs/capturas/mantras.webp" width="400" alt="Mantras de la Enciclopedia, con un cuadro para escribir y la lista de los que ya tienes"> |
+| **Eliges a quién por su figura del juego** | **El constructor de mantras: eliges las partes y te dice cuál sobra** |
+| <img src="docs/capturas/combate-objetivos.webp" width="400" alt="Botones con la figura, la vida y la debilidad de cada enemigo, y los aliados debajo"> | <img src="docs/capturas/constructor.webp" width="400" alt="Tres desplegables, prefijo, lexema y sufijo, el mantra que forman y uno de la lista que se puede borrar porque el nuevo es mejor"> |
 
 **Lo fuerte que es cada mantra, en estrellas.** Tócalo para ver su ficha o borrarlo:
 
