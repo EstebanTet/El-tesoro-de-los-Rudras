@@ -17,6 +17,7 @@ import 'rudra_mantras.dart';
 import 'rudra_face.dart';
 import 'rudra_gear.dart';
 import 'rudra_mantra_card.dart';
+import 'rudra_maker.dart';
 import 'rudra_map.dart';
 import 'rudra_music.dart';
 import 'rudra_orders.dart';
@@ -73,7 +74,7 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
   /// Whose things are being seen, instead of the party.
   int? _gear;
 
-  /// The enemies instead of the mantras, in the encyclopedia.
+  /// That of the encyclopedia.
   var _page = _BookPage.mantras;
 
   /// Tab to go back to when the battle ends.
@@ -145,6 +146,9 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
     }
   }
 
+  /// What there is to make mantras with.
+  RudraParts get _parts => RudraParts(_journal.heard.keys, [for (final m in _bag.mantras) m.name, for (final m in _bag.reserve) m.name]);
+
   Future<void> _erase(RudraMantra m) => _menu('moveMantra', {'n': m.number - 1, 'how': 0}, 'rudra_erase_no');
   Future<void> _keep(RudraMantra m) => _menu('moveMantra', {'n': m.number - 1, 'how': 1}, 'rudra_reserve_no');
   Future<void> _bring(RudraMantra m) => _menu(
@@ -186,6 +190,7 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final idle = _battle == null && !_using;
+    final canWrite = _battle == null && _bag.people.isNotEmpty && _bag.readable;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: Column(children: [
@@ -241,15 +246,25 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
               mantras: _Mantras(
               mantras: _bag.mantras,
               journal: _journal,
+              parts: _parts,
               onErase: idle ? _erase : null,
               reserve: _bag.reserve,
               onKeep: idle && _bag.moreMantras ? _keep : null,
               onBring: idle ? _bring : null,
               onDrop: idle ? _drop : null,
-              writer: _battle != null || _bag.people.isEmpty || !_bag.readable
-                  ? null
-                  : RudraWriter(channel: widget.channel, latin: _bag.latin),
+              onWrite: canWrite ? () => setState(() => _page = _BookPage.maker) : null,
               ),
+              maker: !canWrite
+                  ? Center(child: Text('rudra_write_not_now'.tr, textAlign: TextAlign.center))
+                  : _bag.latin
+                      ? RudraMaker(
+                          channel: widget.channel,
+                          mantras: _bag.mantras,
+                          parts: _parts,
+                          onErase: idle ? _erase : null,
+                          onKeep: idle && _bag.moreMantras ? _keep : null,
+                        )
+                      : ListView(children: [RudraWriter(channel: widget.channel)]),
             ),
             RudraBattleView(
               battle: _battle,
@@ -398,7 +413,8 @@ class _Character extends StatelessWidget {
 }
 
 enum _BookPage {
-  mantras('rudra_mantras'),
+  mantras('rudra_dictionary'),
+  maker('rudra_maker'),
   bestiary('rudra_beasts'),
   cast('rudra_cast');
 
@@ -406,12 +422,12 @@ enum _BookPage {
   final String label;
 }
 
-/// The encyclopedia: the mantras, the enemies and the people of the story.
+/// The encyclopedia: the mantras and what makes them, the enemies and the people of the story.
 class _Book extends StatelessWidget {
-  const _Book({required this.page, required this.onPage, required this.mantras, required this.bestiary, required this.cast});
+  const _Book({required this.page, required this.onPage, required this.mantras, required this.maker, required this.bestiary, required this.cast});
   final _BookPage page;
   final ValueChanged<_BookPage> onPage;
-  final Widget mantras, bestiary, cast;
+  final Widget mantras, maker, bestiary, cast;
 
   @override
   Widget build(BuildContext context) => Column(children: [
@@ -425,20 +441,25 @@ class _Book extends StatelessWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Snes.radius)),
           ),
           segments: [
-            for (final p in _BookPage.values) ButtonSegment(value: p, label: Text(p.label.tr)),
+            for (final p in _BookPage.values) ButtonSegment(value: p, label: Text(p.label.tr, textAlign: TextAlign.center)),
           ],
           selected: {page},
           onSelectionChanged: (s) => onPage(s.first),
         ),
         const SizedBox(height: 8),
         Expanded(
-          child: switch (page) { _BookPage.mantras => mantras, _BookPage.bestiary => bestiary, _BookPage.cast => cast },
+          child: switch (page) {
+            _BookPage.mantras => mantras,
+            _BookPage.maker => maker,
+            _BookPage.bestiary => bestiary,
+            _BookPage.cast => cast,
+          },
         ),
       ]);
 }
 
 class _Mantras extends StatelessWidget {
-  const _Mantras({required this.mantras, required this.journal, this.writer, this.onErase, this.reserve = const [],
+  const _Mantras({required this.mantras, required this.journal, required this.parts, this.onWrite, this.onErase, this.reserve = const [],
       this.onKeep, this.onBring, this.onDrop});
 
   /// Null while they cannot be done.
@@ -448,7 +469,8 @@ class _Mantras extends StatelessWidget {
   final List<RudraMantra> reserve;
 
   /// To write another; null in a battle.
-  final Widget? writer;
+  final VoidCallback? onWrite;
+  final RudraParts parts;
   final RudraJournal journal;
   final List<RudraMantra> mantras;
 
@@ -457,11 +479,13 @@ class _Mantras extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final own = {for (final m in mantras) m.name};
     final heard = [for (final word in journal.heard.keys) if (!rudraAffixes.containsKey(word) && !own.contains(word)) word];
-    final affixes = [for (final word in rudraAffixes.keys) if (journal.heard.containsKey(word)) word];
+    final affixes = [
+      for (final word in rudraAffixes.keys) if (journal.heard.containsKey(word) || parts.suffixes.contains(word)) word,
+    ];
     Widget words(List<String> all) => Wrap(spacing: 8, runSpacing: 6, children: [
           for (final word in all)
             OutlinedButton(
-              onPressed: () => showDialog<void>(context: context, builder: (_) => RudraHeardCard(word, journal.heard[word]!)),
+              onPressed: () => showDialog<void>(context: context, builder: (_) => RudraHeardCard(word, journal.heard[word] ?? const [])),
               child: Text(word, style: t.titleMedium),
             ),
         ]);
@@ -470,7 +494,11 @@ class _Mantras extends StatelessWidget {
           child: Text(key.tr, style: t.titleMedium?.copyWith(color: Snes.lavender)),
         );
     return ListView(children: [
-      ?writer,
+      if (onWrite != null)
+        Center(
+          child: FilledButton.icon(
+              onPressed: onWrite, icon: const Icon(Icons.edit_rounded), label: Text('rudra_maker_open'.tr)),
+        ),
       if (mantras.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -478,12 +506,12 @@ class _Mantras extends StatelessWidget {
         ),
       for (final (tone, some) in rudraByTone(mantras)) ...[
         RudraToneHeading(tone),
-        for (final m in some) _Mantra(m, onErase: onErase, move: 'rudra_reserve_keep', onMove: onKeep),
+        for (final m in some) RudraMantraLine(m, onErase: onErase, move: 'rudra_reserve_keep', onMove: onKeep),
       ],
       if (reserve.isNotEmpty) ...[
         heading('rudra_reserve'),
         for (final (_, some) in rudraByTone(reserve))
-          for (final m in some) _Mantra(m, named: true, onErase: onDrop, move: 'rudra_reserve_bring', onMove: onBring),
+          for (final m in some) RudraMantraLine(m, named: true, onErase: onDrop, move: 'rudra_reserve_bring', onMove: onBring),
       ],
       if (heard.isNotEmpty) ...[heading('rudra_mantras_heard'), words(heard)],
       if (affixes.isNotEmpty) ...[heading('rudra_affixes'), words(affixes)],
@@ -513,50 +541,6 @@ class _Mantras extends StatelessWidget {
       const SizedBox(height: 10),
       Text('rudra_latin_note'.tr, style: t.bodySmall?.copyWith(color: Snes.muted)),
     ]);
-  }
-}
-
-class _Mantra extends StatelessWidget {
-  const _Mantra(this.mantra, {this.named = false, this.onErase, this.move, this.onMove});
-  final ValueChanged<RudraMantra>? onErase, onMove;
-  final String? move;
-
-  /// Says its kind: where no heading does.
-  final bool named;
-  final RudraMantra mantra;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final tone = named ? rudraTone(mantra.tone) : null;
-    return InkWell(
-      onTap: () => RudraMantraCard.open(context, mantra, onErase: onErase, move: move, onMove: onMove),
-      child: RudraLine(
-      tone: mantra.tone,
-      child: Row(children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Text(mantra.label, style: t.titleMedium),
-              if (tone case (final name, final color)?) ...[
-                const SizedBox(width: 12),
-                Icon(Icons.circle, size: 12, color: Color(color)),
-                const SizedBox(width: 6),
-                Flexible(child: Text(name.tr, overflow: TextOverflow.ellipsis, style: t.bodyMedium)),
-              ],
-            ]),
-            Text([if (mantra.about.isNotEmpty) mantra.about, mantra.target].join(' · '),
-                style: t.bodyMedium?.copyWith(color: Snes.muted)),
-          ]),
-        ),
-        const SizedBox(width: 12),
-        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text('${mantra.cost} ${'rudra_mp'.tr}', style: t.titleMedium?.copyWith(color: Snes.yellow)),
-          if (mantra.halves > 0) RudraStars(mantra.halves),
-        ]),
-      ]),
-      ),
-    );
   }
 }
 

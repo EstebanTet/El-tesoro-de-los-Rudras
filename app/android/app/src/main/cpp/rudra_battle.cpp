@@ -31,6 +31,7 @@
 #include "faces.h"
 #include "fighter_art.h"
 #include "gear.h"
+#include "mantra_names.h"
 #include "menu_hands.h"
 #include "rudra_text.h"
 
@@ -391,7 +392,7 @@ extern "C" void dsnes_rudra_battle(std::string& out) {
   }
   for (int i = 0; i < kMantras; ++i) {
     const uint8* m = w + 0xe200 + i * 32;
-    if (m[names == Letters::kKana ? 0x1a : 0]) dsnes_mantra_line(m, w + 0xe600 + i * 12, i + 1, 'm', out);
+    if (m[names == Letters::kKana ? 0x1a : 0]) dsnes_mantra_line(m, w + rudra::wholeName(i, true), i + 1, 'm', out);
   }
   for (int i = 0; i < kEnemies; ++i) {
     const uint8* e = w + 0xe00 + i * 0x80;

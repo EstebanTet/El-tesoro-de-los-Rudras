@@ -8,6 +8,7 @@ import 'package:dsnes/profiles/rudra/rudra_battle.dart';
 import 'package:dsnes/profiles/rudra/rudra_face.dart';
 import 'package:dsnes/profiles/rudra/rudra_journal.dart';
 import 'package:dsnes/profiles/rudra/rudra_map.dart';
+import 'package:dsnes/profiles/rudra/rudra_maker.dart';
 import 'package:dsnes/profiles/rudra/rudra_mantras.dart';
 import 'package:dsnes/profiles/rudra/rudra_music.dart';
 import 'package:dsnes/profiles/rudra/rudra_orders.dart';
@@ -692,7 +693,86 @@ void main() {
     }
   });
 
-  testWidgets('a mantra is written with the keyboard, in capitals, and the answer is told', (tester) async {
+  testWidgets('the maker: pieces, the word they make, and which of the list could go', (tester) async {
+    const channel = MethodChannel('test/maker');
+    final asked = <Object?>[], gone = <String>[];
+    var answer = 1;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      asked.add(call.arguments);
+      return answer;
+    });
+    Future<void> show(String list) => tester.pumpWidget(GetMaterialApp(
+          translations: AppTranslations(),
+          locale: const Locale('es', 'ES'),
+          home: Scaffold(
+            body: RudraMaker(
+              channel: channel,
+              mantras: RudraMantra.parse(list),
+              parts: RudraParts(const ['LUS', 'IG'], const ['LEF']),
+              onErase: (m) => gone.add(m.name),
+            ),
+          ),
+        ));
+    Future<void> choose(int which, String what) async {
+      await tester.tap(find.byType(DropdownButton<String>).at(which));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(what).last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> write() async {
+      await tester.ensureVisible(find.text('Escribir'));
+      await tester.tap(find.text('Escribir'));
+      await tester.pumpAndSettle();
+    }
+
+    // Number, name, element, power, cost, on everyone, what, tone, castable, at what, how strong.
+    const old = 'm\t1\tIG\t1\t10\t2\t0\tDaño.\t1\t0\t1\t1\nm\t2\tIGREX\t1\t55\t5\t0\tDaño.\t1\t0\t1\t7\nm\t3\tIGNA\t1\t10\t2\t1\tDaño.\t1\t0\t1\t1\n';
+    await show(old);
+    await choose(1, 'IG');
+    await choose(2, 'LUS');
+    expect(find.text('IGLUS'), findsOneWidget);
+    await write();
+    expect(asked, [{'word': 'IGLUS'}]);
+    await show('${old}m\t4\tIGLUS\t1\t20\t2\t0\tDaño.\t1\t0\t1\t3\n');
+    expect(find.text('IGLUS escrito.'), findsOneWidget);
+    // Only the one that does the same with less.
+    expect(find.textContaining('IGLUS es mejor que estos'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Borrar'), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Borrar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Borrar'));
+    await tester.pumpAndSettle();
+    expect(gone, ['IG']);
+
+    // What is not in the list, written by the player.
+    await choose(0, 'Escribe el tuyo…');
+    await tester.enterText(find.byType(TextField), 'wa r2');
+    await tester.pumpAndSettle();
+    expect(find.text('WARIGLUS'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'WARWARWAR');
+    await tester.pumpAndSettle();
+    expect(find.text('Un mantra tiene 12 letras como mucho.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+    await tester.enterText(find.byType(TextField), 'WAR');
+    await tester.pumpAndSettle();
+    answer = 3;
+    await write();
+    expect(find.textContaining('No te quedan huecos'), findsOneWidget);
+    expect(find.textContaining('Estos son los que menos falta hacen'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('pieces of mantras: only from what has been seen', () {
+    expect(RudraParts(const [], const []).roots, isEmpty);
+    final p = RudraParts(const ['IG', 'LUS', 'GON', 'KO?TOW', '?HEMEL', 'YOUTOU', 'CRYSTAL'],
+        const ['KOIGTOW', 'SEREHEMEL', 'IGNILUSMA', 'LEFLUSMA', 'ANIMUS', 'TOUNA', 'TEON']);
+    expect(p.prefixes, ['GON', 'KO', 'YOU']);
+    expect(p.roots, ['IG', 'TOU', 'SERE', 'LEF', 'ANIMUS', 'TEON']);
+    expect(p.suffixes, ['LUS', 'NA', 'GON', 'HEMEL', 'LUSMA', 'MA', 'NILUSMA', 'TOW']);
+  });
+
+  testWidgets('with kana a mantra is written whole, and the answer is told', (tester) async {
     const channel = MethodChannel('test/writer');
     final asked = <Object?>[];
     var answer = 1;
@@ -703,20 +783,18 @@ void main() {
     await tester.pumpWidget(GetMaterialApp(
       translations: AppTranslations(),
       locale: const Locale('es', 'ES'),
-      home: const Scaffold(body: RudraWriter(channel: channel, latin: true)),
+      home: const Scaffold(body: RudraWriter(channel: channel)),
     ));
-    await tester.enterText(find.byType(TextField), 'lef na2');
+    await tester.enterText(find.byType(TextField), 'アカ');
     await tester.tap(find.text('Escribir'));
-    await tester.pump();
-    await tester.pump();
-    expect(asked, [{'word': 'LEFNA'}]);
-    expect(find.text('LEFNA escrito.'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(asked, [{'word': 'アカ'}]);
+    expect(find.text('アカ escrito.'), findsOneWidget);
     answer = 2;
-    await tester.enterText(find.byType(TextField), 'LEF');
+    await tester.enterText(find.byType(TextField), 'アカ');
     await tester.tap(find.text('Escribir'));
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('Ya tienes LEF.'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Ya tienes アカ.'), findsOneWidget);
   });
 
   test('those alike share a colour, and each enemy has its drawing', () {

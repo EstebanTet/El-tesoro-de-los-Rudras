@@ -352,13 +352,15 @@ Una partida del juego lleva dentro las historias de los cuatro, así que cada fr
 - Guardado automático: tres archivos por turnos, al cambiar de mapa si pasó un minuto o cada cuatro.
 
 ### Jugar con el dedo (`touch_play.h`)
-- Convierte toques en botones, sin tocar la RAM salvo en el teclado. Las normas de paso están en `$7F8400` + los tiles de la capa (`+$19` de su
-  ficha) + bloque × 2, 16 bits. En interiores, `$0200` se entra hacia la derecha, `$0100` hacia la izquierda, `$0400` hacia
+- Convierte toques en botones, sin tocar la RAM salvo en el teclado. Las normas de paso están en `$7F8400` + bloque × 2,
+  16 bits, para las dos capas. En interiores, `$0200` se entra hacia la derecha, `$0100` hacia la izquierda, `$0400` hacia
   arriba, `$0800` hacia abajo, `$4000` puerta o marca, `$0040` puerta cerrada que se abre al entrar. Los cuatro bits bajos son la altura, y el juego recuerda la
   última en `$0E41` (`$C1:34FA`, tabla en `$C1:3484`): 0 y 8 pasan siempre; 1, 2, 9 y 10 si la recordada es 0 o comparte bit; 6 y 14
   desde la 2; 15 (puente) desde cualquiera menos la 1, y no cambia la recordada; el resto no.
   Muchas marcas `$4000` no llevan a ninguna parte: avisan a la historia de que se ha pasado. La ruta las cruza solo si no hay otra.
   En el mundo (escenas 0-9) se pisa si hay algo en `$0019`, y una entrada lleva `$8000` y `$0400` a la vez.
+- La capa sobre la que se anda la dice `$7E:0E21` (`$0F00` la primera, `$1000` la segunda, en unos treinta escenarios): de su ficha salen
+  la rejilla (`+$17`) y el tamaño. Leer siempre la primera era lo que rompía el toque en esos sitios.
 - Un viaje sigue hasta llegar: aguanta los combates por el camino, cambia de ruta si algo cierra el paso y se rinde tras doce
   casillas que no ceden. Al empezar un combate el personaje se queda quieto antes del fundido: no es una pared (`over_`).
 - Quien juega está en `$7E1200` y los demás desde `$7E1300`, 48 bytes cada uno: `+$00` el siguiente (0, el último), `+$06` bit 2
@@ -484,11 +486,18 @@ la primera pantalla sale de ahí, aunque la respuesta de GitHub llegara cuando y
   menos de 300 casillas, es una «Casa».
 
 ### Mantras
-- Borrar uno es dejar a cero su ficha (`$7E:E200`, 32 bytes) y su nombre (`$7E:E600`), lo mismo que hace el juego al borrar la palabra en su menú.
+- Borrar uno es dejar a cero su ficha (`$7E:E200`, 32 bytes) y su nombre entero (`mantra_names.h`), lo mismo que hace el juego al borrar la palabra en su menú.
 - Estrellas (`strengthOf`, en `rudra_battle.cpp`): el poder (+$10) según la cuenta que usa el juego (+$14 & 15: 6 daño, 5 cura, 3 cambia
   atributos). El daño tiene seis escalones, 10, 20, 35, 55, 80 y 110; lo demás llega a unos 60. Medido con más de 400 palabras escritas en el juego.
   Los que solo surten efecto o no (estados, invencible…) no llevan estrellas. Hay palabras con poder 0 (BRASOA): hacen algo, por el espíritu de
   quien las dice, y llevan media. Tres con poder 0 suman 3 de daño, con 10 suman 25; con 100 de espíritu, 59 y 77.
+
+- Nombre entero: `$7E:E600`. En las traducciones (12 letras) ahí solo caben los 16 primeros; del 17 al 32 están en `$7E:EF40`, y lo que sigue a
+  `$7E:E6C0` es del juego. Hasta la 1.8.9 el Port no lo sabía: `mendNames` pone las seis letras de la ficha a los que quedaron sin nombre.
+- Constructor (`rudra_maker.dart`): las partes salen de `RudraParts`, a partir de lo nombrado en los diálogos y de los mantras de la lista y la reserva.
+  Con `?` cuenta lo que hay a cada lado. Un mantra propio sin lexema conocido sale entero como lexema. Con kanas se escribe la palabra entera.
+- Cuál sobra (`RudraMantra.beats`): mismo tono, efecto y objetivo, con al menos la misma fuerza y sin gastar más. En lo que no es daño ni cura, además
+  la misma descripción.
 
 ### Preferencias del dispositivo
 `DeviceOptions` (`device.xml`): lo que no debe pasar de un dispositivo a otro. Fuera de los `.rudras`, de la nube y de la copia de Android.

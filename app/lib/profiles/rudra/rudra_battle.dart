@@ -51,7 +51,14 @@ class RudraMantra {
 
   String get label => name.isEmpty ? 'rudra_mantra_n'.trParams({'n': '$number'}) : name;
 
-  /// Those of the list, or the ones put aside ('z').
+  /// For the same thing, to compare them. How strong only means something at harming and curing.
+  bool like(RudraMantra o) =>
+      tone == o.tone && effect == o.effect && all == o.all && (effect == 1 || effect == 2 || about == o.about);
+
+  /// Does as much for less, or more for the same.
+  bool beats(RudraMantra o) => like(o) && power >= o.power && cost <= o.cost && (power > o.power || cost < o.cost);
+
+  /// Those of the list or the ones put aside ('z').
   static List<RudraMantra> parse(String? text, [String what = 'm']) => [
         for (final f in (text ?? '').split('\n').map((l) => l.split('\t')))
           if (f[0] == what && f.length >= 8)

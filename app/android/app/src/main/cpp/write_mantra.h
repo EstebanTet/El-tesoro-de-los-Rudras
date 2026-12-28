@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "mantra_names.h"
 #include "use_item.h"
 
 namespace rudra {
@@ -60,7 +61,7 @@ inline MantraWord mantraWord(const std::string& text, bool latin) {
 
 inline Written writeMantra(const UseHost& host, const std::string& text, bool latin) {
   constexpr uint32_t kUp = 1 << 4, kDown = 1 << 5, kLeft = 1 << 6, kRight = 1 << 7, kA = 1 << 8, kX = 1 << 9;
-  constexpr int kMantras = 0xe200, kCount = 32, kEach = 32, kWhole = 0xe600;
+  constexpr int kMantras = 0xe200, kCount = 32, kEach = 32;
   constexpr int kRow = 0xbbd, kPage = 0xbbe, kScreen = 0xbc8, kWord = 0xb98, kRows = 8;
   const int name = latin ? 0 : 0x1a, room = latin ? 12 : 6;
   const MantraWord word = mantraWord(text, latin);
@@ -73,8 +74,8 @@ inline Written writeMantra(const UseHost& host, const std::string& text, bool la
   };
   int slot = -1;
   for (int i = kCount - 1; i >= 0; --i) {
-    if (!w[kMantras + i * kEach + name] && !w[kWhole + i * room]) slot = i;
-    else if (is(w + kWhole + i * room)) return Written::kAlready;
+    if (!w[kMantras + i * kEach + name]) slot = i;
+    else if (is(w + wholeName(i, latin))) return Written::kAlready;
   }
   if (slot < 0) return Written::kFull;
 
@@ -115,23 +116,23 @@ inline Written writeMantra(const UseHost& host, const std::string& text, bool la
     type(0, 1, 40);  // OK
     w = host.wram();
     made.assign(w + kMantras + slot * kEach, w + kMantras + (slot + 1) * kEach);
-    whole.assign(w + kWhole + slot * room, w + kWhole + (slot + 1) * room);
+    whole.assign(w + wholeName(slot, latin), w + wholeName(slot, latin) + room);
     ok = std::equal(word.letters.begin(), word.letters.begin() + std::min(size, 6), made.begin() + name);
   }
   if (!host.load(before) || !ok) return Written::kNotNow;
   w = host.wram();
   std::copy(made.begin(), made.end(), w + kMantras + slot * kEach);
-  std::copy(whole.begin(), whole.end(), w + kWhole + slot * room);
+  std::copy(whole.begin(), whole.end(), w + wholeName(slot, latin));
   return Written::kDone;
 }
 
 // Out of the player's list, as the game leaves it when its word is wiped off: the place stays empty.
 inline bool eraseMantra(uint8_t* w, int n, bool latin) {
-  constexpr int kMantras = 0xe200, kWhole = 0xe600, kEach = 32, kCount = 32;
+  constexpr int kMantras = 0xe200, kEach = 32, kCount = 32;
   const int room = latin ? 12 : 6;
   if (n < 0 || n >= kCount || !w[kMantras + n * kEach + (latin ? 0 : 0x1a)]) return false;
   std::fill_n(w + kMantras + n * kEach, kEach, 0);
-  std::fill_n(w + kWhole + n * room, room, 0);
+  std::fill_n(w + wholeName(n, latin), room, 0);
   return true;
 }
 

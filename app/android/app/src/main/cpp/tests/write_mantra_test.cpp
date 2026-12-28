@@ -40,6 +40,7 @@ int main() {
     const bool gone = (i >= 0xe240 && i < 0xe260) || (i >= 0xe618 && i < 0xe624);
     assert(w[i] == (gone ? 0 : 7));
   }
+  assert(rudra::eraseMantra(w.data(), 16, true) && !w[0xef40] && !w[0xef4b] && w[0xef4c] == 7 && w[0xe6c0] == 7);
   assert(!rudra::eraseMantra(w.data(), 2, true) && !rudra::eraseMantra(w.data(), 32, true) && !rudra::eraseMantra(w.data(), -1, false));
   assert(rudra::eraseMantra(w.data(), 0, false) && w[0xe605] == 0 && w[0xe606] == 7);
   std::puts("ok");

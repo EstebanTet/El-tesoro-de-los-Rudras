@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../ui/app_theme.dart';
 import 'rudra_battle.dart';
+import 'rudra_bag.dart';
 import 'rudra_mantras.dart';
 
 /// Five stars, filled by halves.
@@ -64,6 +65,11 @@ class RudraMantraCard extends StatelessWidget {
         builder: (_) => RudraMantraCard(mantra, canErase: onErase != null, move: onMove == null ? null : move));
     if (erase == false) onMove?.call(mantra);
     if (erase != true || !context.mounted) return;
+    await ask(context, mantra, onErase);
+  }
+
+  /// `onErase` if the player is sure.
+  static Future<void> ask(BuildContext context, RudraMantra mantra, ValueChanged<RudraMantra>? onErase) async {
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -126,6 +132,51 @@ class RudraMantraCard extends StatelessWidget {
         if (move != null) TextButton(onPressed: () => Navigator.pop(context, false), child: Text(move!.tr)),
         TextButton(onPressed: () => Navigator.pop(context), child: Text('rudra_recap_close'.tr)),
       ],
+    );
+  }
+}
+
+/// One of a list. Touching it tells more.
+class RudraMantraLine extends StatelessWidget {
+  const RudraMantraLine(this.mantra, {super.key, this.named = false, this.onErase, this.move, this.onMove});
+  final ValueChanged<RudraMantra>? onErase, onMove;
+  final String? move;
+
+  /// Says its kind: where no heading does.
+  final bool named;
+  final RudraMantra mantra;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final tone = named ? rudraTone(mantra.tone) : null;
+    return InkWell(
+      onTap: () => RudraMantraCard.open(context, mantra, onErase: onErase, move: move, onMove: onMove),
+      child: RudraLine(
+      tone: mantra.tone,
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Text(mantra.label, style: t.titleMedium),
+              if (tone case (final name, final color)?) ...[
+                const SizedBox(width: 12),
+                Icon(Icons.circle, size: 12, color: Color(color)),
+                const SizedBox(width: 6),
+                Flexible(child: Text(name.tr, overflow: TextOverflow.ellipsis, style: t.bodyMedium)),
+              ],
+            ]),
+            Text([if (mantra.about.isNotEmpty) mantra.about, mantra.target].join(' · '),
+                style: t.bodyMedium?.copyWith(color: Snes.muted)),
+          ]),
+        ),
+        const SizedBox(width: 12),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('${mantra.cost} ${'rudra_mp'.tr}', style: t.titleMedium?.copyWith(color: Snes.yellow)),
+          if (mantra.halves > 0) RudraStars(mantra.halves),
+        ]),
+      ]),
+      ),
     );
   }
 }

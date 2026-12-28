@@ -8,11 +8,13 @@
 #include <cstdio>
 #include <vector>
 
+#include "mantra_names.h"
+
 namespace rudra {
 
 class MantraReserve {
  public:
-  static constexpr int kList = 0xe200, kWhole = 0xe600, kEach = 32, kCount = 32, kRoom = 12;
+  static constexpr int kList = 0xe200, kEach = 32, kCount = 32, kRoom = 12;
   static constexpr size_t kMost = 500;
   using One = std::array<uint8_t, kEach + kRoom>;  // as in the list, and its whole name
 
@@ -26,6 +28,7 @@ class MantraReserve {
   // Only while walking, as all of this. With `on` there is always a free place: the last one gives it up,
   // unless it has just been written.
   void tick(uint8_t* w, bool latin, bool on) {
+    if (latin) mendNames(w);
     uint32_t has = 0;
     for (int n = 0; n < kCount; ++n) if (used(w, n, latin)) has |= 1u << n;
     if (const uint32_t come = has & ~had_; had_ && come) for (int n = 0; n < kCount; ++n) if (come >> n & 1) latest_ = n;
@@ -45,7 +48,7 @@ class MantraReserve {
     if (n < 0 || n >= kCount || !used(w, n, latin) || all_.size() >= kMost) return false;
     all_.push_back(take(w, n, latin));
     std::fill_n(w + kList + n * kEach, kEach, 0);
-    std::fill_n(w + kWhole + n * room(latin), room(latin), 0);
+    std::fill_n(w + wholeName(n, latin), room(latin), 0);
     had_ &= ~(1u << n);
     return true;
   }
@@ -57,7 +60,7 @@ class MantraReserve {
       if (used(w, n, latin)) continue;
       const One& o = all_[i];
       std::copy(o.begin(), o.begin() + kEach, w + kList + n * kEach);
-      std::copy_n(o.begin() + kEach, room(latin), w + kWhole + n * room(latin));
+      std::copy_n(o.begin() + kEach, room(latin), w + wholeName(n, latin));
       all_.erase(all_.begin() + i);
       return true;
     }
@@ -72,14 +75,19 @@ class MantraReserve {
 
   void write(FILE* f) const { for (const One& o : all_) std::fwrite(o.data(), 1, o.size(), f); }
   void read(FILE* f) {
-    for (One o; all_.size() < kMost && std::fread(o.data(), 1, o.size(), f) == o.size();) all_.push_back(o);
+    for (One o; all_.size() < kMost && std::fread(o.data(), 1, o.size(), f) == o.size();) {
+      // Until 1.8.9 those that came from the places 17 to 32 brought something else as their whole name.
+      if (o[0] >= 0xe6 && !std::equal(o.begin(), o.begin() + 6, o.begin() + kEach))
+        std::copy_n(o.begin(), 6, o.begin() + kEach), std::fill(o.begin() + kEach + 6, o.end(), 0);
+      all_.push_back(o);
+    }
   }
 
  private:
   static One take(const uint8_t* w, int n, bool latin) {
     One o{};
     std::copy_n(w + kList + n * kEach, kEach, o.begin());
-    std::copy_n(w + kWhole + n * room(latin), room(latin), o.begin() + kEach);
+    std::copy_n(w + wholeName(n, latin), room(latin), o.begin() + kEach);
     return o;
   }
   static bool same(const One& a, const One& b, bool latin) {

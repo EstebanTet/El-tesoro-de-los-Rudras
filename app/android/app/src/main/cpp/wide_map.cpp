@@ -437,12 +437,14 @@ extern "C" void dsnes_touch_view(rudra::TouchView* v) {
   }
   PPUfast::Line* ref = mapLine();
   if (!ref || !ref->io.displayBrightness) return;
-  int n = 0;
-  Layer l = readLayer(0, bgOf(*ref, 0));
-  if (!l.match) l = readLayer(n = 1, bgOf(*ref, 1));
-  const uint8* s = cpu.wram + 0xf00;
+  // $0E21 is the layer one walks on. Nearly always the first; in some thirty scenes, the second.
+  const int feet = u16(cpu.wram + 0xe21) == 0x1000;
+  int n = feet;
+  Layer l = readLayer(n, bgOf(*ref, n));
+  if (!l.match) n = !feet, l = readLayer(n, bgOf(*ref, n));
+  const uint8* s = cpu.wram + 0xf00 + feet * 0x100;
   if (!l.match || s[0x13] != l.w || s[0x14] != l.h) return;
-  const int rules = 0x8400 + u16(s + 0x19), grid = u16(s + 0x17);
+  const int rules = 0x8400, grid = u16(s + 0x17);
   if (rules + 0x200 > 0x10000 || grid + l.w * l.h > 0x6c00) return;
   v->map = true;
   // The game waits for each frame inside the loop it is in, and its address stays on the stack:
