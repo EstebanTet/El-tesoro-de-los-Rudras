@@ -15,6 +15,8 @@
 - El diccionario y el constructor tienen cada uno su botón, con recuadro.
 - En el diccionario, dentro de cada clase, van primero los mantras que más hacen por cada PM.
 - Corregida una frase de Solon mal traducida: ahora dice lo mismo que en japonés.
+- Arreglado un cierre al volver atrás en los menús con un dedo puesto en una opción.
+- En SteamOS, el tutorial explica qué botón es cada uno.
 
 ## English
 
@@ -25,3 +27,5 @@
 - The dictionary and the builder each have their own framed button.
 - In the dictionary, within each kind, the mantras that do the most for each MP come first.
 - Spanish translation: fixed one of Solon's lines, which now says the same as in Japanese.
+- Fixed a crash when going back in the menus with a finger on an option.
+- On SteamOS, the tutorial explains which button is which.

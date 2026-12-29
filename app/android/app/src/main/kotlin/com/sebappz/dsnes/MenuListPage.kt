@@ -42,6 +42,7 @@ class MenuListPage(context: Context) : FrameLayout(context) {
     private val rows = mutableListOf<View>()
     private var index = 0
     private var before = 0
+    private var emptying = false
     private val frame = FrameLayout(context)
 
     val isOpen get() = visibility == VISIBLE
@@ -95,9 +96,12 @@ class MenuListPage(context: Context) : FrameLayout(context) {
     private fun show(new: Page) {
         page = new
         title.text = new.heading
-        index = new.index
         rows.clear()
+        // A finger on one of them is told that it goes: that must not bring the rows back in the middle.
+        emptying = true
         list.removeAllViews()
+        emptying = false
+        index = new.index
         val items = new.source()
         // Two saved games to choose from go side by side where they fit.
         val pair = items.size == 2 && items.all { it.card != null } && width(WIDE) >= dp(560f)
@@ -109,7 +113,7 @@ class MenuListPage(context: Context) : FrameLayout(context) {
         items.forEachIndexed { i, item ->
             val row = item.card?.let { GameCard(context, it) } ?: row(item)
             row.setOnClickListener { index = i; activate() }
-            row.lightAtOnce({ before = index; index = i; refresh() }) { index = before; refresh() }
+            row.lightAtOnce({ before = index; index = i; refresh() }) { if (!emptying) { index = before; refresh() } }
             rows += row
             if (side != null) {
                 side.addView(row, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = dp(12f) })

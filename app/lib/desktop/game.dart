@@ -1012,10 +1012,14 @@ class Game extends ChangeNotifier {
 
   List<(String, List<InlineSpan>)> _tutorialPages() {
     String keys(Act act) => _keysOf(act);
+    String where(List<Act> acts) => [
+          for (final key in {for (final act in acts) ...PadKey.where(map.keys[act] ?? 0)}) '\n${key.tr}',
+        ].join();
     return [
       for (final (name, text) in [
-        ('panel', 'pc_tutorial_panel'.trParams({'panel': keys(Act.panel)})),
-        ('pause', 'pc_tutorial_pause'.trParams({'pause': keys(Act.pause), 'fast': keys(Act.fast), 'rewind': keys(Act.rewind)})),
+        ('panel', 'pc_tutorial_panel'.trParams({'panel': keys(Act.panel)}) + where([Act.panel])),
+        ('pause', 'pc_tutorial_pause'.trParams({'pause': keys(Act.pause), 'fast': keys(Act.fast), 'rewind': keys(Act.rewind)}) +
+              where([Act.pause, Act.fast, Act.rewind])),
         ('write', 'pc_tutorial_write'.tr),
         ('copy', 'pc_tutorial_copy'.tr),
       ])

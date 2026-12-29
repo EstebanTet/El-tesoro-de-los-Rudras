@@ -20,7 +20,8 @@ enum Act {
       };
 }
 
-/// The physical buttons, as rudras_pad_start tells them, by position: the names are those of a Steam Deck.
+/// The physical buttons, as rudras_pad_start tells them, by position: the names are those of a Steam Deck,
+/// but for Select and Start: it calls them View and Menu, and they only have a drawing.
 abstract final class PadKey {
   static const a = 1 << 0, b = 1 << 1, x = 1 << 2, y = 1 << 3, view = 1 << 4, menu = 1 << 6, l3 = 1 << 7, r3 = 1 << 8,
       l1 = 1 << 9, r1 = 1 << 10, up = 1 << 11, down = 1 << 12, left = 1 << 13, right = 1 << 14, l2 = 1 << 21, r2 = 1 << 22;
@@ -29,9 +30,13 @@ abstract final class PadKey {
   static const directions = up | down | left | right | stickUp | stickDown | stickLeft | stickRight | lookUp | lookDown | lookLeft | lookRight;
 
   static const _names = {
-    a: 'A', b: 'B', x: 'X', y: 'Y', view: 'View', 1 << 5: 'Steam', menu: 'Menu', l3: 'L3', r3: 'R3', l1: 'L1', r1: 'R1',
+    a: 'A', b: 'B', x: 'X', y: 'Y', view: 'Select', 1 << 5: 'Steam', menu: 'Start', l3: 'L3', r3: 'R3', l1: 'L1', r1: 'R1',
     1 << 15: 'Misc', 1 << 16: 'R4', 1 << 17: 'L4', 1 << 18: 'R5', 1 << 19: 'L5', 1 << 20: 'Touchpad', l2: 'L2', r2: 'R2',
   };
+
+  /// Those with no name written on them, and the text that says which they are.
+  static const _where = {view: 'pc_where_select', menu: 'pc_where_start', l3: 'pc_where_l3', r3: 'pc_where_r3'};
+  static List<String> where(int mask) => [for (final e in _where.entries) if (mask & e.key != 0) e.value];
 
   static String name(int mask) => [for (final e in _names.entries) if (mask & e.key != 0) e.value].join(' + ');
 }
