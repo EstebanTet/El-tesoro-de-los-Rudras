@@ -678,7 +678,7 @@ const Map<String, String> frFR = {
   'pc_menu_language': "Langue des menus",
   'pc_language_game': "La même que le jeu",
   'pc_backup_hint': "Tes parties et tes états sont remplacés par les siens et le jeu redémarre.",
-  'pc_update_hint': "�ouverture du jeu. Remplace le fichier par le nouveau : tes parties sont conservées.",
+  'pc_update_hint': "Remplace le fichier par le nouveau : tes parties sont conservées.",
   'pc_update_get': "Aller télécharger la",
   'pc_tutorial_panel': "Appuie sur @panel pour voir le panneau du jeu : groupe, objets, mantras, carte, dialogues… Déplace-toi avec la croix et change d’onglet avec L1 et R1. Appuie encore sur @panel pour revenir.",
   'pc_tutorial_pause': "@pause ouvre le menu pause. Maintiens @fast pour accélérer le jeu et @rewind pour le rembobiner. Change les boutons dans Options → Contrôles.",
