@@ -60,6 +60,9 @@ class RudraMantra {
   /// Does as much for less, or more for the same.
   bool beats(RudraMantra o) => like(o) && power >= o.power && cost <= o.cost && (power > o.power || cost < o.cost);
 
+  /// What it does for each MP; 0 for those that do not go by strength.
+  double get worth => halves == 0 ? 0 : power / (cost < 1 ? 1 : cost);
+
   /// Those of the list or the ones put aside ('z').
   static List<RudraMantra> parse(String? text, [String what = 'm']) => [
         for (final f in (text ?? '').split('\n').map((l) => l.split('\t')))
@@ -72,13 +75,16 @@ class RudraMantra {
 }
 
 /// The mantras by what they are about, in the order of [rudraToneOrder]; those of none at the end. In each, the
-/// strongest first and, of those alike, the cheapest. The game's own list stays as it is.
-List<(int, List<RudraMantra>)> rudraByTone(List<RudraMantra> mantras) {
+/// strongest first and, of those alike, the cheapest; with [worth], first those that do more for each MP.
+/// The game's own list stays as it is.
+List<(int, List<RudraMantra>)> rudraByTone(List<RudraMantra> mantras, {bool worth = false}) {
   final kinds = <int, List<RudraMantra>>{for (final tone in rudraToneOrder) tone: [], 0: []};
   for (final m in mantras) {
     (kinds[m.tone] ?? kinds[0]!).add(m);
   }
-  int order(RudraMantra a, RudraMantra b) => a.halves != b.halves
+  int order(RudraMantra a, RudraMantra b) => worth && a.worth != b.worth
+      ? b.worth.compareTo(a.worth)
+      : a.halves != b.halves
       ? b.halves - a.halves
       : a.power != b.power
           ? b.power - a.power

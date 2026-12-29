@@ -6,11 +6,12 @@ import '../../ui/app_theme.dart';
 import 'rudra_battle.dart';
 import 'rudra_mantra_card.dart';
 import 'rudra_mantras.dart';
+import 'rudra_own_parts.dart';
 import 'rudra_writer.dart';
 
-/// Makes a mantra out of three pieces, and puts it side by side with those of its kind.
+/// Makes a mantra out of three pieces, or written whole, and puts it side by side with those of its kind.
 class RudraMaker extends StatefulWidget {
-  const RudraMaker({super.key, required this.channel, required this.mantras, required this.parts, this.onErase, this.onKeep});
+  const RudraMaker({super.key, required this.channel, required this.mantras, required this.parts, this.onErase, this.onKeep, this.own});
 
   final MethodChannel channel;
 
@@ -20,6 +21,9 @@ class RudraMaker extends StatefulWidget {
 
   /// Null while they cannot be done.
   final ValueChanged<RudraMantra>? onErase, onKeep;
+
+  /// The pieces the player has kept; those of the app if null.
+  final RudraOwnParts? own;
 
   @override
   State<RudraMaker> createState() => _RudraMakerState();
@@ -35,19 +39,39 @@ class _RudraMakerState extends State<RudraMaker> {
   /// Name of the one it is compared with, when the player chooses it.
   String? _against;
 
-  String get _word => _pieces.map((p) => p.letters).join();
+  late final _own = widget.own ?? RudraOwnParts();
+
+  /// The mantra: what the pieces make, or what the player writes in its place.
+  final _whole = TextEditingController();
+  String get _word => _whole.text;
+
+  /// The root of the one written.
+  String _root = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _own.load().then((_) {
+      if (mounted) setState(() {});
+    }).catchError((_) {});  // without those kept
+  }
 
   @override
   void dispose() {
     for (final p in _pieces) {
       p.own.dispose();
+      p.focus.dispose();
     }
+    _whole.dispose();
     super.dispose();
   }
 
   Future<void> _write() async {
     final word = _word;
     if (word.isEmpty || word.length > _most || _busy) return;
+    _pieces.where((p) => p.chosen == _Piece.write).forEach(_keep);
+    final root = _pieces[1].letters;
+    _root = root.isNotEmpty ? root : RudraParts(const [], [word]).roots.firstOrNull ?? '';
     setState(() {
       _busy = true;
       _answer = null;
@@ -62,33 +86,58 @@ class _RudraMakerState extends State<RudraMaker> {
 
   void _change(VoidCallback how) => setState(() {
         how();
+        _whole.text = _pieces.map((p) => p.letters).join();
         _answer = _against = null;
       });
+
+  /// Keeps what is written in a piece, and chooses it.
+  void _keep(_Piece p) {
+    final s = p.own.text;
+    if (s.isEmpty) return;
+    _change(() {
+      _own.add(_pieces.indexOf(p), s);  // also if it is known here: another game may not know it
+      p.chosen = s;
+      p.own.clear();
+    });
+    p.focus.requestFocus();  // a gamepad goes on from there
+  }
+
+  List<String> _found(_Piece p) => [widget.parts.prefixes, widget.parts.roots, widget.parts.suffixes][_pieces.indexOf(p)];
+  List<String> _known(_Piece p) => {..._found(p), ..._own.all[_pieces.indexOf(p)]}.toList();
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final known = [widget.parts.prefixes, widget.parts.roots, widget.parts.suffixes];
     final word = _word, long = word.length > _most;
     return ListView(children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (final (i, p) in _pieces.indexed) ...[
           if (i > 0) const SizedBox(width: 10),
-          Expanded(child: _choice(p, known[i])),
+          Expanded(child: _choice(p, _known(p))),
         ],
       ]),
       const SizedBox(height: 12),
       Row(children: [
         Expanded(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(word.isEmpty ? '—' : word,
-                style: t.headlineSmall?.copyWith(color: long ? Snes.red : Snes.yellow, fontWeight: FontWeight.w700)),
+          child: RudraLetters(
+            text: _whole,
+            latin: true,
+            hint: 'rudra_maker_whole',
+            enabled: !_busy,
+            style: t.titleLarge?.copyWith(color: long ? Snes.red : Snes.yellow, fontWeight: FontWeight.w700),
+            // Written by hand, it is no longer what the pieces make.
+            onChanged: (_) => setState(() {
+              for (final p in _pieces) {
+                p.chosen = '';
+                p.own.clear();
+              }
+              _answer = _against = null;
+            }),
+            onDone: _write,
           ),
         ),
         const SizedBox(width: 10),
-        RudraWriteButton(busy: _busy, onPressed: word.isEmpty || long ? null : _write),
+        RudraWriteButton(busy: _busy, label: 'rudra_maker_create', onPressed: word.isEmpty || long ? null : _write),
       ]),
       if (long)
         Text('rudra_maker_long'.tr, style: t.bodyLarge?.copyWith(color: Snes.red)),
@@ -148,6 +197,7 @@ class _RudraMakerState extends State<RudraMaker> {
         decoration: Snes.panel(color: Snes.surface),
         child: DropdownButton<String>(
           value: p.chosen,
+          focusNode: p.focus,
           isExpanded: true,
           itemHeight: null,
           padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -188,8 +238,25 @@ class _RudraMakerState extends State<RudraMaker> {
       if (p.chosen == _Piece.write)
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: RudraLetters(
-              text: p.own, latin: true, hint: p.name, enabled: !_busy, autofocus: true, onChanged: (_) => _change(() {}), onDone: _write),
+          child: Row(children: [
+            Expanded(
+              child: RudraLetters(
+                  text: p.own, latin: true, hint: p.name, enabled: !_busy, autofocus: true, onChanged: (_) => _change(() {}), onDone: () => _keep(p)),
+            ),
+            const SizedBox(width: 6),
+            OutlinedButton(onPressed: _busy || p.own.text.isEmpty ? null : () => _keep(p), child: Text('rudra_part_keep'.tr)),
+          ]),
+        ),
+      if (_own.all[_pieces.indexOf(p)].contains(p.chosen))
+        TextButton(
+          onPressed: _busy
+              ? null
+              : () => _change(() {
+                    _own.remove(_pieces.indexOf(p), p.chosen);
+                    if (!_found(p).contains(p.chosen)) p.chosen = '';
+                    p.focus.requestFocus();
+                  }),
+          child: Text('rudra_part_drop'.trParams({'n': p.chosen}), textAlign: TextAlign.center),
         ),
     ]);
   }
@@ -206,7 +273,7 @@ class _RudraMakerState extends State<RudraMaker> {
     final made = all.where((m) => m.name == word).firstOrNull;
     if (made == null) return const [];  // the list is about to come, or it has been deleted
     // With what is added, the game may make something else of the root.
-    final root = _pieces[1].letters;
+    final root = _root;
     final was = rudraTone(rudraRoots[root] ?? all.where((m) => m.name == root).firstOrNull?.tone ?? 0), now = rudraTone(made.tone);
     final turned = was == null || now == null || was == now
         ? null
@@ -350,6 +417,7 @@ class _Piece {
 
   final String name;
   final own = TextEditingController();
+  final focus = FocusNode();
   String chosen = '';
 
   String get letters => chosen == write ? own.text : chosen;

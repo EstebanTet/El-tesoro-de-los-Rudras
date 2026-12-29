@@ -12,6 +12,7 @@ import 'package:dsnes/profiles/rudra/rudra_maker.dart';
 import 'package:dsnes/profiles/rudra/rudra_mantras.dart';
 import 'package:dsnes/profiles/rudra/rudra_music.dart';
 import 'package:dsnes/profiles/rudra/rudra_orders.dart';
+import 'package:dsnes/profiles/rudra/rudra_own_parts.dart';
 import 'package:dsnes/profiles/rudra/rudra_panel.dart';
 import 'package:dsnes/profiles/rudra/rudra_writer.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +27,8 @@ void main() {
     expect([for (final (tone, some) in rudraByTone(all)) (tone, [for (final m in some) m.number]).toString()],
         ['(64, [3])', '(1, [4, 1])', '(2, [5])', '(0, [2])']);
     expect(all.first.name, 'IG');
+    // By what they do for each MP: IG gives 10, and IGTIO 4.
+    expect([for (final (_, some) in rudraByTone(all, worth: true)) [for (final m in some) m.number]].toString(), '[[3], [1, 4], [5], [2]]');
   });
 
   test('party: only marked slots, none before a game is loaded', () {
@@ -710,6 +713,9 @@ void main() {
       asked.add(call.arguments);
       return answer;
     });
+    List? kept = [['WI'], [], []];
+    RudraOwnParts own() => RudraOwnParts(read: () async => kept, write: (all) async => kept = [for (final l in all) [...l]]);
+    String word() => tester.widget<RudraLetters>(find.byType(RudraLetters).last).text.text;
     Future<void> show(String list) => tester.pumpWidget(GetMaterialApp(
           translations: AppTranslations(),
           locale: const Locale('es', 'ES'),
@@ -718,6 +724,7 @@ void main() {
               channel: channel,
               mantras: RudraMantra.parse(list),
               parts: RudraParts(const ['LUS', 'IG'], const ['LEF']),
+              own: own(),
               onErase: (m) => gone.add(m.name),
             ),
           ),
@@ -730,8 +737,8 @@ void main() {
     }
 
     Future<void> write() async {
-      await tester.ensureVisible(find.text('Escribir'));
-      await tester.tap(find.text('Escribir'));
+      await tester.ensureVisible(find.text('Crear mantra'));
+      await tester.tap(find.text('Crear mantra'));
       await tester.pumpAndSettle();
     }
 
@@ -740,7 +747,7 @@ void main() {
     await show(old);
     await choose(1, 'IG (fuego)');
     await choose(2, 'LUS (fuerza +10)');
-    expect(find.text('IGLUS'), findsOneWidget);
+    expect(word(), 'IGLUS');
     await write();
     expect(asked, [{'word': 'IGLUS'}]);
     await show('${old}m\t4\tIGLUS\t1\t20\t2\t0\tDaño.\t1\t0\t1\t3\n');
@@ -774,25 +781,62 @@ void main() {
 
     // What is not in the list, written by the player.
     await choose(0, 'Escribe el tuyo…');
-    await tester.enterText(find.byType(TextField), 'wa r2');
+    await tester.enterText(find.byType(TextField).first, 'wa r2');
     await tester.pumpAndSettle();
-    expect(find.text('WARIGLUS'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'WARWARWAR');
+    expect(word(), 'WARIGLUS');
+    await tester.enterText(find.byType(TextField).first, 'WARWARWAR');
     await tester.pumpAndSettle();
     expect(find.text('Un mantra tiene 12 letras como mucho.'), findsOneWidget);
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
-    await tester.enterText(find.byType(TextField), 'WAR');
+    await tester.enterText(find.byType(TextField).first, 'WAR');
     await tester.pumpAndSettle();
+    // Accepting it keeps it, and waits for the rest.
+    final before = asked.length;
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(asked.length, before);
+    expect(kept, [['WI', 'WAR'], [], []]);
+    expect(word(), 'WARIGLUS');
+    expect(find.text('Quitar WAR de los guardados'), findsOneWidget);
     answer = 3;
     await write();
+    expect(asked.last, {'word': 'WARIGLUS'});
     expect(find.textContaining('No te quedan huecos'), findsOneWidget);
     expect(find.textContaining('Estos son los que menos falta hacen'), findsOneWidget);
+    // There for another game, until it is taken out.
+    await tester.pumpWidget(const SizedBox());
+    await show(old);
+    await tester.pumpAndSettle();
+    await choose(0, 'WAR (fuerza +16)');
+    await tester.tap(find.text('Quitar WAR de los guardados'));
+    await tester.pumpAndSettle();
+    expect(kept, [['WI'], [], []]);
+    expect(word(), '');
+    // One that this game knows is kept too, for those that do not.
+    await choose(2, 'Escribe el tuyo…');
+    await tester.enterText(find.byType(TextField).first, 'LUS');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    expect(kept, [['WI'], [], ['LUS']]);
+    await tester.tap(find.text('Quitar LUS de los guardados'));
+    await tester.pumpAndSettle();
+    expect(word(), 'LUS');  // still known
+    // Written whole.
+    answer = 1;
+    await choose(1, 'IG (fuego)');
+    await tester.enterText(find.byType(TextField), 'aquna');
+    await tester.pumpAndSettle();
+    await write();
+    expect(asked.last, {'word': 'AQUNA'});
     await tester.pumpWidget(const SizedBox());
   });
 
   test('pieces of mantras: only from what has been seen', () {
     expect(RudraParts(const [], const []).roots, isEmpty);
     expect(RudraParts(const ['IGNATES'], const []).suffixes, ['NATES']);
+    expect(RudraParts(const ['ES?IRI'], const []).prefixes, ['ES']);
+    expect(RudraParts(const ['ES?IRI'], const []).suffixes, ['IRI']);
     // What has been heard in one real game, and the mantras written in it.
     final p = RudraParts(const [
       'LUS', 'TOME', 'PHEMEL', 'SERE', 'SOA', 'TRICK', 'CORBO?IS', 'P?TEIE', 'KO?TOW', '?HEMEL', 'LEF', 'TOU', 'IG', 'TEO',

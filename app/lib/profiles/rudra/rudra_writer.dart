@@ -38,6 +38,7 @@ class RudraLetters extends StatefulWidget {
     this.autofocus = false,
     this.onChanged,
     this.onDone,
+    this.style,
     this.focus = const BottomWindowFocus(),
   });
 
@@ -50,6 +51,7 @@ class RudraLetters extends StatefulWidget {
   final bool enabled, autofocus;
   final ValueChanged<String>? onChanged;
   final VoidCallback? onDone;
+  final TextStyle? style;
 
   @override
   State<RudraLetters> createState() => _RudraLettersState();
@@ -89,7 +91,7 @@ class _RudraLettersState extends State<RudraLetters> {
       enableSuggestions: !widget.latin,
       textCapitalization: TextCapitalization.characters,
       textInputAction: TextInputAction.done,
-      style: t.titleMedium,
+      style: widget.style ?? t.titleMedium,
       inputFormatters: [
         if (widget.latin) ...[
           FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]')),
@@ -153,7 +155,8 @@ class _RudraWriterState extends State<RudraWriter> {
 }
 
 class RudraWriteButton extends StatelessWidget {
-  const RudraWriteButton({super.key, required this.busy, this.onPressed});
+  const RudraWriteButton({super.key, required this.busy, this.onPressed, this.label = 'rudra_write'});
+  final String label;
   final bool busy;
   final VoidCallback? onPressed;
 
@@ -163,7 +166,7 @@ class RudraWriteButton extends StatelessWidget {
         onPressed: busy ? () {} : onPressed,
         child: busy
             ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.5, color: Snes.yellow))
-            : Text('rudra_write'.tr),
+            : Text(label.tr),
       );
 }
 

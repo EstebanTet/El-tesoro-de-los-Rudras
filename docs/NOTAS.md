@@ -496,6 +496,8 @@ la primera pantalla sale de ahí, aunque la respuesta de GitHub llegara cuando y
   `$7E:E6C0` es del juego. Hasta la 1.8.9 el Port no lo sabía: `mendNames` pone las seis letras de la ficha a los que quedaron sin nombre.
 - Constructor (`rudra_maker.dart`): las partes salen de `RudraParts`, a partir de lo nombrado en los diálogos y de los mantras de la lista y la reserva.
   Con `?` cuenta lo que hay a cada lado. Un mantra propio sin lexema conocido sale entero como lexema. Con kanas se escribe la palabra entera.
+- Las partes que guarda el jugador (`RudraOwnParts`) son de la aplicación, no de una partida: van en `rudra_parts.gs` (dentro del archivo de exportar, no en la copia de la nube) y, en Linux, en `settings.json`.
+- Orden del diccionario (`rudraByTone(worth: true)`): fuerza entre PM. En el combate sigue siendo por fuerza.
 - Qué es una parte (`rudraRoots`, `rudraRealPrefixes`, `rudraRealSuffixes`): un lexema con su elemento, o un prefijo o sufijo que hace lo mismo con todos (o casi: `rudraUneven`)
   los lexemas. Lo que sobra de una palabra inventada no es una parte. Las de los cofres (`KO?TOW`) cuentan si cumplen eso. RAT, LEB y MEN son mantras
   enteros de tierra. GRAN va siempre con NA y LAR con MEL. El diccionario del juego (`$FF:4200`) tiene 16 bytes por palabra: 12 letras pegadas a la derecha y

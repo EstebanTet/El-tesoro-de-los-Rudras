@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import '../i18n/app_translations.dart';
+import '../profiles/rudra/rudra_own_parts.dart';
 import '../ui/app_theme.dart';
 import 'backup.dart';
 import 'channels.dart';
@@ -28,6 +29,7 @@ class Game extends ChangeNotifier {
   Game(this.places) : store = Store(File('${places.data}/settings.json')) {
     map = PadMap.from(store.get<Map<String, dynamic>>('pad', const {}));
     menus.onLeave = _menusLeft;
+    RudraOwnParts.usual = (() async => store.find<List>('parts'), (all) async => store.set('parts', all));
     menus.addListener(_changed);
     tale.addListener(_changed);
   }

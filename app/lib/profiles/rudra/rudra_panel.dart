@@ -425,11 +425,12 @@ enum _BookPage {
 
 /// The two of the mantras.
 enum _MantraPage {
-  dictionary('rudra_dictionary'),
-  maker('rudra_maker');
+  dictionary('rudra_dictionary', Icons.menu_book_rounded),
+  maker('rudra_maker', Icons.build_rounded);
 
-  const _MantraPage(this.label);
+  const _MantraPage(this.label, this.icon);
   final String label;
+  final IconData icon;
 }
 
 /// The encyclopedia: the mantras and what makes them, the enemies and the people of the story.
@@ -467,20 +468,21 @@ class _Book extends StatelessWidget {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: TextButton(
+                        child: OutlinedButton.icon(
                           onPressed: () => onMantraPage(p),
-                          style: TextButton.styleFrom(foregroundColor: p == mantraPage ? Snes.yellow : Snes.muted),
-                          child: Container(
-                            padding: const EdgeInsets.only(bottom: 3),
-                            decoration: BoxDecoration(
-                                border: Border(bottom: BorderSide(width: 2, color: p == mantraPage ? Snes.yellow : Colors.transparent))),
-                            child: Text(p.label.tr, textAlign: TextAlign.center),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: p == mantraPage ? Snes.surfaceHigh : Snes.surface,
+                            foregroundColor: p == mantraPage ? Snes.yellow : Snes.text,
+                            side: BorderSide(color: p == mantraPage ? Snes.yellow : Snes.edge, width: p == mantraPage ? 2 : 1),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Snes.radius)),
                           ),
+                          icon: Icon(p.icon, size: 18),
+                          label: Text(p.label.tr, textAlign: TextAlign.center),
                         ),
                       ),
                     ),
                 ]),
-                const SizedBox(height: 4),
+                const SizedBox(height: 10),
                 Expanded(child: mantraPage == _MantraPage.maker ? maker : mantras),
               ]),
             _BookPage.bestiary => bestiary,
@@ -529,13 +531,13 @@ class _Mantras extends StatelessWidget {
           padding: const EdgeInsets.only(top: 8),
           child: Text('rudra_mantras_touch'.tr, style: t.bodyMedium?.copyWith(color: Snes.muted)),
         ),
-      for (final (tone, some) in rudraByTone(mantras)) ...[
+      for (final (tone, some) in rudraByTone(mantras, worth: true)) ...[
         RudraToneHeading(tone),
         for (final m in some) RudraMantraLine(m, onErase: onErase, move: 'rudra_reserve_keep', onMove: onKeep),
       ],
       if (reserve.isNotEmpty) ...[
         heading('rudra_reserve'),
-        for (final (_, some) in rudraByTone(reserve))
+        for (final (_, some) in rudraByTone(reserve, worth: true))
           for (final m in some) RudraMantraLine(m, named: true, onErase: onDrop, move: 'rudra_reserve_bring', onMove: onBring),
       ],
       if (heard.isNotEmpty) ...[heading('rudra_mantras_heard'), words(heard)],

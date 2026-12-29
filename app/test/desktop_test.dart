@@ -9,11 +9,32 @@ import 'package:dsnes/desktop/rom.dart';
 import 'package:dsnes/desktop/shell.dart';
 import 'package:dsnes/desktop/store.dart';
 import 'package:dsnes/desktop/zip.dart';
+import 'package:dsnes/profiles/rudra/rudra_own_parts.dart';
+import 'package:dsnes/desktop/game.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Uint8List bytes(String s) => Uint8List.fromList(utf8.encode(s));
 
 void main() {
+  test('the pieces of mantras the player keeps are there the next time', () async {
+    final at = Directory.systemTemp.createTempSync('rudras');
+    addTearDown(() => at.deleteSync(recursive: true));
+    final usual = RudraOwnParts.usual;
+    addTearDown(() => RudraOwnParts.usual = usual);
+    Game(Places.at(at.path));
+    final first = RudraOwnParts();
+    await first.load();
+    first
+      ..add(0, 'ES')
+      ..add(2, 'IRI')
+      ..add(2, 'LUS')
+      ..remove(2, 'LUS');
+    Game(Places.at(at.path));  // the app, opened again
+    final then = RudraOwnParts();
+    await then.load();
+    expect(then.all, [['ES'], [], ['IRI']]);
+  });
+
   late Directory temp;
   setUp(() => temp = Directory.systemTemp.createTempSync('rudras'));
   tearDown(() => temp.deleteSync(recursive: true));

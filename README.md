@@ -118,8 +118,8 @@ dentro de la aplicación, gracias a [sus autores](#créditos-y-licencia).
   que estás, con las puertas que has cruzado y lo que hay detrás (Tienda, Hotel, Casa…). Se amplían y se mueven con el dedo. Los pueblos
   salen enteros al entrar; lo demás se descubre a medida que avanzas.
 - **Mantras con estrellas**: lo fuerte que es cada uno, con los números del propio juego. Desde su ficha también se borran.
-- **Constructor de mantras**: eliges prefijo, lexema y sufijo de entre los que ya has encontrado, o escribes los tuyos, sabiendo lo que hace
-  cada parte. Luego compara el nuevo, cara a cara, con los que ya tienes.
+- **Constructor de mantras**: eliges prefijo, lexema y sufijo de entre los que ya has encontrado, o guardas los tuyos, que se quedan para
+  todas tus partidas, sabiendo lo que hace cada parte. También puedes escribir el mantra entero. Luego compara el nuevo, cara a cara, con los que ya tienes.
 - **Diccionario de mantras**: los de tu partida y los nombrados en los diálogos.
 - **Colores de las ventanas** del juego (diálogos, menús y combates): ocho fondos y siete colores de letra, o los originales.
 - **Comodidades**, cada una con su interruptor: velocidad de los diálogos (hasta instantánea), más de nueve de cada objeto, más de 32 mantras, combate automático y
