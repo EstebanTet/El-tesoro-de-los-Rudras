@@ -131,6 +131,7 @@ abstract final class Native {
       _lib.lookupFunction<Int32 Function(Int32, Int32), int Function(int, int)>(name)(a, b);
   static Future<bool> useItem(int id, int slot) => Isolate.run(() => _two('rudras_use_item', id, slot) != 0);
   static Future<bool> moveMantra(int n, int how) => Isolate.run(() => _two('rudras_move_mantra', n, how) != 0);
+  static bool get asks => _lib.lookupFunction<Int32 Function(), int Function()>('rudras_asks')() != 0;
   static Future<bool> menu(bool wear, int a, int b, int c) => Isolate.run(() =>
       _lib.lookupFunction<Int32 Function(Int32, Int32, Int32, Int32), int Function(int, int, int, int)>('rudras_menu')(wear ? 1 : 0, a, b, c) != 0);
   static Future<int> writeMantra(String word) => Isolate.run(() => using(

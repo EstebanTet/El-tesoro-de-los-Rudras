@@ -1312,8 +1312,18 @@ class EmulatorActivity : Activity() {
                     if (base != frameBaseW) setBaseWidth(base)
                 }
             }
+            bringPanelToAsk()
             main.postDelayed(this, 500)
         }
+    }
+
+    private var asked = false
+
+    /** With one screen the panel is out of sight: it comes by itself, once, when it has something to ask. */
+    private fun bringPanelToAsk() {
+        if (!isRudra || !inlinePanel || portrait) return
+        if (!EmuNative.nativeAsks()) asked = false
+        else if (!asked && !raised && !stateBusy && !floating && changeScreens(true)) asked = true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

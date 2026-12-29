@@ -13,6 +13,7 @@
 #include "mantra_reserve.h"
 #include "map_store.h"
 #include "room_store.h"
+#include "story_mantras.h"
 
 namespace rudra {
 
@@ -39,6 +40,7 @@ struct Notes {
   Journal journal;
   Bestiary beasts;
   MantraReserve mantras;
+  StoryAnswers answers;
 
   void clear() { each([](auto& store) { store.clear(); }); }
 
@@ -83,7 +85,7 @@ struct Notes {
     each([&](auto& store) {
       uint32_t size = 0;
       const size_t got = ok ? std::fread(&size, 1, 4, f) : 0;
-      if ((const void*)&store == &mantras && ok && !got) return;  // until 1.8.1 there were none
+      if (((const void*)&store == &mantras || (const void*)&store == &answers) && ok && !got) return;  // until 1.8.1 and 1.9.4 there were none
       if (got != 4 || size > kMost) { ok = false; return; }
       std::vector<char> bytes(size);
       ok = std::fread(bytes.data(), 1, size, f) == size;
@@ -107,8 +109,8 @@ struct Notes {
     if (std::fread(what, 1, 4, f) != 4 || std::fread(&owner, 1, 8, f) != 8) return 0;
     return std::equal(what, what + 4, kHead) ? owner : 0;
   }
-  template <typename Do> void each(Do what) { what(maps), what(rooms), what(journal), what(beasts), what(mantras); }
-  template <typename Do> void each(Do what) const { what(maps), what(rooms), what(journal), what(beasts), what(mantras); }
+  template <typename Do> void each(Do what) { what(maps), what(rooms), what(journal), what(beasts), what(mantras), what(answers); }
+  template <typename Do> void each(Do what) const { what(maps), what(rooms), what(journal), what(beasts), what(mantras), what(answers); }
 };
 
 }  // namespace rudra

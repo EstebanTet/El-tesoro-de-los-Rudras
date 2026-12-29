@@ -121,6 +121,7 @@ dentro de la aplicación, gracias a [sus autores](#créditos-y-licencia).
 - **Constructor de mantras**: eliges prefijo, lexema y sufijo de entre los que ya has encontrado, o guardas los tuyos, que se quedan para
   todas tus partidas, sabiendo lo que hace cada parte. También puedes escribir el mantra entero. Luego compara el nuevo, cara a cara, con los que ya tienes.
 - **Diccionario de mantras**: los de tu partida y los nombrados en los diálogos.
+- **Mantras entre rutas**: el juego empieza la de cada personaje solo con los suyos. Al empezar una nueva puedes mantener los que ya habías conseguido.
 - **Colores de las ventanas** del juego (diálogos, menús y combates): ocho fondos y siete colores de letra, o los originales.
 - **Comodidades**, cada una con su interruptor: velocidad de los diálogos (hasta instantánea), más de nueve de cada objeto, más de 32 mantras, combate automático y
   guardado automático (tres copias).
@@ -327,6 +328,7 @@ music are made on your device from it.
   and weaknesses can each be hidden if you see them as spoilers.
 - **Colours by effect**: healing in green, fire in red, water in blue... for mantras and items.
 - **Mantra builder**: pick prefix, root and suffix among those you have found, or write your own. Each part tells what it does, and the new mantra is compared side by side with yours.
+- **Mantras across stories**: the game starts each character's story with only their own. When you begin a new one, you can keep those you had already found.
 - **Gear and mantras by character**: touch a face to change what they wear, seeing first what gets better or worse, or to cast their healing mantras.
 - **Bestiary**: enemies are noted down as you face them, by type, with their sprite, weakness and what they resist.
 - **Any lower screen**: the panel fits 4:3, square, wide or upright ones, and its size can be changed.

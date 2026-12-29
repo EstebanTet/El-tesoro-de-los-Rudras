@@ -55,6 +55,7 @@ void PANEL(Hand)(JNIEnv*, jclass, jint, jint, jint);
 jboolean PANEL(UseItem)(JNIEnv*, jclass, jint, jint);
 jboolean PANEL(Menu)(JNIEnv*, jclass, jboolean, jint, jint, jint);
 jboolean PANEL(MoveMantra)(JNIEnv*, jclass, jint, jint);
+jboolean PANEL(Asks)(JNIEnv*, jclass);
 jint PANEL(WriteMantra)(JNIEnv*, jclass, jstring);
 jbyteArray PANEL(FighterArt)(JNIEnv*, jclass, jint);
 
@@ -154,6 +155,7 @@ RUDRAS_API void rudras_hand(int phase, int row, int page) { PANEL(Hand)(nullptr,
 RUDRAS_API int rudras_use_item(int id, int slot) { return PANEL(UseItem)(nullptr, nullptr, id, slot); }
 RUDRAS_API int rudras_menu(int wear, int a, int b, int c) { return PANEL(Menu)(nullptr, nullptr, wear != 0, a, b, c); }
 RUDRAS_API int rudras_move_mantra(int n, int how) { return PANEL(MoveMantra)(nullptr, nullptr, n, how); }
+RUDRAS_API int rudras_asks() { return PANEL(Asks)(nullptr, nullptr); }
 RUDRAS_API int rudras_write_mantra(const char* word) {
   JNIEnv env;
   return PANEL(WriteMantra)(&env, nullptr, env.NewStringUTF(word));

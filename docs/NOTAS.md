@@ -241,7 +241,8 @@ Las columnas nuevas las carga `$C11868`-`$C11930`, con el búfer en `$7FA600`.
 - **Mantras largos** (español 1.02 e inglés 2.00): las letras 11 y 12 caen en `+$74/$75` (fuerza y agilidad) y se quedan todo el
   combate; un mantra corto pone ahí ceros y borra las mejoras. Medido: 83 de daño, 55 tras un mantra de 12 letras, 82 corregido.
   El inglés 2.10 guarda el nombre en `$7E:FF00+$10*n` (ganchos en `$C2:2B27`, `$C2:C366`, `$FF:D9D0` y `$FF:DA00`); `kMantraNames`
-  lleva ese código a los otros. La 2.10 también cambia una máscara en `$C0:41DF` y `$C0:4278` (`$0703` → `$0707`): sin estudiar.
+  lleva ese código a los otros. Pero `$7E:FF00` es parte de la partida guardada (mantras 29 a 32 de la tercera ruta y primeros de la cuarta):
+  desde la 1.9.5 va a `$7E:EE00`, libre, también en la 2.10 (`kMantraPlace`). La 2.10 también cambia una máscara en `$C0:41DF` y `$C0:4278` (`$0703` → `$0707`): sin estudiar.
 - Combate automático: elige Atacar para todos. Se para si alguien baja del 25 % de sus PV o si se pulsa un botón.
 
 ### Diálogos y lugar (`rudra_text.h`, `journal.h`)
@@ -496,6 +497,13 @@ la primera pantalla sale de ahí, aunque la respuesta de GitHub llegara cuando y
 
 - Nombre entero: `$7E:E600`. En las traducciones (12 letras) ahí solo caben los 16 primeros; del 17 al 32 están en `$7E:EF40`, y lo que sigue a
   `$7E:E6C0` es del juego. Hasta la 1.8.9 el Port no lo sabía: `mendNames` pone las seis letras de la ficha a los que quedaron sin nombre.
+- Mantras y rutas (`story_mantras.h`): la partida guardada, que el juego tiene en `$7E:F000`, lleva cuatro rutas desde `$7E:F282`, de `$274` bytes. La que se
+  juega está en `$0A25` (0 a 3). `+$118` vale `$FF` hasta que se empieza (la cuarta, todo ceros) y los nombres están en `+$1B4`; en las traducciones, los 16
+  últimos en `$7E:FCF0 + $C0*ruta`. Cada ruta empieza solo con los suyos (`$C0:18F2`), y al cargarla `$C0:1A9F` rehace la lista a partir de los nombres. La
+  cuarta no se elige: empieza dentro de otra y hereda su lista.
+- El Port pregunta en el panel al empezar una ruta si las otras saben mantras que esta no (`RudraKeepDialog`; con una pantalla, el panel sale solo). Para traerlos
+  copia los nombres, deja que el juego los calcule con su rutina (`$C0:1B20`, `dsnes_call`) sin que se vea y vuelve atrás con el resultado. En la lista quedan cuatro
+  huecos; el resto va a la reserva. La respuesta va en los apuntes de la partida, sexta parte (`StoryAnswers`).
 - Constructor (`rudra_maker.dart`): las partes salen de `RudraParts`, a partir de lo nombrado en los diálogos y de los mantras de la lista y la reserva.
   Con `?` cuenta lo que hay a cada lado. Un mantra propio sin lexema conocido sale entero como lexema. Con kanas se escribe la palabra entera.
 - Las partes que guarda el jugador (`RudraOwnParts`) son de la aplicación, no de una partida: van en `rudra_parts.gs` (dentro del archivo de exportar, no en la copia de la nube) y, en Linux, en `settings.json`.

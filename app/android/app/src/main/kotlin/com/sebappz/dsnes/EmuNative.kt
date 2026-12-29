@@ -52,7 +52,9 @@ object EmuNative {
     /** Takes about a second. What the answer means: Written, in cpp/write_mantra.h. */
     @JvmStatic external fun nativeWriteMantra(word: String): Int
 
-    /** Out of the list (0), from it to the reserve (1), back (2) or out of the reserve (3): moveWord, in dsnes_emu.cpp. */
+    /** Whether the panel has something to ask (RudraKeepDialog): with one screen, it has to be brought. */
+    @JvmStatic external fun nativeAsks(): Boolean
+    /** Out of the list (0), from it to the reserve (1), back (2) or out of the reserve (3); those of the other stories (4), or not (5): moveWord, in dsnes_emu.cpp. */
     @JvmStatic external fun nativeMoveMantra(n: Int, how: Int): Boolean
 
     /** Width and height, 2 bytes each, and RGBA: see cpp/fighter_art.h. */

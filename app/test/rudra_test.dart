@@ -425,6 +425,54 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('mantras of the other stories: asked once when one begins, and always at hand', (tester) async {
+    const channel = MethodChannel('test/others');
+    tester.view.physicalSize = const Size(2400, 3000);
+    addTearDown(tester.view.reset);
+    final asked = <Object?>[];
+    var others = 'k\t17\t1\n';
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'moveMantra') {
+        asked.add(call.arguments);
+        others = (call.arguments as Map)['how'] == 4 ? '' : 'k\t17\t0\n';
+      }
+      return switch (call.method) {
+        'moveMantra' => true,
+        'battle' => 'c\t0\tSion\tCazador\t0\n${others}m\t2\tIG\t1\t35\t2\t0\t\t1\t0\t1\t3\n',
+        _ => null,
+      };
+    });
+    await tester.pumpWidget(GetMaterialApp(
+      translations: AppTranslations(),
+      locale: const Locale('es', 'ES'),
+      home: Scaffold(body: RudraPanel(values: const {'slot_flags.0': 128}, channel: channel)),
+    ));
+    Future<void> pass() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+
+    await pass();
+    expect(find.text('Entre tú y yo'), findsOneWidget);
+    await tester.tap(find.text('Empezar de cero'));
+    await pass();
+    expect(find.text('Entre tú y yo'), findsNothing);
+    await tester.tap(find.byType(Tab).at(2));
+    await pass();
+    await tester.tap(find.text('Traer los de tus otras rutas (17)'));
+    await pass();
+    expect(find.textContaining('Traer los de'), findsNothing);
+    // Another one begins.
+    others = 'k\t5\t1\n';
+    await pass();
+    await tester.tap(find.text('Mantenerlos'));
+    await pass();
+    expect(find.text('Entre tú y yo'), findsNothing);
+    expect(asked, [{'n': 0, 'how': 5}, {'n': 0, 'how': 4}, {'n': 0, 'how': 4}]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('mantras: the reserve, and what is said of those heard and of what is added to them', (tester) async {
     const channel = MethodChannel('test/reserve');
     tester.view.physicalSize = const Size(2400, 6000);  // all the list at once

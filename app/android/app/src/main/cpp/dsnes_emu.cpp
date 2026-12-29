@@ -71,6 +71,8 @@ extern "C" unsigned dsnes_wram_size();
 extern "C" const unsigned char* dsnes_iram();
 extern "C" unsigned dsnes_iram_size();
 extern "C" unsigned char* dsnes_wram_mut();
+extern "C" bool dsnes_call(unsigned routine);
+extern "C" bool dsnes_called();
 extern "C" unsigned char* dsnes_rom_mut();
 extern "C" const unsigned char* dsnes_sram(unsigned* size);
 extern "C" unsigned dsnes_rom_size();
@@ -134,23 +136,30 @@ const std::vector<dsnes_play::Cheat> kFairTurns = {{0xC2C3B4, 0x767D}, {0xC2C447
 
 // Those same patches write the twelve letters of a mantra from +$6A on, and the last two fall on
 // +$74 and +$75, the changes to strength and agility: a long mantra weakens who says it for the
-// rest of the battle, and any mantra takes away a boost. The English 2.10 keeps the name at
-// $7E:FF00 instead; this is its code, for the Spanish patch and the English 2.00.
+// rest of the battle, and any mantra takes away a boost. The English 2.10 keeps the name elsewhere
+// instead; this is its code, for the Spanish patch and the English 2.00. But it does so at $7E:FF00, where
+// the saved game has mantras of two of the stories (story_mantras.h): here, at $7E:EE00, that nothing uses.
 const std::vector<dsnes_play::Cheat> kMantraNames = {
     {0xC22B27, 0xA522}, {0xC22B28, 0x0BD0}, {0xC22B29, 0x69D9}, {0xC22B2A, 0x6AFF}, {0xC22B2B, 0x0CEA},
     {0xC2C367, 0x8000}, {0xC2C368, 0xD9DA}, {0xFFD9D0, 0xFFA5}, {0xFFD9D1, 0xFF0B}, {0xFFD9D2, 0xFF4A},
     {0xFFD9D3, 0xFF4A}, {0xFFD9D4, 0xFF4A}, {0xFFD9D5, 0xFF18}, {0xFFD9D6, 0xFF69}, {0xFFD9D7, 0xFF00},
-    {0xFFD9D9, 0xFF6B}, {0xFFDA00, 0xFFDA}, {0xFFDA01, 0xFF8A}, {0xFFDA02, 0xFF4A}, {0xFFDA03, 0xFF4A},
+    {0xFFD9D8, 0xFFEE}, {0xFFD9D9, 0xFF6B}, {0xFFDA00, 0xFFDA}, {0xFFDA01, 0xFF8A}, {0xFFDA02, 0xFF4A}, {0xFFDA03, 0xFF4A},
     {0xFFDA04, 0xFF4A}, {0xFFDA05, 0xFFAA}, {0xFFDA06, 0xFFA9}, {0xFFDA07, 0xFF7E}, {0xFFDA08, 0xFF7E},
     {0xFFDA09, 0xFF8B}, {0xFFDA0A, 0xFF48}, {0xFFDA0B, 0xFFAB}, {0xFFDA0C, 0xFFAB}, {0xFFDA0D, 0xFFA5},
-    {0xFFDA0E, 0xFF75}, {0xFFDA0F, 0xFF9D}, {0xFFDA10, 0xFF00}, {0xFFDA12, 0xFFA5}, {0xFFDA13, 0xFF77},
-    {0xFFDA14, 0xFF9D}, {0xFFDA15, 0xFF02}, {0xFFDA17, 0xFFA5}, {0xFFDA18, 0xFF79}, {0xFFDA19, 0xFF9D},
-    {0xFFDA1A, 0xFF04}, {0xFFDA1C, 0xFFA5}, {0xFFDA1D, 0xFF8F}, {0xFFDA1E, 0xFF9D}, {0xFFDA1F, 0xFF06},
-    {0xFFDA21, 0xFFA5}, {0xFFDA22, 0xFF91}, {0xFFDA23, 0xFF9D}, {0xFFDA24, 0xFF08}, {0xFFDA26, 0xFFA5},
-    {0xFFDA27, 0xFF93}, {0xFFDA28, 0xFF9D}, {0xFFDA29, 0xFF0A}, {0xFFDA2B, 0xFFAB}, {0xFFDA2C, 0xFFFA},
+    {0xFFDA0E, 0xFF75}, {0xFFDA0F, 0xFF9D}, {0xFFDA10, 0xFF00}, {0xFFDA11, 0xFFEE}, {0xFFDA12, 0xFFA5}, {0xFFDA13, 0xFF77},
+    {0xFFDA14, 0xFF9D}, {0xFFDA15, 0xFF02}, {0xFFDA16, 0xFFEE}, {0xFFDA17, 0xFFA5}, {0xFFDA18, 0xFF79}, {0xFFDA19, 0xFF9D},
+    {0xFFDA1A, 0xFF04}, {0xFFDA1B, 0xFFEE}, {0xFFDA1C, 0xFFA5}, {0xFFDA1D, 0xFF8F}, {0xFFDA1E, 0xFF9D}, {0xFFDA1F, 0xFF06}, {0xFFDA20, 0xFFEE},
+    {0xFFDA21, 0xFFA5}, {0xFFDA22, 0xFF91}, {0xFFDA23, 0xFF9D}, {0xFFDA24, 0xFF08}, {0xFFDA25, 0xFFEE}, {0xFFDA26, 0xFFA5},
+    {0xFFDA27, 0xFF93}, {0xFFDA28, 0xFF9D}, {0xFFDA29, 0xFF0A}, {0xFFDA2A, 0xFFEE}, {0xFFDA2B, 0xFFAB}, {0xFFDA2C, 0xFFFA},
     {0xFFDA2D, 0xFF5C}, {0xFFDA2E, 0xFF75}, {0xFFDA2F, 0xFFC3}, {0xFFDA30, 0xFFC2},
 };
-dsnes_play::RomPatches g_mantraPatches;
+// And the English 2.10 itself.
+const std::vector<dsnes_play::Cheat> kMantraPlace = {
+    {0xFFD98A, 0xFFEE}, {0xFFD98F, 0xFFEE}, {0xFFD994, 0xFFEE}, {0xFFD999, 0xFFEE}, {0xFFD99E, 0xFFEE},
+    {0xFFD9A3, 0xFFEE}, {0xFFD9D8, 0xFFEE}, {0xFFDA11, 0xFFEE}, {0xFFDA16, 0xFFEE}, {0xFFDA1B, 0xFFEE},
+    {0xFFDA20, 0xFFEE}, {0xFFDA25, 0xFFEE}, {0xFFDA2A, 0xFFEE},
+};
+dsnes_play::RomPatches g_mantraPatches, g_placePatches;
 dsnes_play::RomPatches g_turnPatches;  // on its own: the Japanese ROM refuses it, not the cheats
 std::atomic<bool> g_rudra{true};  // whether those mend this game
 
@@ -161,6 +170,7 @@ void applyCheats() {
   static const std::vector<dsnes_play::Cheat> none;
   g_turnPatches.apply(g_rudra ? kFairTurns : none, dsnes_rom_mut(), dsnes_rom_size());
   g_mantraPatches.apply(g_rudra ? kMantraNames : none, dsnes_rom_mut(), dsnes_rom_size());
+  g_placePatches.apply(g_rudra ? kMantraPlace : none, dsnes_rom_mut(), dsnes_rom_size());
 }
 
 // Call after each frame of normal play.
@@ -259,6 +269,7 @@ rudra::Reserve g_reserve;           // emulation thread only, like the next ones
 rudra::BattleHands g_hands;
 uint32_t g_handButtons = 0;
 bool g_fought = false;        // a battle whose last messages are still on screen
+std::atomic<bool> g_askMantras{false};  // a story begins and others know more mantras (story_mantras.h)
 std::atomic<bool> g_autoBattle{false}, g_moreItems{false}, g_moreMantras{false}, g_autosave{false}, g_wholeTowns{true};
 std::string g_autosavePrefix;             // files "<prefix>0" to "<prefix>2"; set before starting
 std::atomic<bool> g_areaAsked{false};     // the bottom screen is looking at the map of the area
@@ -409,6 +420,8 @@ std::string ownNotes(uint64_t mark) {
   return g_mapPath + end;
 }
 
+std::vector<rudra::MantraName> otherMantras() { return rudra::StoryMantras::others(dsnes_wram_mut(), g_notes.mantras, latinLetters()); }
+
 // Those of a save, or none when it has none.
 void openNotes(const std::string& path, uint64_t mark) {
   {
@@ -535,6 +548,7 @@ void beforeGameFrame() {
   g_padButtons = g_buttons.load(std::memory_order_relaxed);
   if (g_mapPath.empty()) return;
   uint8_t* w = dsnes_wram_mut();
+  if (latinLetters()) rudra::StoryMantras::clean(w);
   const int party = dsnes_rudra_members();
   if (party) g_reserve.tick(w + 0x800, g_moreItems);
   int ask[4] = {0, 0, 0, 0};
@@ -842,6 +856,22 @@ void meetEnemies() {
 }
 
 // After a frame of the game: notes what it shows of the world, a few times a second.
+// A story that has never been saved has just begun: whether to ask about the mantras of the others. Not before the
+// player takes a step, as it begins with a scene in which there are moments that look like walking.
+void askMantras() {
+  using rudra::StoryMantras;
+  static int turn = -1, story = -1, x = 0, y = 0;
+  static bool stepped = false;
+  const uint8_t* w = dsnes_wram_mut();
+  int at[8];
+  const uint8_t* grid = nullptr;
+  if (!dsnes_map_where(at, &grid)) return;
+  if (turn != g_notesTurn || story != StoryMantras::now(w)) turn = g_notesTurn, story = StoryMantras::now(w), stepped = false;
+  else if ((x != at[2] || y != at[3]) && ((g_padButtons & 0xf0) || g_touch.trip())) stepped = true;
+  x = at[2], y = at[3];
+  g_askMantras = stepped && !StoryMantras::played(w, story) && !g_notes.answers.has(story) && !otherMantras().empty();
+}
+
 void followGame() {
   if (g_mapPath.empty()) return;
   const int number = sceneShown(g_worldLost);
@@ -865,6 +895,8 @@ void followGame() {
       if (g_moreMantras) battle += "l\n";
       int n = 0;  // "z": a mantra put aside, as those of the list
       for (const auto& one : g_notes.mantras.all()) dsnes_mantra_line(one.data(), one.data() + rudra::MantraReserve::kEach, ++n, 'z', battle);
+      // "k", how many mantras of the other stories are not here, whether to ask about them
+      if (const int others = g_notesOpen ? (int)otherMantras().size() : 0) battle += "k\t" + std::to_string(others) + '\t' + (g_askMantras ? "1" : "0") + '\n';
       drawFighters(battle);
     }
     std::lock_guard<std::mutex> lock(g_mapMutex);
@@ -874,7 +906,10 @@ void followGame() {
   const uint8_t* grid = nullptr;
   followSaves();
   if (!dsnes_rudra_party()) return;
-  if (g_notesOpen && walking()) g_notes.mantras.tick(dsnes_wram_mut(), latinLetters(), g_moreMantras);
+  if (g_notesOpen && walking()) {
+    g_notes.mantras.tick(dsnes_wram_mut(), latinLetters(), g_moreMantras);
+    askMantras();
+  }
   meetEnemies();
   followStory();
   if (number < 0) return;
@@ -1180,13 +1215,42 @@ bool writeWord(const std::string& word) {
   return g_written == rudra::Written::kDone;
 }
 
-// A mantra out of the list (0), from it to the reserve (1), back (2), or out of the reserve (3).
+bool bringMantras();
+
+// A mantra out of the list (0), from it to the reserve (1), back (2), or out of the reserve (3). And with those of
+// the other stories: they come (4), or this one goes on without them (5).
 bool moveWord(int n, int how) {
+  if (how == 4) return bringMantras();
+  if (how == 5) return g_notes.answers.add(rudra::StoryMantras::now(dsnes_wram_mut())), true;
   if (!walking()) return false;
   uint8_t* w = dsnes_wram_mut();
   auto& reserve = g_notes.mantras;
   const bool latin = latinLetters();
   return how == 1 ? reserve.keep(w, n, latin) : how == 2 ? reserve.back(w, n, latin) : how == 3 ? reserve.drop(n) : rudra::eraseMantra(w, n, latin);
+}
+
+// The mantras learned in the other stories, to this one: at the end of the list, and those with no place there to
+// the reserve.
+bool bringMantras() {
+  constexpr unsigned kMakeList = 0xc01b20;  // over the names, already in their place
+  if (!walking()) return false;
+  const bool latin = latinLetters();
+  const auto names = otherMantras();
+  std::vector<rudra::MantraReserve::One> made;
+  outOfSight([&](const rudra::UseHost& host) {
+    made = rudra::StoryMantras::made(host, names, latin, [&] {
+      if (!dsnes_call(kMakeList)) return false;
+      for (int i = 0; i < 60; ++i) {
+        host.run(0);
+        if (dsnes_called()) return true;
+      }
+      return false;
+    });
+  });
+  if (made.empty() || made.size() < names.size()) return false;
+  for (const auto& one : made) g_notes.mantras.add(dsnes_wram_mut(), one, latin);
+  g_notes.answers.add(rudra::StoryMantras::now(dsnes_wram_mut()));
+  return true;
 }
 
 // The game's own saves at that moment, in "<state>.sram": loading a state puts them back, so
@@ -1837,6 +1901,7 @@ void emuThread(std::string romPath) {
   g_romPatches.forget();
   g_turnPatches.forget();
   g_mantraPatches.forget();
+  g_placePatches.forget();
   rudra::tellCopy(dsnes_rom_mut(), dsnes_rom_size());
   rudra::tellSaying(dsnes_rom_mut(), dsnes_rom_size());
   rudra::keepPeople(dsnes_rom_mut(), dsnes_rom_size());
@@ -2332,6 +2397,10 @@ Java_com_sebappz_dsnes_EmuNative_nativeMenu(JNIEnv*, jclass, jboolean wear, jint
   }
   return requestState(wear ? StateOp::Wear : StateOp::Cast, std::string()) ? JNI_TRUE : JNI_FALSE;
 }
+
+// Whether to ask now about the mantras of the other stories: the panel does, and it may be out of sight.
+JNIEXPORT jboolean JNICALL
+Java_com_sebappz_dsnes_EmuNative_nativeAsks(JNIEnv*, jclass) { return g_askMantras ? JNI_TRUE : JNI_FALSE; }
 
 // Moves a mantra, by its place from 0 (moveWord). Not from the main thread either.
 JNIEXPORT jboolean JNICALL

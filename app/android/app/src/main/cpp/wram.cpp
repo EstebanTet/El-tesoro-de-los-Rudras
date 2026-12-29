@@ -16,6 +16,30 @@ extern "C" unsigned char* dsnes_wram_mut() {
   return SuperFamicom::cpu.wram;
 }
 
+// Runs one of the game's own routines, with the state just loaded: `with`, on the stack as it expects to find it, is
+// the bank it goes back to and then where it returns, a loop that does nothing. Then frame by frame until dsnes_called.
+constexpr unsigned kNothing = 0xc0a9e7;
+
+extern "C" bool dsnes_call(unsigned routine) {
+  auto& cpu = SuperFamicom::cpu;
+  const unsigned char* rom = SuperFamicom::cartridge.rom.data();
+  const unsigned at = kNothing - 0xc00000;
+  if (SuperFamicom::cartridge.rom.size() <= at + 1 || rom[at] != 0x80 || rom[at + 1] != 0xfe) return false;
+  auto push = [&](unsigned char value) { cpu.wram[(unsigned short)cpu.r.s.w] = value, cpu.r.s.w--; };
+  push((kNothing - 1) >> 8 & 0xff), push((kNothing - 1) & 0xff), push(0);
+  cpu.r.pc.d = routine;
+  cpu.r.d.w = 0x600;
+  cpu.r.b = 0x7e;
+  cpu.r.e = false, cpu.r.wai = false, cpu.r.stp = false;
+  cpu.r.p.m = cpu.r.p.x = cpu.r.p.d = cpu.r.p.c = false;
+  return true;
+}
+
+extern "C" bool dsnes_called() {
+  const unsigned at = SuperFamicom::cpu.r.pc.d;
+  return at >= kNothing && at <= kNothing + 2;
+}
+
 // The copy of the ROM the emulator runs, for cheats that change the game's code.
 extern "C" unsigned char* dsnes_rom_mut() {
   return SuperFamicom::cartridge.rom.data();

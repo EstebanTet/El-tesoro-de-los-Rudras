@@ -156,6 +156,27 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
       'moveMantra', {'n': m.number - 1, 'how': 2}, _bag.mantras.length < 32 ? 'rudra_reserve_no' : 'rudra_reserve_full');
   Future<void> _drop(RudraMantra m) => _menu('moveMantra', {'n': m.number - 1, 'how': 3}, 'rudra_erase_no');
 
+  /// Those of the other stories, to this one.
+  Future<void> _bringOthers() => _menu('moveMantra', {'n': 0, 'how': 4}, 'rudra_reserve_no');
+
+  /// A story has just begun without what was learned in the others: once for each.
+  bool _asking = false;
+  Future<void> _askOthers() async {
+    if (_asking || _using || !_bag.asks || _battle != null) return;
+    _asking = true;
+    final keep = await showDialog<bool>(context: context, barrierDismissible: false, builder: (_) => RudraKeepDialog(_bag.others));
+    if (!mounted) return;
+    if (keep == null) return;  // closed without an answer: again another day
+    if (keep) {
+      await _bringOthers();
+    } else {
+      await widget.channel.invokeMethod<bool>('moveMantra', {'n': 0, 'how': 5}).catchError((_) => false);
+    }
+    // What the game says now may still be from before.
+    await Future<void>.delayed(const Duration(seconds: 2));
+    _asking = false;
+  }
+
   void _setAuto(bool on) => widget.channel.invokeMethod<void>('autoBattle', {'on': on}).catchError((_) {});
 
   Future<void> _refresh() async {
@@ -181,6 +202,7 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
         _bag = RudraBag.parse(text);
         _order = RudraOrder.parse(text);
       });
+      _askOthers();
     } on MissingPluginException {
       _timer?.cancel();  // not in the built-in emulator's app (tests)
     } on PlatformException {
@@ -255,6 +277,8 @@ class _RudraPanelState extends State<RudraPanel> with SingleTickerProviderStateM
               onKeep: idle && _bag.moreMantras ? _keep : null,
               onBring: idle ? _bring : null,
               onDrop: idle ? _drop : null,
+              others: _bag.others,
+              onOthers: idle ? _bringOthers : null,
               ),
               maker: !canWrite
                   ? Center(child: Text('rudra_write_not_now'.tr, textAlign: TextAlign.center))
@@ -494,7 +518,11 @@ class _Book extends StatelessWidget {
 
 class _Mantras extends StatelessWidget {
   const _Mantras({required this.mantras, required this.journal, required this.parts, this.onErase, this.reserve = const [],
-      this.onKeep, this.onBring, this.onDrop});
+      this.onKeep, this.onBring, this.onDrop, this.others = 0, this.onOthers});
+
+  /// How many there are in the other stories, and to bring them.
+  final int others;
+  final VoidCallback? onOthers;
 
   /// Null while they cannot be done.
   final ValueChanged<RudraMantra>? onErase, onKeep, onBring, onDrop;
@@ -540,6 +568,18 @@ class _Mantras extends StatelessWidget {
         for (final (_, some) in rudraByTone(reserve, worth: true))
           for (final m in some) RudraMantraLine(m, named: true, onErase: onDrop, move: 'rudra_reserve_bring', onMove: onBring),
       ],
+      if (others > 0)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: onOthers,
+              icon: const Icon(Icons.group_outlined, size: 18),
+              label: Text('rudra_others_bring'.trParams({'n': '$others'})),
+            ),
+          ),
+        ),
       if (heard.isNotEmpty) ...[heading('rudra_mantras_heard'), words(heard)],
       if (affixes.isNotEmpty) ...[heading('rudra_affixes'), words(affixes)],
       heading('rudra_opposites'),
@@ -598,4 +638,27 @@ class _Element extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// When another story begins: whether to keep the mantras learned in those before.
+class RudraKeepDialog extends StatelessWidget {
+  const RudraKeepDialog(this.count, {super.key});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text('rudra_keep_title'.tr),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('rudra_keep_ask'.tr),
+            const SizedBox(height: 10),
+            Text('rudra_keep_note'.trParams({'n': '$count'}),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Snes.muted)),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text('rudra_keep_no'.tr)),
+          FilledButton(autofocus: true, onPressed: () => Navigator.pop(context, true), child: Text('rudra_keep_yes'.tr)),
+        ],
+      );
 }

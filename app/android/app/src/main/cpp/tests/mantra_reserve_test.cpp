@@ -66,11 +66,11 @@ int main() {
   bytes.resize(std::fread(bytes.data(), 1, bytes.size(), f));
   std::fclose(f);
   f = std::fopen(path, "wb");
-  std::fwrite(bytes.data(), 1, bytes.size() - 4, f);
+  std::fwrite(bytes.data(), 1, bytes.size() - 9, f);  // nor, until 1.9.4, the answers after it, 5 bytes
   std::fclose(f);
   assert(b.open(path, 7) && b.journal.said().size() == 1);
   f = std::fopen(path, "wb");
-  std::fwrite(bytes.data(), 1, bytes.size() - 6, f);
+  std::fwrite(bytes.data(), 1, bytes.size() - 11, f);
   std::fclose(f);
   assert(!b.open(path, 7));
 

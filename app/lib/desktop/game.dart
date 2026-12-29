@@ -542,6 +542,8 @@ class Game extends ChangeNotifier {
     _restart(wanted);
   }
 
+  bool _asked = false;
+
   void _tick() {
     if (language == null || _closing) return;
     final [now, progress, _] = Native.stage();
@@ -553,6 +555,13 @@ class Game extends ChangeNotifier {
       song = '';
     } else {
       song = now >= 0 ? 'emu_music_note'.tr : '';
+      // The panel comes by itself, once, when it has something to ask (RudraKeepDialog).
+      if (!Native.asks) {
+        _asked = false;
+      } else if (!_asked && _active && place == Place.game && !_busy) {
+        _asked = true;
+        showPanel(true);
+      }
     }
     Native.hush(atTitle && covered);
     if (Native.stats().first == -1 && waiting != 'emu_load_failed'.tr) waiting = 'emu_load_failed'.tr;

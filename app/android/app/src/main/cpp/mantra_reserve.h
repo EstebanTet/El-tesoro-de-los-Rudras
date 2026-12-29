@@ -15,6 +15,7 @@ namespace rudra {
 class MantraReserve {
  public:
   static constexpr int kList = 0xe200, kEach = 32, kCount = 32, kRoom = 12;
+  static constexpr int kFree = 4;
   static constexpr size_t kMost = 500;
   using One = std::array<uint8_t, kEach + kRoom>;  // as in the list, and its whole name
 
@@ -41,6 +42,15 @@ class MantraReserve {
     }
     had_ = has;
     if (on && has == ~0u) keep(w, latest_ == kCount - 1 ? kCount - 2 : kCount - 1, latin);
+  }
+
+  // One from elsewhere: to the list, which keeps some places free to write new ones, or else here.
+  void add(uint8_t* w, const One& one, bool latin) {
+    int free = 0;
+    for (int n = 0; n < kCount; ++n) free += !used(w, n, latin);
+    if (all_.size() >= kMost) return;
+    all_.push_back(one);
+    if (free > kFree) back(w, (int)all_.size() - 1, latin);
   }
 
   // From the list to here.
