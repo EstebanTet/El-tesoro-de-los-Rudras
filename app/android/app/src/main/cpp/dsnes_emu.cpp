@@ -319,6 +319,7 @@ void watchPlace(const rudra::TouchView& v) {
   if (++g_placeFor >= (now ? 3 : 24)) g_place = now;
 }
 uint32_t g_touchButtons = 0;
+int g_led = 0;                            // frames left of a second since the player was taking someone somewhere
 uint32_t g_padButtons = 0;                // those of the pad, as the game gets them
 rudra::PadPlay g_pad;                     // emulation thread only
 std::atomic<bool> g_alwaysRun{true};
@@ -549,6 +550,7 @@ void beforeGameFrame() {
   if (g_mapPath.empty()) return;
   uint8_t* w = dsnes_wram_mut();
   if (latinLetters()) rudra::StoryMantras::clean(w);
+  g_led = (g_padButtons & 0xf0) || g_touch.trip() ? 60 : std::max(0, g_led - 1);
   const int party = dsnes_rudra_members();
   if (party) g_reserve.tick(w + 0x800, g_moreItems);
   int ask[4] = {0, 0, 0, 0};
@@ -867,7 +869,7 @@ void askMantras() {
   const uint8_t* grid = nullptr;
   if (!dsnes_map_where(at, &grid)) return;
   if (turn != g_notesTurn || story != StoryMantras::now(w)) turn = g_notesTurn, story = StoryMantras::now(w), stepped = false;
-  else if ((x != at[2] || y != at[3]) && ((g_padButtons & 0xf0) || g_touch.trip())) stepped = true;
+  else if ((x != at[2] || y != at[3]) && g_led) stepped = true;
   x = at[2], y = at[3];
   g_askMantras = stepped && !StoryMantras::played(w, story) && !g_notes.answers.has(story) && !otherMantras().empty();
 }
