@@ -39,4 +39,21 @@ inline bool tellCopy(uint8_t* rom, size_t size) {
   return true;
 }
 
+// What Solon mutters is a saying of fortune-tellers in Japanese: it may hit, it may miss. The Spanish
+// translation turned it into something else. The two lines take the same room as the old ones.
+inline bool tellSaying(uint8_t* rom, size_t size) {
+  constexpr size_t kAt = 0x3ba492;
+  const std::string old[] = {"Om mucho pene cuelga...", "Om mucho pene cuelga..."}, now[] = {"A veces se acierta...", "Y otras veces se falla..."};
+  const size_t first = old[0].size(), all = first + 1 + old[1].size();
+  if (!rom || size < kAt + all) return false;
+  uint8_t* at = rom + kAt;
+  const uint8_t line = at[first];  // what the game goes to the next line with
+  auto is = [&](size_t i, char c) { return at[i] == letter(c); };
+  for (size_t i = 0; i < first; ++i) if (!is(i, old[0][i]) || !is(first + 1 + i, old[1][i])) return false;
+  for (char c : now[0]) *at++ = letter(c);
+  *at++ = line;
+  for (char c : now[1]) *at++ = letter(c);
+  return true;
+}
+
 }  // namespace rudra

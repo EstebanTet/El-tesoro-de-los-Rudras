@@ -391,6 +391,8 @@ Una partida del juego lleva dentro las historias de los cuatro, así que cada fr
   sitio del cursor en la palabra; L, desde el principio, lo lleva al final. En los nombres solo se escribe al final.
 - `touch_text.h` cambia en la ROM en memoria la frase «Copia con el Botón Y.»: la carga `$C0:706A` (LDX) del banco `$F0`, y la
   nueva va en `$F0:7000`, libre en las dos traducciones. En japonés se queda la original.
+- Y la frase de Solon con los espíritus (`$3BA492`, `tellSaying`), solo en español: en japonés es un dicho de adivinos (アタルモハッケ、アタラヌモハッケ).
+  Las dos líneas nuevas ocupan lo mismo que las viejas, así que no se mueve nada.
 - Botones propios en los menús del juego (`watchMenu`, `GamePicture.Extra`): «Salir» en el principal, y «Controles» y «Más opciones»
   en «Opciones». Se reconocen por la rejilla de ventanas de `$7E2000` (`$3C0` bytes; el menú principal japonés tiene la suya) y se dibujan
   encima, en huecos que el juego deja libres. Start, que ahí no hace nada en el juego, también los pulsa, y Select, «Más opciones».

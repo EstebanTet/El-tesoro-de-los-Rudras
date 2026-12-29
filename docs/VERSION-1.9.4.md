@@ -14,6 +14,7 @@
 - El botón «Crear mantra» sirve para las dos formas.
 - El diccionario y el constructor tienen cada uno su botón, con recuadro.
 - En el diccionario, dentro de cada clase, van primero los mantras que más hacen por cada PM.
+- Corregida una frase de Solon mal traducida: ahora dice lo mismo que en japonés.
 
 ## English
 
@@ -23,3 +24,4 @@
 - The “Create mantra” button works for both ways.
 - The dictionary and the builder each have their own framed button.
 - In the dictionary, within each kind, the mantras that do the most for each MP come first.
+- Spanish translation: fixed one of Solon's lines, which now says the same as in Japanese.

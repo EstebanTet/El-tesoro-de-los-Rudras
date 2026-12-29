@@ -1838,6 +1838,7 @@ void emuThread(std::string romPath) {
   g_turnPatches.forget();
   g_mantraPatches.forget();
   rudra::tellCopy(dsnes_rom_mut(), dsnes_rom_size());
+  rudra::tellSaying(dsnes_rom_mut(), dsnes_rom_size());
   rudra::keepPeople(dsnes_rom_mut(), dsnes_rom_size());
   if (!g_stagePrefix.empty()) makeStage();
   int titleWait = 0;
